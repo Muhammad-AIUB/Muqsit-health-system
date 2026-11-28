@@ -43,6 +43,7 @@ html[data-theme="dark"] .login-brand {
   .login-shell { grid-template-columns: 1.05fr 1fr; }
   .login-brand { display: flex; }
   .login-top-brand { display: none; }
+  .login-form { padding-left: 44px !important; padding-right: 44px !important; }
 }
 .login-link { background: none; border: none; padding: 0; font: inherit; cursor: pointer; text-decoration: none; }
 .login-link:hover { text-decoration: underline; }
@@ -198,11 +199,11 @@ export default function LoginPage() {
               <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em" }}>Muqsit Health System</div>
             </div>
 
-            <h1 style={{ fontSize: 28, lineHeight: 1.25, fontWeight: 700, letterSpacing: "-0.02em", margin: "44px 0 12px" }}>
+            <p style={{ fontSize: 28, lineHeight: 1.25, fontWeight: 700, letterSpacing: "-0.02em", margin: "44px 0 12px" }}>
               Your practice,
               <br />
               in one calm place.
-            </h1>
+            </p>
             <p style={{ fontSize: 14, lineHeight: 1.55, margin: 0, maxWidth: 340 }}>
               Patient management &amp; prescription system for doctors and their teams.
             </p>
@@ -233,7 +234,7 @@ export default function LoginPage() {
         </aside>
 
         {/* ── Form ── */}
-        <section style={{ padding: "40px clamp(24px, 5vw, 44px) 32px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+        <section className="login-form" style={{ padding: "40px 24px 32px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
           {/* Brand on top when there is no room for the panel. */}
           <div className="login-top-brand" style={{ textAlign: "center", marginBottom: 24 }}>
             <div
@@ -256,7 +257,7 @@ export default function LoginPage() {
             <div style={{ fontSize: 17, fontWeight: 700, color: C.n[900], letterSpacing: "-0.01em" }}>Muqsit Health System</div>
           </div>
 
-          <h2 style={{ fontSize: 22, fontWeight: 700, color: C.n[900], margin: "0 0 6px", letterSpacing: "-0.02em" }}>Welcome back</h2>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: C.n[900], margin: "0 0 6px", letterSpacing: "-0.02em" }}>Welcome back</h1>
           <p style={{ fontSize: 13, color: C.n[600], margin: "0 0 26px" }}>Sign in to continue to your dashboard</p>
 
           <form onSubmit={submit} noValidate>
@@ -366,7 +367,7 @@ export default function LoginPage() {
                 <Icon name="mail" size={15} style={{ color: C.n[500], flexShrink: 0, marginTop: 1 }} />
                 {/* No reset route exists (server has none, nor the admin app):
                     say so plainly rather than offer a link that does nothing. */}
-                <span>The app cannot reset a password yet. Please contact the team that set up your account.</span>
+                <span>Password reset is not available in the app yet.</span>
               </div>
             )}
 
