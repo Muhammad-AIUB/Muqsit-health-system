@@ -42,7 +42,6 @@ const ALLOWED: { file: string; text: string; why: string }[] = [
   { file: "components/prescription/RxPadAlerts.tsx", text: "rgba(226,75,74", why: "alert pulse" },
   // Small shadows in black: a shadow reads in both modes and is kept as it was,
   // so light mode does not move. (The three standing shadows are tokens.)
-  { file: "components/layout/LoginPage.tsx", text: "0 12px 40px rgba(26, 115, 232, 0.10), 0 2px 8px rgba(0,0,0,0.04)", why: "sign-in card shadow" },
   { file: "components/prescription/MedicinePad.tsx", text: '"0 2px 10px rgba(0,0,0,0.10)"', why: "a line being dragged" },
   { file: "components/tabs/FavouriteSettingsView.tsx", text: '"0 1px 2px rgba(0,0,0,0.06)"', why: "segmented control" },
   { file: "components/tabs/PrescriptionSettingsView.tsx", text: '"0 1px 2px rgba(0,0,0,0.08)"', why: "segmented control" },
