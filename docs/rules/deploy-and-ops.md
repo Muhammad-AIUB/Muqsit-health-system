@@ -7,6 +7,7 @@
 ## At a glance
 
 - Manual deploys or builds on the VPS are never instructed: push to `main`; only DB migrations are manual.
+- "Push to dev" never means `dev` alone: push `dev`, fast-forward `main` to it (`--ff-only`, never a merge commit or force), push `main` — a production release, verified before the push (the owner, 2026-11-29).
 - A build is never committed (`client/.gitignore` ignores every `/.next*/`), and a commit's message is not taken for what it holds: before a push, read `git show --stat` of each new commit against its message.
 - A framework endpoint the app does not use is not left answering the internet (`images: { unoptimized: true }`), and `npm audit` is weighed by exposure, not read by its count.
 - `set -e` is never trusted across an `&&` chain (`deploy.yml`): each build runs in a subshell, the API first, so a failure stops with exit 1 and no restart.
@@ -100,6 +101,18 @@ stray `tools/stray.ts`: without the setting the build was GREEN with its output 
   `dist/main.js` — the 502 this guards against, on the second deploy. The first
   version of this change did exactly that, and only a second build in a row
   showed it. A change to these configs is checked with two builds in a row.
+
+## "Push to dev" means dev AND main
+
+When the owner says "push to dev" (or "push the dev branch"), it means the whole release, not `dev` alone (the owner, 2026-11-29; the same as "always push dev and main together", 2026-10-18):
+
+1. Commit on `dev` and push `dev`.
+2. Bring `main` up to `dev` with a fast-forward only (`git checkout main && git merge --ff-only dev`) — never a merge commit, never a rebase or a force push. If it cannot fast-forward, `main` holds something `dev` does not: stop and tell the owner, do not merge it by hand.
+3. Push `main` (or both at once: `git push origin dev main`), then go back to `dev`.
+
+**Why:** the owner keeps exactly two branches and wants them equal after every push; pushing `dev` alone left `main` (what doctors use) behind.
+
+**What it costs:** a push to `main` is a production release — `deploy.yml` tests and deploys it. So everything a release needs is done BEFORE the push, not after: typecheck, both test suites, the flow exercised, `git show --stat` of each new commit read against its message, the git identity checked; after it, watch the Action (test → deploy → verify) and treat a red one as a red deploy. "Push to dev" is not a way to skip that; if something was not verified, say so before pushing.
 
 ## Gotchas
 
