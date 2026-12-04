@@ -45,6 +45,12 @@ html[data-theme="dark"] .login-brand {
   .login-top-brand { display: none; }
   .login-form { padding-left: 44px !important; padding-right: 44px !important; }
 }
+.login-art { animation: login-float 6s ease-in-out infinite; }
+@keyframes login-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .login-art { animation: none; } }
+/* The picture makes the card taller: on a short screen it gives way, so the
+   sign-in page never scrolls. */
+@media (max-height: 740px) { .login-art-wrap { display: none !important; } }
 .login-link { background: none; border: none; padding: 0; font: inherit; cursor: pointer; text-decoration: none; }
 .login-link:hover { text-decoration: underline; }
 .login-submit { transition: filter 0.15s, transform 0.1s; }
@@ -57,6 +63,51 @@ html[data-theme="dark"] .login-brand {
 }
 @media (prefers-reduced-motion: reduce) { .login-spin { animation: none; } }
 `;
+
+// The brand panel's picture: a blank prescription sheet and a stethoscope.
+// Decoration only — every line is an empty bar, no medicine, dose or number
+// (nothing clinical is drawn). Drawn in `currentColor`, so it follows the
+// panel's ink by day and by night.
+function RxIllustration() {
+  const bar = (x: number, y: number, w: number, o: number) => (
+    <rect x={x} y={y} width={w} height={6} rx={3} fill="currentColor" fillOpacity={o} />
+  );
+  return (
+    <svg className="login-art" viewBox="0 0 300 180" width="100%" style={{ maxWidth: 250, display: "block" }} aria-hidden focusable="false">
+      {/* Second sheet behind, for depth. */}
+      <rect x={32} y={16} width={176} height={148} rx={14} fill="currentColor" fillOpacity={0.06} stroke="currentColor" strokeOpacity={0.18} transform="rotate(-6 120 90)" />
+      {/* The sheet. */}
+      <rect x={24} y={14} width={180} height={152} rx={14} fill="currentColor" fillOpacity={0.12} stroke="currentColor" strokeOpacity={0.4} />
+      {/* Header band: a round mark and two short bars. */}
+      <circle cx={46} cy={36} r={9} fill="currentColor" fillOpacity={0.35} />
+      {bar(62, 29, 70, 0.55)}
+      {bar(62, 39, 44, 0.3)}
+      <line x1={38} y1={56} x2={190} y2={56} stroke="currentColor" strokeOpacity={0.3} />
+      {/* ℞ stays a text glyph (client/CLAUDE.md, icons). */}
+      <text x={36} y={86} fontSize={24} fontWeight={700} fill="currentColor" fillOpacity={0.9}>℞</text>
+      {/* Blank medicine lines, each with a small dot before it. */}
+      {[0, 1, 2].map((i) => (
+        <g key={i}>
+          <circle cx={70} cy={80 + i * 20} r={3} fill="currentColor" fillOpacity={0.6} />
+          {bar(80, 77 + i * 20, [96, 76, 86][i], 0.45)}
+        </g>
+      ))}
+      {/* Signature stroke at the foot. */}
+      <path d="M132 150 q8 -12 14 -2 t14 -2 t14 0" fill="none" stroke="currentColor" strokeOpacity={0.55} strokeWidth={2} strokeLinecap="round" />
+
+      {/* Stethoscope, beside the sheet. */}
+      <g fill="none" stroke="currentColor" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M228 26 v30 q0 22 18 22 q18 0 18 -22 v-30" strokeOpacity={0.95} />
+        <path d="M246 78 v28 q0 34 -30 34 q-20 0 -20 -16" strokeOpacity={0.95} />
+      </g>
+      <circle cx={228} cy={24} r={4} fill="currentColor" />
+      <circle cx={264} cy={24} r={4} fill="currentColor" />
+      {/* Chest piece: a ring with a centre, so it reads on any panel colour. */}
+      <circle cx={196} cy={137} r={13} fill="currentColor" fillOpacity={0.2} stroke="currentColor" strokeWidth={4} />
+      <circle cx={196} cy={137} r={4} fill="currentColor" />
+    </svg>
+  );
+}
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -168,7 +219,7 @@ export default function LoginPage() {
             overflow: "hidden",
             flexDirection: "column",
             justifyContent: "space-between",
-            gap: 32,
+            gap: 24,
             padding: "40px 40px 32px",
             // background and colour are in LOGIN_CSS: they differ by night.
           }}
@@ -207,6 +258,10 @@ export default function LoginPage() {
             <p style={{ fontSize: 14, lineHeight: 1.55, margin: 0, maxWidth: 340 }}>
               Patient management &amp; prescription system for doctors and their teams.
             </p>
+          </div>
+
+          <div className="login-art-wrap" style={{ position: "relative", flex: 1, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 0 }}>
+            <RxIllustration />
           </div>
 
           <ul style={{ position: "relative", listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 14 }}>
