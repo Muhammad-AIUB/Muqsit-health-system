@@ -115,9 +115,16 @@ exports[`printed prescription — the whole document > a short prescription 1`] 
   .rx-cont { color: #999; padding-left: 14px; }
   .rx-dose-inline { color: #333; padding-left: 6px; }
   .rx-mid { color: #333; }
+  /* The duration cell sits on the BOTTOM line of its row (the dose line, or
+     the name when there is none) at the dose's size, so the two share a
+     baseline; the dots are a dotted rule on the baseline of an empty flex
+     item, filling the rest of the line. */
+  .rx-dur { vertical-align: bottom; }
+  .rx-lead { display: flex; align-items: last baseline; }
+  .rx-dots { flex: 1 1 auto; min-width: 16px; margin-left: 4px; border-bottom: 1px dotted #666; }
   /* A free-typed note is one of the ℞ table's own rows, so it takes the table's
      smaller size — at 14 it printed LARGER than the medicine names above it. */
-  .rx-note { font-size: calc(var(--k, 1) * 11px); color: #444; font-style: italic; }
+  .rx-note { font-size: calc(var(--k, 1) * 12px); color: #444; font-style: italic; }
   .followup { margin-top: 18px; font-size: calc(var(--k, 1) * 13px); }
   .followup b { color: #185abc; }
   /* ⚕️ The page foot: brand bar at the left, signature at the right, both on
@@ -172,17 +179,17 @@ exports[`printed prescription — the whole document > a short prescription 1`] 
     .pagegrid { height: calc(11.69in - 0.5in - 0.5in - 4px); }
     /* ⚕️ The ↳ tapering marker is a SCREEN aid and does not go on paper
        (physician's decision, 2026-09-12). It is on screen — in the print
-       preview and in the gallery snapshot — and hidden on the printed sheet.
+       preview and in the gallery snapshot — and gone from the printed sheet.
 
-       visibility: hidden, NOT display: none, and both halves of that matter.
-       The dose on a tapering row keeps the arrow's space, so it stays
-       indented under the medicine it continues — without the indent
-       "0+0+2 · Continue" would read as a medicine of its own with no name,
-       which on a dispensed sheet is a misread, not a tidier line. It also
-       keeps the width maths honest: drugLineNeed measures that row as
-       CONT_INDENT_PX + the dose, and hiding the box would make the printed
-       row narrower than the column it was measured for. */
-    .rx-cont { visibility: hidden; }
+       On paper a tapering row's dose starts on the SAME vertical line as every
+       other dose (physician's decision on a printed sheet, replacing the
+       indent it kept until then): the ↳ takes no room and the dose loses its
+       padding. The row still reads as the medicine above continuing — no
+       serial, no name, kept on its page (rx-keep-next). The width maths stays
+       safe: drugLineNeed still counts CONT_INDENT_PX, so the printed row is
+       narrower than the column measured for it, never wider. */
+    .rx-cont { display: none; }
+    .rx-dose-inline { padding-left: 0; }
   }
 </style></head>
 <body>
@@ -209,12 +216,11 @@ exports[`printed prescription — the whole document > a short prescription 1`] 
       <div class="divider"></div>
       <div class="right">
         <div class="rx-symbol">℞</div>
-        <table><colgroup><col style="width:6.667%" /><col style="width:72.708%" /><col style="width:20.625%" /></colgroup>
+        <table><colgroup><col style="width:6.667%" /><col style="width:71.458%" /><col style="width:21.875%" /></colgroup>
         <tr>
           <td class="rx-no">1.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Napa</b> 500 mg</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">1+1+1</span></td>
-          
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">5 days</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Napa</b> 500 mg</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">1+1+1</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">5 days</td>
         </tr></table>
         
         
@@ -424,9 +430,16 @@ exports[`printed prescription — the whole document > the OPD privacy copy 1`] 
   .rx-cont { color: #999; padding-left: 14px; }
   .rx-dose-inline { color: #333; padding-left: 6px; }
   .rx-mid { color: #333; }
+  /* The duration cell sits on the BOTTOM line of its row (the dose line, or
+     the name when there is none) at the dose's size, so the two share a
+     baseline; the dots are a dotted rule on the baseline of an empty flex
+     item, filling the rest of the line. */
+  .rx-dur { vertical-align: bottom; }
+  .rx-lead { display: flex; align-items: last baseline; }
+  .rx-dots { flex: 1 1 auto; min-width: 16px; margin-left: 4px; border-bottom: 1px dotted #666; }
   /* A free-typed note is one of the ℞ table's own rows, so it takes the table's
      smaller size — at 14 it printed LARGER than the medicine names above it. */
-  .rx-note { font-size: calc(var(--k, 1) * 11px); color: #444; font-style: italic; }
+  .rx-note { font-size: calc(var(--k, 1) * 12px); color: #444; font-style: italic; }
   .followup { margin-top: 18px; font-size: calc(var(--k, 1) * 13px); }
   .followup b { color: #185abc; }
   /* ⚕️ The page foot: brand bar at the left, signature at the right, both on
@@ -481,17 +494,17 @@ exports[`printed prescription — the whole document > the OPD privacy copy 1`] 
     .pagegrid { height: calc(11.69in - 0.5in - 0.5in - 4px); }
     /* ⚕️ The ↳ tapering marker is a SCREEN aid and does not go on paper
        (physician's decision, 2026-09-12). It is on screen — in the print
-       preview and in the gallery snapshot — and hidden on the printed sheet.
+       preview and in the gallery snapshot — and gone from the printed sheet.
 
-       visibility: hidden, NOT display: none, and both halves of that matter.
-       The dose on a tapering row keeps the arrow's space, so it stays
-       indented under the medicine it continues — without the indent
-       "0+0+2 · Continue" would read as a medicine of its own with no name,
-       which on a dispensed sheet is a misread, not a tidier line. It also
-       keeps the width maths honest: drugLineNeed measures that row as
-       CONT_INDENT_PX + the dose, and hiding the box would make the printed
-       row narrower than the column it was measured for. */
-    .rx-cont { visibility: hidden; }
+       On paper a tapering row's dose starts on the SAME vertical line as every
+       other dose (physician's decision on a printed sheet, replacing the
+       indent it kept until then): the ↳ takes no room and the dose loses its
+       padding. The row still reads as the medicine above continuing — no
+       serial, no name, kept on its page (rx-keep-next). The width maths stays
+       safe: drugLineNeed still counts CONT_INDENT_PX, so the printed row is
+       narrower than the column measured for it, never wider. */
+    .rx-cont { display: none; }
+    .rx-dose-inline { padding-left: 0; }
   }
 </style></head>
 <body>
@@ -522,36 +535,31 @@ exports[`printed prescription — the whole document > the OPD privacy copy 1`] 
       <div class="divider"></div>
       <div class="right">
         <div class="rx-symbol">℞</div>
-        <table><colgroup><col style="width:6.667%" /><col style="width:76.875%" /><col style="width:16.458%" /></colgroup>
+        <table><colgroup><col style="width:6.667%" /><col style="width:75.625%" /><col style="width:17.708%" /></colgroup>
         <tr>
           <td class="rx-no">1.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Barcavir</b> 0.5 mg</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">1+0+0</span></td>
-          
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">Continue</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Barcavir</b> 0.5 mg</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">1+0+0</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">Continue</td>
         </tr>
         <tr>
           <td class="rx-no">2.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Napa</b> 500 mg</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">1+1+1</span></td>
-          
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">5 days</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Napa</b> 500 mg</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">1+1+1</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">5 days</td>
         </tr>
         <tr>
           <td class="rx-no">3.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Oral Solution. <b>Avolac</b> 3.35 gm/5 ml</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">2-4tsf at night if constipation</span></td>
-          
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;"></td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Oral Solution. <b>Avolac</b> 3.35 gm/5 ml</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 12px)">2-4tsf at night if constipation</span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;"></td>
         </tr>
         <tr>
           <td class="rx-no">4.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Bicozin</b> N/A</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">1+0+0</span></td>
-          
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">Continue</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Bicozin</b> N/A</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">1+0+0</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">Continue</td>
         </tr>
         <tr>
           <td class="rx-no">5.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Capsule. <b>Denvar</b> 400 mg</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">1+0+1</span></td>
-          
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">7 days</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Capsule. <b>Denvar</b> 400 mg</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">1+0+1</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">7 days</td>
         </tr></table>
         <div class="block"><div class="block-title">Advice</div><ul><li>bed rest</li></ul></div>
         <div class="block"><div class="block-title">Advised tests / investigation</div><ul><li>ALT/SGPT</li></ul></div>
@@ -592,36 +600,31 @@ exports[`printed prescription — the whole document > the OPD privacy copy 1`] 
       <div class="divider"></div>
       <div class="right">
         <div class="rx-symbol">℞</div>
-        <table><colgroup><col style="width:6.667%" /><col style="width:76.875%" /><col style="width:16.458%" /></colgroup>
+        <table><colgroup><col style="width:6.667%" /><col style="width:75.625%" /><col style="width:17.708%" /></colgroup>
         <tr>
           <td class="rx-no">1.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Barcavir</b> 0.5 mg</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">1+0+0</span></td>
-          
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">Continue</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Barcavir</b> 0.5 mg</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">1+0+0</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">Continue</td>
         </tr>
         <tr>
           <td class="rx-no">2.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Napa</b> 500 mg</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">1+1+1</span></td>
-          
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">5 days</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Napa</b> 500 mg</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">1+1+1</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">5 days</td>
         </tr>
         <tr>
           <td class="rx-no">3.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Oral Solution. <b>Avolac</b> 3.35 gm/5 ml</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">2-4tsf at night if constipation</span></td>
-          
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;"></td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Oral Solution. <b>Avolac</b> 3.35 gm/5 ml</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 12px)">2-4tsf at night if constipation</span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;"></td>
         </tr>
         <tr>
           <td class="rx-no">4.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Bicozin</b> N/A</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">1+0+0</span></td>
-          
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">Continue</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Bicozin</b> N/A</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">1+0+0</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">Continue</td>
         </tr>
         <tr>
           <td class="rx-no">5.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Capsule. <b>Denvar</b> 400 mg</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">1+0+1</span></td>
-          
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">7 days</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Capsule. <b>Denvar</b> 400 mg</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">1+0+1</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">7 days</td>
         </tr></table>
         
         <div class="block"><div class="block-title">Advised tests / investigation</div><ul><li>ALT/SGPT</li></ul></div>
@@ -830,9 +833,16 @@ exports[`printed prescription — the whole document > the eight-medicine sheet,
   .rx-cont { color: #999; padding-left: 14px; }
   .rx-dose-inline { color: #333; padding-left: 6px; }
   .rx-mid { color: #333; }
+  /* The duration cell sits on the BOTTOM line of its row (the dose line, or
+     the name when there is none) at the dose's size, so the two share a
+     baseline; the dots are a dotted rule on the baseline of an empty flex
+     item, filling the rest of the line. */
+  .rx-dur { vertical-align: bottom; }
+  .rx-lead { display: flex; align-items: last baseline; }
+  .rx-dots { flex: 1 1 auto; min-width: 16px; margin-left: 4px; border-bottom: 1px dotted #666; }
   /* A free-typed note is one of the ℞ table's own rows, so it takes the table's
      smaller size — at 14 it printed LARGER than the medicine names above it. */
-  .rx-note { font-size: calc(var(--k, 1) * 11px); color: #444; font-style: italic; }
+  .rx-note { font-size: calc(var(--k, 1) * 12px); color: #444; font-style: italic; }
   .followup { margin-top: 18px; font-size: calc(var(--k, 1) * 13px); }
   .followup b { color: #185abc; }
   /* ⚕️ The page foot: brand bar at the left, signature at the right, both on
@@ -887,22 +897,22 @@ exports[`printed prescription — the whole document > the eight-medicine sheet,
     .pagegrid { height: calc(11.69in - 0.5in - 0.5in - 4px); }
     /* ⚕️ The ↳ tapering marker is a SCREEN aid and does not go on paper
        (physician's decision, 2026-09-12). It is on screen — in the print
-       preview and in the gallery snapshot — and hidden on the printed sheet.
+       preview and in the gallery snapshot — and gone from the printed sheet.
 
-       visibility: hidden, NOT display: none, and both halves of that matter.
-       The dose on a tapering row keeps the arrow's space, so it stays
-       indented under the medicine it continues — without the indent
-       "0+0+2 · Continue" would read as a medicine of its own with no name,
-       which on a dispensed sheet is a misread, not a tidier line. It also
-       keeps the width maths honest: drugLineNeed measures that row as
-       CONT_INDENT_PX + the dose, and hiding the box would make the printed
-       row narrower than the column it was measured for. */
-    .rx-cont { visibility: hidden; }
+       On paper a tapering row's dose starts on the SAME vertical line as every
+       other dose (physician's decision on a printed sheet, replacing the
+       indent it kept until then): the ↳ takes no room and the dose loses its
+       padding. The row still reads as the medicine above continuing — no
+       serial, no name, kept on its page (rx-keep-next). The width maths stays
+       safe: drugLineNeed still counts CONT_INDENT_PX, so the printed row is
+       narrower than the column measured for it, never wider. */
+    .rx-cont { display: none; }
+    .rx-dose-inline { padding-left: 0; }
   }
 </style></head>
 <body>
   
-  <div class="sheet" data-avail-h="1026" data-kmax="1.010">
+  <div class="sheet" data-avail-h="1026" data-kmax="1.150">
     <table class="pagegrid"><tbody><tr><td class="pagebody"><div class="pagecontent">
     <!-- The Header Section the doctor designed in Prescription settings, inside
          the printable area (2026-10-07). No brand name of the app's own here
@@ -936,64 +946,55 @@ exports[`printed prescription — the whole document > the eight-medicine sheet,
       <div class="divider"></div>
       <div class="right">
         <div class="rx-symbol">℞</div>
-        <table><colgroup><col style="width:6.667%" /><col style="width:62.917%" /><col style="width:16.667%" /><col style="width:13.750%" /></colgroup>
+        <table><colgroup><col style="width:6.667%" /><col style="width:75.625%" /><col style="width:17.708%" /></colgroup>
         <tr>
           <td class="rx-no">1.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Xynovir</b> 300 mg</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">1+0+0</span></td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">Before meal</td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">Continue</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Xynovir</b> 300 mg</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">1+0+0 · Before meal</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">Continue</td>
         </tr>
         <tr>
           <td class="rx-no">2.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Barcavir</b> 0.5 mg</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">0+0+1</span></td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">Before meal</td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">Continue</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Barcavir</b> 0.5 mg</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">0+0+1 · Before meal</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">Continue</td>
         </tr>
         <tr class="rx-keep-next">
           <td class="rx-no">3.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Capsule. <b>Lenva</b> 4 mg</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">0+0+2</span></td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;"></td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">Continue</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Capsule. <b>Lenva</b> 4 mg</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">0+0+2</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">Continue</td>
         </tr>
         <tr>
           <td class="rx-no"></td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-cont">↳</span><span class="rx-dose-inline" style="font-size:calc(var(--k, 1) * 11px)">0+0+2</span></td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;"></td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">Continue</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-lead"><span class="rx-cont">↳</span><span class="rx-dose-inline" style="font-size:calc(var(--k, 1) * 12px)">0+0+2</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">Continue</td>
         </tr>
         <tr>
           <td class="rx-no">4.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Carvista</b> 3.125 mg</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">1+0+1</span></td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;"></td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">Continue</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Carvista</b> 3.125 mg</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">1+0+1</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">Continue</td>
         </tr>
         <tr>
           <td class="rx-no">5.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Bicozin</b></span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">0+0+1</span></td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;"></td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">Continue</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Bicozin</b></span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">0+0+1</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">Continue</td>
         </tr>
         <tr>
           <td class="rx-no">6.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Capsule (Enteric Coated). <b>Sergel</b> 40 mg</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">1+0+1</span></td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">Before meal</td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">2 month</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Capsule (Enteric Coated). <b>Sergel</b> 40 mg</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">1+0+1 · Before meal</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">2 month</td>
         </tr>
         <tr>
           <td class="rx-no">7.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Deflux</b> 10 mg</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">1+0+1</span></td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">Before meal</td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;">if needed</td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Tablet. <b>Deflux</b> 10 mg</span><span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * 12px)"><span class="rx-line">1+0+1 · Before meal</span><span class="rx-dots"></span></span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;">if needed</td>
         </tr>
         <tr>
           <td class="rx-no">8.</td>
-          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Oral Solution. <b>Avolac</b> 3.35 gm/5 ml</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 11px)">2-4TSF at night if constipation</span></td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;"></td>
-          <td class="rx-mid" style="font-size:calc(var(--k, 1) * 11px);white-space:nowrap;"></td>
+          <td class="rx-drug" style="font-size:calc(var(--k, 1) * 13px);white-space:nowrap;"><span class="rx-name">Oral Solution. <b>Avolac</b> 3.35 gm/5 ml</span><span class="rx-dose" style="font-size:calc(var(--k, 1) * 12px)">2-4TSF at night if constipation</span></td>
+          <td class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * 12px);white-space:nowrap;"></td>
         </tr>
         <tr>
           <td class="rx-no">9.</td>
-          <td class="rx-note" colspan="3">Take plenty of water</td>
+          <td class="rx-note" colspan="2">Take plenty of water</td>
         </tr></table>
         
         

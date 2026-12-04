@@ -11,7 +11,9 @@ import { chamberLayoutKey } from "@/hooks/useChambers";
 import { useActiveChamber } from "@/components/layout/ChamberPicker";
 import { useMuqsit } from "@/context/MuqsitContext";
 import { confirmAction } from "@/lib/dialogs";
-import { DEFAULT_LEFT_SHARE } from "@/lib/prescriptionDoc";
+import { DEFAULT_LEFT_SHARE, type PrescriptionBody, type PrescriptionDoc } from "@/lib/prescriptionDoc";
+import { buildPadTestHtml } from "@/lib/padTestPage";
+import PrintSheetModal from "@/components/prescription/PrintSheetModal";
 import { type RxType, type OpdLayout } from "@/lib/rxPrivacy";
 import { useUpdatePrescriptionLayout } from "@/hooks/usePrescriptionLayout";
 import Icon, { type IconName } from "@/components/common/Icon";
@@ -37,6 +39,19 @@ interface PageForm {
   headerHeight: string;
   footerHeight: string;
 }
+
+// The form as the printed sheet reads it — the same mapping `PrescriptionView`
+// makes from a saved layout, so the test page sits where the sheet will.
+const pageOf = (unit: "in" | "cm", f: PageForm): NonNullable<PrescriptionDoc["page"]> => ({
+  unit,
+  width: f.totalWidth,
+  height: f.totalHeight,
+  marginLeft: f.leftMargin,
+  marginRight: f.rightMargin,
+  headerHeight: f.headerHeight,
+  footerHeight: f.footerHeight,
+});
+const bodyOf = (split: string): PrescriptionBody => ({ split });
 
 const INITIAL: PageForm = {
   totalHeight: "11",
@@ -76,6 +91,8 @@ export default function PrescriptionSettingsView({ onBack }: { onBack: () => voi
   const [bodyRightTop, setBodyRightTop] = useState("0");
   const [bodyBottomLine, setBodyBottomLine] = useState(false);
   const [saved, setSaved] = useState("");
+  // The pad alignment test page, while it is open (Page Setup).
+  const [testSheet, setTestSheet] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -397,6 +414,22 @@ export default function PrescriptionSettingsView({ onBack }: { onBack: () => voi
               <NumField label={`Right Margin (${unitWord})`} value={form.rightMargin} onChange={setField("rightMargin")} />
               <NumField label={`Bottom margin (${unitWord})`} value={form.footerHeight} onChange={setField("footerHeight")} />
             </div>
+            {/* Pad alignment test page (04/12/2026): printed on the doctor's own
+                pad, its dashed lines show where a prescription prints, so a
+                line pre-printed on the pad can be checked against them. It
+                uses the values on this page, saved or not. */}
+            <div style={{ marginTop: 20, paddingTop: 16, borderTop: `0.5px solid ${C.n[200]}` }}>
+              <button
+                type="button"
+                onClick={() => setTestSheet(buildPadTestHtml(pageOf(unit, form), bodyOf(bodySplit)))}
+                style={{ ...btnSecondary("sm"), display: "inline-flex", alignItems: "center", gap: 6 }}
+              >
+                <Icon name="printer" size={14} /> Print test page
+              </button>
+              <div style={{ fontSize: 11, color: C.n[600], marginTop: 6, maxWidth: 460 }}>
+                Print it on your prescription pad. Dashed lines show where the prescription prints; compare them with the lines printed on your pad.
+              </div>
+            </div>
           </div>
         </div>
       ) : step === "header" ? (
@@ -526,6 +559,9 @@ export default function PrescriptionSettingsView({ onBack }: { onBack: () => voi
           </button>
         )}
       </div>
+      {testSheet !== null && (
+        <PrintSheetModal html={testSheet} onClose={() => setTestSheet(null)} label="Pad alignment test page" />
+      )}
     </div>
   );
 }

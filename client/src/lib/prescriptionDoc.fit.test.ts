@@ -99,10 +99,13 @@ describe("the fitting script: an ℞ cell too long for its column", () => {
 
   it("lets a cell of several words wrap at its spaces — and only that cell", () => {
     const { doc } = run(rows, (c) => ((c.textContent ?? "").includes("Before meal") ? spilling(c) : fitting(c)));
+    // Since 04/12/2026 the food prints on the dose line, inside the drug cell —
+    // so the cell that is let go is the drug cell of that row.
     const [before] = cellsOf(doc, "Before meal");
+    expect(before.textContent).toContain("Tablet. Napa");
     expect(before.style.whiteSpace).toBe("normal");
-    // Its neighbours in the same row stay on one line.
-    for (const text of ["Tablet. Napa", `5${NB}days`]) {
+    // Its neighbour in the same row stays on one line.
+    for (const text of [`5${NB}days`]) {
       expect(cellsOf(doc, text)[0].style.whiteSpace, text).toBe("nowrap");
     }
     // And so does the next row.

@@ -210,7 +210,8 @@ Central files:
 | `client/src/lib/api.ts` | `apiFetch` (cookies, refresh-on-401, `X-Workstation`, `X-Chamber`), `API_URL`, one `xxxApi` object per server module, `uploadImage`, response types |
 | `client/src/lib/dateInput.ts` | dd/mm/yyyy entry and parsing (`ddmmyy` shorthand), `isoToDdmmyyyy` |
 | `client/src/lib/stamp.ts` | display of system timestamps (`9 Oct 2026 · 17:04`) |
-| `client/src/lib/prescriptionDoc.ts` | `buildPrescriptionHtml()` — the printed prescription; snapshot in `lib/__snapshots__/` |
+| `client/src/lib/prescriptionDoc.ts` | `buildPrescriptionHtml()` — the printed prescription; snapshot in `lib/__snapshots__/`; `pageBox()` — the page and margins as printed |
+| `client/src/lib/padTestPage.ts` | `buildPadTestHtml()` — the pad alignment test page (Page Setup → "Print test page"): dashed lines at the prescription's margins and column line, a ruler in real units |
 | `client/src/lib/medicineKey.ts` | `sameMedicine` / `MedicineMap` — medicine identity across screens |
 | `client/src/lib/rxAlerts.ts` | alert matcher (`checkRxAlerts`, `findRxAlerts`, `buildRxAlertInput`) over `data/rxAlerts.ts` |
 | `client/src/lib/dialogs.ts` | `confirmAction()` / `tell()` (replace `window.confirm/alert`) |
@@ -327,7 +328,7 @@ Feature groups:
 | Add a manual SQL migration | `server/prisma/manual-<name>.sql` (`IF NOT EXISTS`), `schema.prisma`, then `prisma db execute` + `prisma generate` | — |
 | Add a tab | — | `TabId` in `client/src/types/index.ts`; `TABS` / `MOBILE_TABS` / `TAB_PATHS` in `client/src/components/layout/tabs.ts`; case in `client/src/components/TabRouter.tsx`; icon in `layout/TabIcon.tsx` |
 | Add a Settings page | — | slug in `SETTINGS_SECTION_SLUGS` (`layout/tabs.ts`); card + section branch in `client/src/components/tabs/SettingsView.tsx`; new `tabs/<Name>SettingsView.tsx` |
-| Change what the printed prescription shows | print settings: `server/src/prescription-layout/`, chamber layouts `server/src/chambers/` | `client/src/lib/prescriptionDoc.ts` (+ `lib/__snapshots__/prescriptionDoc.snap.test.ts.snap`); input assembled in `components/prescription/PrescriptionView.tsx`; shown by `PrintSheetModal.tsx`; settings UI `tabs/PrescriptionSettingsView.tsx` |
+| Change what the printed prescription shows | print settings: `server/src/prescription-layout/`, chamber layouts `server/src/chambers/` | `client/src/lib/prescriptionDoc.ts` (+ `lib/__snapshots__/prescriptionDoc.snap.test.ts.snap`); input assembled in `components/prescription/PrescriptionView.tsx`; shown by `PrintSheetModal.tsx`; settings UI `tabs/PrescriptionSettingsView.tsx`; the pad alignment test page `lib/padTestPage.ts` (shares `pageBox` / `bodyShares`) |
 | Add a prescribing alert | — | rule in `client/src/data/rxAlerts.ts` (verbatim from physician); matcher `client/src/lib/rxAlerts.ts`; shown by `components/prescription/RxAlerts.tsx`, `RxPadAlerts.tsx`, `RxAlertBanner.tsx` |
 | Add a calculator | — | `client/src/lib/calculators/<id>.ts`; entry in `calculator-registry.ts` `CALCULATORS`; `{calc:"<id>"}` in `client/src/data/investigations.ts`; special inputs in `components/investigation/CalcRenderer.tsx` |
 | Add an investigation test | — | `INV_CATS` in `client/src/data/investigations.ts` (fields, units `u1/u2`, factors `c12/c21`) |

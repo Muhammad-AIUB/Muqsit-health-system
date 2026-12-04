@@ -248,3 +248,27 @@ describe("Prescription settings — per chamber", () => {
     await waitFor(() => expect(ch.clearLayout).toHaveBeenCalledWith("ibn"));
   });
 });
+
+// Pad alignment test page (04/12/2026). Printed on the doctor's own pad, its
+// dashed lines show where a prescription prints. It must use the values on the
+// screen — a margin can be tried before it is saved — and must save nothing.
+describe("Prescription settings — Print test page", () => {
+  const frameText = () =>
+    (screen.getByTitle("Pad alignment test page") as HTMLIFrameElement).contentDocument?.body?.textContent ?? "";
+
+  it("opens the test page with the margins as typed, unsaved, and saves nothing", async () => {
+    await openOpdWizard();
+    fireEvent.change(screen.getByDisplayValue("4.5"), { target: { value: "5.2" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /Print test page/ }));
+
+    expect(screen.getByRole("dialog", { name: "Pad alignment test page" })).toBeTruthy();
+    await waitFor(() => expect(frameText()).toContain("Top margin: 5.2 cm"));
+    expect(frameText()).toContain("Page: 18.5 × 27 cm");
+    expect(update).not.toHaveBeenCalled();
+    expect(ch.saveLayout).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "Pad alignment test page" })).toBeNull();
+  });
+});

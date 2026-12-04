@@ -4,8 +4,10 @@ import {
   buildPrescriptionHtml,
   DEFAULT_LEFT_SHARE,
   CELL_PAD_PX,
+  doseLineOf,
   DRUG_PX,
   glueUnits,
+  LEAD_PX,
   glueWhereItFits,
   layoutRxColumns,
   MAX_SCALE,
@@ -75,18 +77,16 @@ describe("rxTableInnerPx", () => {
 });
 
 describe("layoutRxColumns", () => {
-  it("drops the food column when no line carries one, and keeps it when one does", () => {
-    // Two columns without food, three with — the dose has no column of its own
-    // since 2026-09-12; it prints under the medicine name.
-    expect(layoutRxColumns(REPORTED, A4_INNER, fakeMeasure)).toMatchObject({ hasFood: false });
+  it("has two data columns, drug and duration, with or without food", () => {
+    // The dose has no column of its own since 2026-09-12 (it prints under the
+    // medicine name), and the food none since 04/12/2026 (it prints on the dose
+    // line) — so a sheet with food is laid out in the same two columns.
     expect(layoutRxColumns(REPORTED, A4_INNER, fakeMeasure).cols).toHaveLength(2);
-
     const withFood = layoutRxColumns(
       [...REPORTED, line("Tablet. Napa 500 mg", "1+1+1", "5 days", "After food")],
       A4_INNER, fakeMeasure,
     );
-    expect(withFood.hasFood).toBe(true);
-    expect(withFood.cols).toHaveLength(3);
+    expect(withFood.cols).toHaveLength(2);
   });
 
   it("gives the reported prescription one size for every medicine, and it is 14px", () => {
@@ -215,20 +215,23 @@ describe("layoutRxColumns", () => {
   // dose no longer has a column of its own to protect it. It rides in the drug
   // column — the widest one on the sheet — so it still cannot break, even on a
   // row whose medicine name had to give width up.
-  it("starves the drug column, never the food or duration, when the row is over-full", () => {
+  it("starves the drug names, never the dose line or the duration, when the row is over-full", () => {
+    // Since 04/12/2026 the food has no column, which handed its width to the
+    // names; these two are long enough to over-fill the row even so.
     const rows = [
-      line("Suspension. Amoxicillin and Clavulanic acid 457 mg/5 ml", "1+0+1", "1 month", "Before meal"),
-      line("Tablet (Delayed Release). Mesacol Extended Release 400 mg", "2+2+2", "7 week", ""),
+      line("Suspension. Amoxicillin and Clavulanic acid 457 mg/5 ml (Paediatric Drops, Sugar Free)", "1+0+1", "1 month", "Before meal"),
+      line("Tablet (Delayed Release). Mesacol Extended Release 400 mg Gastro-Resistant Coated", "2+2+2", "7 week", ""),
     ];
     const lay = layoutRxColumns(rows, A4_INNER, fakeMeasure);
     // Each cell is measured at the size IT prints at: the name at DRUG_PX, and
     // the dose / food / duration at the smaller MID_PX (2026-09-12).
     const fits = (pick: (r: RxLine) => string, col: number, px = MID_PX, bold = false) =>
       Math.max(...rows.map((r) => fakeMeasure(pick(r), px, bold))) <= lay.cols[col] - CELL_PAD_PX;
-    expect(fits((r) => r.instruction, 1)).toBe(true);
-    expect(fits((r) => r.duration, 2)).toBe(true);
-    // The dose shares the drug column and still fits — it is short.
-    expect(fits((r) => r.dose, 0)).toBe(true);
+    expect(fits((r) => r.duration, 1)).toBe(true);
+    // The dose line (dose · food, since 04/12/2026) shares the drug column with
+    // its dots and still fits — it is short.
+    expect(Math.max(...rows.map((r) => fakeMeasure(doseLineOf(r), MID_PX, false) + LEAD_PX)))
+      .toBeLessThanOrEqual(lay.cols[0] - CELL_PAD_PX);
     // The names are what gave the width up. Since 2026-09-21 they keep the
     // sheet's own size and take a second line instead of being set smaller.
     expect(fits((r) => r.drug, 0, DRUG_PX, true)).toBe(false);
@@ -278,9 +281,10 @@ describe("layoutRxColumns", () => {
     // ⚕️ And not at the dose's expense: `1+0+1` must never break, nor may the
     // food and duration a dispenser reads beside it. The dose now prints under
     // the name, so it is column 0 that has to hold it.
-    expect(fakeMeasure("1+0+1", MID_PX, false)).toBeLessThanOrEqual(room(0));
-    expect(fakeMeasure("Before meal", MID_PX, false)).toBeLessThanOrEqual(room(1));
-    expect(fakeMeasure("if needed", MID_PX, false)).toBeLessThanOrEqual(room(2));
+    // Since 04/12/2026 the food prints on the dose line, which ends in dots to
+    // the duration — so column 0 holds dose · food + the dots, column 1 the duration.
+    expect(fakeMeasure("1+0+1 · Before meal", MID_PX, false) + LEAD_PX).toBeLessThanOrEqual(room(0));
+    expect(fakeMeasure("if needed", MID_PX, false)).toBeLessThanOrEqual(room(1));
 
     // The long dose is capped, never chopped mid-word.
     expect(fakeMeasure("constipation", MID_PX, false)).toBeLessThanOrEqual(room(0));
@@ -347,11 +351,16 @@ describe("layoutRxColumns", () => {
           // a tenth exactly as the builder does. Measuring them at `px` would
           // over-state them and this pin would fail on rows that are fine.
           const midPx = Math.floor(MID_PX * (px / DRUG_PX) * 10) / 10;
-          // Column 0 carries the name and, on the line under it, the dose —
-          // two lines, so the wider of the two is what must fit.
+          // Column 0 carries the name and, on the line under it, the dose line
+          // (dose · food since 04/12/2026) — two lines, so the wider of the two
+          // is what must fit; the last of them ends in dots when there is a
+          // duration, and they are part of its width.
+          const lead = r.duration.trim() ? LEAD_PX : 0;
+          const dl = doseLineOf(r);
           const need = [
-            Math.max(fakeMeasure(r.drug, px, true), fakeMeasure(r.dose, midPx, false)),
-            ...(lay.hasFood ? [fakeMeasure(r.instruction, midPx, false)] : []),
+            dl
+              ? Math.max(fakeMeasure(r.drug, px, true), fakeMeasure(dl, midPx, false) + lead)
+              : fakeMeasure(r.drug, px, true) + lead,
             fakeMeasure(r.duration, midPx, false),
           ];
           need.forEach((w, i) => {
@@ -417,26 +426,29 @@ describe("printed Rx markup", () => {
     expect(html).not.toContain(".rx-drug { width:");
   });
 
-  it("omits the food cell entirely when the column was dropped", () => {
-    const html = buildPrescriptionHtml(doc(REPORTED));
-    // 5 medicines x ONE remaining mid cell (duration) — no food column, and no
-    // dose column either: the dose prints under the medicine name.
-    expect(html.match(/<td class="rx-mid"/g)).toHaveLength(5);
+  it("prints one cell beside the drug — the duration — with or without food", () => {
+    const withFood = [...REPORTED, line("Tablet. Napa 500 mg", "1+1+1", "5 days", "After food")];
+    const html = buildPrescriptionHtml(doc(withFood));
+    // 6 medicines x ONE mid cell (duration) — no food column since 04/12/2026
+    // (the food prints on the dose line), and no dose column since 2026-09-12.
+    expect(html.match(/<td class="rx-mid/g)).toHaveLength(6);
+    expect(html.match(/<td class="rx-mid rx-dur"/g)).toHaveLength(6);
   });
 
   // ⚕️ The dose is the instruction for the medicine directly above it. It was a
   // column of its own until 2026-09-12, an inch away across white space.
   it("prints the dose on its own line under the medicine name", () => {
     const html = buildPrescriptionHtml(doc([line("Tablet. Napa 500 mg", "1+1+1", "5 days")]));
+    // With a duration the dose line ends in dots (04/12/2026).
     expect(html).toContain(
       `<span class="rx-name">Tablet. <b>Napa</b> 500${NB}mg</span>` +
-      `<span class="rx-dose" style="font-size:calc(var(--k, 1) * ${MID_PX}px)">1+1+1</span>`,
+      `<span class="rx-dose rx-lead" style="font-size:calc(var(--k, 1) * ${MID_PX}px)"><span class="rx-line">1+1+1</span><span class="rx-dots"></span></span>`,
     );
     // Blocks, so each is its own line; the cell's nowrap is inherited by both.
     expect(html).toContain(".rx-name { display: block; }");
     expect(html).toContain(".rx-dose { display: block;");
     // And the dose is no longer one of the table's columns.
-    expect(html).not.toMatch(/<td class="rx-mid"[^>]*>1\+1\+1</);
+    expect(html).not.toMatch(/<td class="rx-mid[^"]*"[^>]*>1\+1\+1</);
     // ⚕️ The dose carries the SMALLER size itself — the cell's own font-size is
     // the medicine name's, and the name must be the bigger of the two.
     expect(MID_PX).toBeLessThan(DRUG_PX);
@@ -457,22 +469,25 @@ describe("printed Rx markup", () => {
   });
 
   // ⚕️ The ↳ is a SCREEN aid: on the print preview and in the gallery snapshot,
-  // never on paper (physician's decision, 2026-09-12). A print-only rule is
-  // invisible to every other check in this suite, so it is pinned here.
-  it("hides the ↳ on paper but keeps the line indented under its medicine", () => {
+  // never on paper (physician's decision, 2026-09-12). On paper a tapering
+  // row's dose starts on the same vertical line as every other dose
+  // (physician's decision on a printed sheet, 04/12/2026 — it used to keep the
+  // ↳'s indent). A print-only rule is invisible to every other check in this
+  // suite, so it is pinned here.
+  it("drops the ↳ on paper, so a tapering dose starts on the same line as every other dose", () => {
     const html = buildPrescriptionHtml(doc([
       line("Capsule. Lenva 4 mg", "0+0+1", "7 days"),
       { drug: "", dose: "0+0+2", duration: "Continue", instruction: "" },
     ]));
-    // The marker is still in the markup — it is hidden by the print stylesheet,
+    // The marker is still in the markup — it is removed by the print stylesheet,
     // not dropped from the document, so the screen still shows it.
     expect(html).toContain('<span class="rx-cont">↳</span>');
-    expect(html).toMatch(/@media print \{[\s\S]*\.rx-cont \{ visibility: hidden; \}[\s\S]*\}/);
-    // ⚕️ visibility, NEVER display: none. The dose keeps the ↳'s space and stays
-    // indented under the medicine it continues; flush left it would read as a
-    // medicine of its own with no name. It also keeps the width maths honest —
-    // drugLineNeed measures that row as CONT_INDENT_PX + the dose.
-    expect(html).not.toMatch(/\.rx-cont \{[^}]*display:\s*none/);
+    const print = html.match(/@media print \{[\s\S]*\}\s*<\/style>/)?.[0] ?? "";
+    // display: none, not visibility: hidden — a hidden box still takes its room.
+    expect(print).toContain(".rx-cont { display: none; }");
+    expect(print).not.toMatch(/\.rx-cont \{[^}]*visibility/);
+    // ...and the dose beside it loses the padding that kept it off the ↳.
+    expect(print).toContain(".rx-dose-inline { padding-left: 0; }");
   });
 
   // An empty dose prints nothing at all — not a blank second line that would
@@ -483,12 +498,12 @@ describe("printed Rx markup", () => {
     expect(html).not.toContain('<span class="rx-dose">');
   });
 
-  it("spans a free-typed note across however many columns the sheet has", () => {
+  it("spans a free-typed note across both data columns, with or without food", () => {
     const note: RxLine = { drug: "Take plenty of water", dose: "", duration: "", instruction: "", isNote: true };
     expect(buildPrescriptionHtml(doc([...REPORTED, note]))).toContain('colspan="2"');
-    expect(
-      buildPrescriptionHtml(doc([...REPORTED, note, line("X", "1", "2d", "After food")])),
-    ).toContain('colspan="3"');
+    const withFood = buildPrescriptionHtml(doc([...REPORTED, note, line("X", "1", "2d", "After food")]));
+    expect(withFood).toContain('colspan="2"');
+    expect(withFood).not.toContain('colspan="3"');
   });
 
   // ⚕️ One numbered list (physician's decision, 2026-09-24): a free-typed note
@@ -528,26 +543,26 @@ describe("printed Rx markup", () => {
   it("writes every Rx size through the fit factor and every column width as a share", () => {
     const html = buildPrescriptionHtml(doc(REPORTED));
     expect(html).toContain('class="rx-drug" style="font-size:calc(var(--k, 1) * ');
-    expect(html).toContain('class="rx-mid" style="font-size:calc(var(--k, 1) * ');
+    expect(html).toContain('class="rx-mid rx-dur" style="font-size:calc(var(--k, 1) * ');
     expect(html).not.toContain('<col style="width:calc(');
     const pcts = [...html.matchAll(/<col style="width:([\d.]+)%"/g)].map((m) => Number(m[1]));
     expect(pcts).toHaveLength(3); // serial + drug (dose lives under the name) + duration
     expect(pcts.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 1);
     // Nothing on the Rx table is left at a fixed px, which would not grow with
     // the rest of the sheet.
-    expect(html).not.toMatch(/class="rx-(?:drug|mid)" style="font-size:\d/);
+    expect(html).not.toMatch(/class="rx-(?:drug|mid rx-dur|dose|dose rx-lead|dose-inline)" style="font-size:\d/);
     // ⚕️ The whole table carries exactly TWO sizes, whatever is on it
     // (physician's decision, 2026-09-21): every medicine name at DRUG_PX and
     // every dose / food / duration at MID_PX. A third size on this sheet means
     // a row was set smaller than its neighbours again.
-    const sizes = [...html.matchAll(/class="rx-(?:drug|mid)" style="font-size:calc\(var\(--k, 1\) \* ([\d.]+)px/g)]
+    const sizes = [...html.matchAll(/class="rx-(?:drug|mid rx-dur|dose|dose rx-lead|dose-inline)" style="font-size:calc\(var\(--k, 1\) \* ([\d.]+)px/g)]
       .map((m) => Number(m[1]));
     expect(sizes.length).toBeGreaterThan(0);
     expect([...new Set(sizes)].sort((a, b) => a - b)).toEqual([MID_PX, DRUG_PX]);
     // A prescription with room to spare prints wholly at the sheet's sizes —
     // the name at DRUG_PX, the dose and duration beside it at MID_PX.
     const roomy = buildPrescriptionHtml(doc([line("Tablet. Napa 500 mg", "1+1+1", "5 days")]));
-    const roomySizes = [...roomy.matchAll(/class="rx-(?:drug|mid)" style="font-size:calc\(var\(--k, 1\) \* ([\d.]+)px/g)]
+    const roomySizes = [...roomy.matchAll(/class="rx-(?:drug|mid rx-dur|dose|dose rx-lead|dose-inline)" style="font-size:calc\(var\(--k, 1\) \* ([\d.]+)px/g)]
       .map((m) => m[1]);
     expect([...new Set(roomySizes)].sort()).toEqual([`${DRUG_PX}`, `${MID_PX}`].sort());
   });
@@ -1190,9 +1205,9 @@ describe("a long ℞ line wraps cleanly", () => {
     it("reaches the dose, the food and the duration as well as the name", () => {
       const html = buildPrescriptionHtml(sheet([line("Inj. Lantus 100 IU/ml", "20 units at bedtime", "2 weeks", "30 min before meal")]));
       expect(html).toContain(`Inj. <b>Lantus</b> 100${NB}IU/ml`);
-      expect(html).toContain(`>20${NB}units at bedtime</span>`);
+      // The food prints on the dose line since 04/12/2026, glued as one line.
+      expect(html).toContain(`>20${NB}units at bedtime · 30${NB}min before meal</span>`);
       expect(html).toContain(`>2${NB}weeks</td>`);
-      expect(html).toContain(`>30${NB}min before meal</td>`);
     });
 
     // The word a column has to fit is the GLUED pair. Measured as "months" alone,
@@ -1238,6 +1253,9 @@ describe("a long ℞ line wraps cleanly", () => {
       line("Injection. Insulin Glargine 100 IU/ml (Lantus SoloStar)", "20 units subcutaneous at bedtime", "2 weeks"),
       { drug: "", dose: "0+0+2 for 10 days", duration: "7 days", instruction: "" },
       line("Tablet. Napa 500 mg", "1+0+1", "1000 months", "1000000 minutes before meal"),
+      // No dose line: the dots end the NAME's line, so the name has their room
+      // less (independent review, 04/12/2026).
+      line("Tablet. Napa Extra 500 mg+65 mg", "", "5 days"),
     ];
     // The builder's estimate when no canvas exists (EM_PER_CHAR) — what vitest runs on.
     const EM = 0.58;
@@ -1274,17 +1292,19 @@ describe("a long ℞ line wraps cleanly", () => {
         const html = buildPrescriptionHtml({ ...sheet(rows), page: pg });
         const lay = layoutRxColumns(rows, rxTableInnerPx(pg));
         const room = (i: number) => lay.cols[i] - CELL_PAD_PX;
-        const cells = [...html.matchAll(/<tr[^>]*>\s*<td class="rx-no">[^<]*<\/td>\s*<td class="rx-drug"[^>]*>([\s\S]*?)<\/td>\s*(?:<td class="rx-mid"[^>]*>([\s\S]*?)<\/td>\s*)?<td class="rx-mid"[^>]*>([\s\S]*?)<\/td>/g)];
+        const cells = [...html.matchAll(/<tr[^>]*>\s*<td class="rx-no">[^<]*<\/td>\s*<td class="rx-drug"[^>]*>([\s\S]*?)<\/td>\s*<td class="rx-mid rx-dur"[^>]*>([\s\S]*?)<\/td>/g)];
         expect(cells.length, `width ${w}`).toBe(rows.length);
         cells.forEach((m, r) => {
           const parts: [string, number, number][] = [];
-          // name block, dose block (or the inline dose of a taper), food, duration
-          const name = /<span class="rx-name">([\s\S]*?)<\/span>/.exec(m[1]);
-          const dose = /<span class="rx-dose(?:-inline)?"[^>]*>([\s\S]*?)<\/span>/.exec(m[1]);
-          if (name) parts.push([name[1].replace(/<\/?b>/g, ""), DRUG_PX, room(0)]);
-          if (dose) parts.push([dose[1], MID_PX, room(0)]);
-          if (lay.hasFood && m[2] !== undefined) parts.push([m[2], MID_PX, room(1)]);
-          parts.push([m[3], MID_PX, room(lay.hasFood ? 2 : 1)]);
+          // name block, dose line (dose · food since 04/12/2026, or the inline
+          // dose of a taper), duration. A dose line of a row with a duration
+          // shares its line with the dots, so its room is what they leave.
+          const name = /<span class="rx-name(?: rx-lead)?">(?:<span class="rx-line">)?([\s\S]*?)<\/span>/.exec(m[1]);
+          const dose = /<span class="rx-dose(?:-inline| rx-lead)?"[^>]*>(?:<span class="rx-line">)?([\s\S]*?)<\/span>/.exec(m[1]);
+          const lead = m[2].trim() ? LEAD_PX : 0;
+          if (name) parts.push([name[1].replace(/<\/?b>/g, ""), DRUG_PX, room(0) - (dose ? 0 : lead)]);
+          if (dose) parts.push([dose[1], MID_PX, room(0) - lead]);
+          parts.push([m[2], MID_PX, room(1)]);
           for (const [text, px, cell] of parts) {
             for (const token of text.split(/[ \t\r\n]+/)) {
               if (!token.includes(NB)) continue;

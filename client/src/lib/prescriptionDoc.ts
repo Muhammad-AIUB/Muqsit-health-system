@@ -259,13 +259,23 @@ export const CELL_PAD_PX = 8;     // td padding, both sides
 // "medicine er name ektu boro thakbe, er nicher dose r ja likha thake segulo tar
 // theke choto thakbe".
 //
-// `MID_PX` covers every non-name cell: the dose line under the name, the food
-// column, the duration column and a free-typed note row. It is the SMALLEST
-// type on the sheet and a dispenser reads the dose off it, so treat it as a
-// floor to defend rather than a number to trim — the whole sheet can be brought
-// down with MAX_SCALE instead, which moves everything together.
+// `MID_PX` covers every non-name cell: the dose line under the name (with the
+// food beside the dose since 04/12/2026), the duration and a free-typed note
+// row. It is the SMALLEST type on the sheet and a dispenser reads the dose off
+// it, so treat it as a floor to defend rather than a number to trim — the whole
+// sheet can be brought down with MAX_SCALE instead, which moves everything
+// together.
+//
+// ⚕️ 12, up from 11 (physician's report, 04/12/2026, on a printed sheet: the
+// dose "currently looks too small"). Chosen with the physician over 13: the
+// name stays the larger of the two, so the 2026-09-12 rule above still holds.
 export const DRUG_PX = 13;
-export const MID_PX = 11;
+export const MID_PX = 12;
+// ⚕️ The dots from the dose to the duration (physician's decision, 04/12/2026).
+// The shortest run a row is measured for: a 4px gap before the dots and at
+// least 16px of them, so a dose that fills its line still ends in visible dots
+// rather than running straight into the duration.
+export const LEAD_PX = 20;
 // The follow-up line and the signature. Kept level with the medicine name so
 // nothing on the ℞ side outranks it — at 14 they were the largest text on a
 // sheet whose medicines print at 13.
@@ -438,15 +448,15 @@ const CONT_INDENT_PX = 24;
 
 export interface RxColumnLayout {
   /**
-   * Column widths in px, in render order: drug, [food], duration.
+   * Column widths in px, in render order: drug, duration.
    *
    * ⚕️ There is no dose column. Since 2026-09-12 the dose prints on its own
    * line UNDER the medicine name, inside the drug column (physician's
    * decision) — so `cols[0]` is sized for whichever of name/dose is wider.
+   * ⚕️ There is no food column either (04/12/2026): the food prints on the
+   * dose line, after the dose, and the line ends in dots to the duration.
    */
   cols: number[];
-  /** False when no line carries a food/instruction value — that column is dropped. */
-  hasFood: boolean;
   /** One drug size for the whole sheet. */
   drugPx: number;
   /** One size for dose / food / duration. */
@@ -542,6 +552,16 @@ function fitColumns(nat: number[], floor: number[], avail: number, priority: num
 }
 
 /**
+ * ⚕️ The second line of a medicine as printed: the dose, then the food after
+ * " · " (the ℞ pad's own separator), either alone if the other is blank, "" if
+ * both are. Plain text — measured and printed from this one answer, so the
+ * width a row was sized for is the width of what prints.
+ */
+export function doseLineOf(r: Pick<RxLine, "dose" | "instruction">): string {
+  return [r.dose.trim(), r.instruction.trim()].filter(Boolean).join(" · ");
+}
+
+/**
  * Share the Rx row out by what each column actually has to carry.
  * `measure` is injectable so this stays testable without a DOM.
  */
@@ -551,11 +571,11 @@ export function layoutRxColumns(
   measure: (text: string, px: number, bold: boolean) => number | null = measureRxText,
 ): RxColumnLayout {
   const lines = rows.filter((r) => !r.isNote);
-  const hasFood = lines.some((r) => r.instruction.trim());
-  // Three columns at most now — the dose gave its column up to print under the
-  // medicine name (2026-09-12), which is also where the width it was holding
-  // went: straight to the drug names that used to wrap for want of it.
-  const nCols = hasFood ? 3 : 2;
+  // Two columns: drug and duration. The dose gave its column up to print under
+  // the medicine name (2026-09-12), and the food gave up its own to print on
+  // the dose line (04/12/2026) — so the duration column carries durations and
+  // nothing else, and every duration starts on one straight vertical line.
+  const nCols = 2;
   const avail = Math.max(60, innerPx - CELL_PAD_PX * nCols) * FIT_SAFETY;
 
   const width = (text: string, base: number, bold: boolean) => {
@@ -580,25 +600,35 @@ export function layoutRxColumns(
   // column needs the WIDER of the two — never their sum. A tapering (`>>>`)
   // row is the exception: it has no name, so its dose prints beside the ↳
   // instead of under nothing, and that row needs the indent plus the dose.
+  //
+  // The dose line is the dose and the food (`doseLineOf`), and on a row with a
+  // duration it ends in a run of dots at least `LEAD_PX` long — on the dose
+  // line, or on the name line when there is no dose line. The dots are part of
+  // the line, so the line is measured with them.
   const isContRow = (r: RxLine) => !r.drug.trim();
-  const drugLineNeed = (r: RxLine) =>
-    isContRow(r)
-      ? CONT_INDENT_PX + width(r.dose, MID_PX, false)
-      : Math.max(width(r.drug, DRUG_PX, true), width(r.dose, MID_PX, false));
-  const drugWordNeed = (r: RxLine) =>
-    isContRow(r)
-      ? CONT_INDENT_PX + widestWordIn(r.dose, MID_PX, false)
-      : Math.max(widestWordIn(r.drug, DRUG_PX, true), widestWordIn(r.dose, MID_PX, false));
+  const lead = (r: RxLine) => (r.duration.trim() ? LEAD_PX : 0);
+  const drugLineNeed = (r: RxLine) => {
+    const dl = doseLineOf(r);
+    if (isContRow(r)) return CONT_INDENT_PX + width(dl, MID_PX, false) + lead(r);
+    const name = width(r.drug, DRUG_PX, true);
+    return dl ? Math.max(name, width(dl, MID_PX, false) + lead(r)) : name + lead(r);
+  };
+  // A wrapped line still ends in dots, so the word that may end it is measured
+  // with them: conservative, never short.
+  const drugWordNeed = (r: RxLine) => {
+    const dl = doseLineOf(r);
+    if (isContRow(r)) return CONT_INDENT_PX + widestWordIn(dl, MID_PX, false) + lead(r);
+    const name = widestWordIn(r.drug, DRUG_PX, true);
+    return dl ? Math.max(name, widestWordIn(dl, MID_PX, false) + lead(r)) : name + lead(r);
+  };
 
   // What the widest line in each column actually needs, at the base size.
   const raw = [
     lines.reduce((mx, r) => Math.max(mx, drugLineNeed(r)), 0),
-    ...(hasFood ? [widest((r) => r.instruction, MID_PX, false)] : []),
     widest((r) => r.duration, MID_PX, false),
   ];
   const words = [
     lines.reduce((mx, r) => Math.max(mx, drugWordNeed(r)), 0),
-    ...(hasFood ? [widestWord((r) => r.instruction, MID_PX, false)] : []),
     widestWord((r) => r.duration, MID_PX, false),
   ];
   // A column with no content still needs a sliver, or the header row collapses
@@ -638,8 +668,7 @@ export function layoutRxColumns(
   for (const r of lines) {
     const need = [
       drugLineNeed(r) / inner[0],
-      ...(hasFood ? [width(r.instruction, MID_PX, false) / inner[1]] : []),
-      width(r.duration, MID_PX, false) / inner[hasFood ? 2 : 1],
+      width(r.duration, MID_PX, false) / inner[1],
     ].filter((n) => Number.isFinite(n) && n > 0);
     const tightest = need.length ? Math.max(...need) : 0;
     rowPx.push(DRUG_PX);
@@ -648,7 +677,6 @@ export function layoutRxColumns(
 
   return {
     cols: inner.map((w) => w + CELL_PAD_PX),
-    hasFood,
     drugPx: DRUG_PX,
     midPx: MID_PX,
     wrap: rowWrap.some(Boolean),
@@ -848,7 +876,8 @@ function buildSheet(d: PrescriptionDoc, privacyCopy: boolean): string {
   // ONE split, read once and handed to everything that measures a width.
   const share = bodyShares(d.page, d.body);
   const lay = layoutRxColumns(rxLines, rxTableInnerPx(d.page, d.body));
-  const noteSpan = lay.hasFood ? 3 : 2;
+  // drug + duration: the food prints on the dose line (04/12/2026)
+  const noteSpan = 2;
   // What each ℞ cell can hold on one line, in px: its column less its padding.
   // A number is glued to its unit only if the glued pair fits this
   // (`glueWhereItFits`).
@@ -863,8 +892,7 @@ function buildSheet(d: PrescriptionDoc, privacyCopy: boolean): string {
     contentWidthPx(d.page) * share.rx - RIGHT_PAD_PX - RX_NO_PX < RX_INNER_FLOOR_PX;
   const room = (col: number) => (floorBinds ? 0 : lay.cols[col] - CELL_PAD_PX);
   const roomDrug = room(0);
-  const roomFood = lay.hasFood ? room(1) : 0;
-  const roomDur = room(lay.hasFood ? 2 : 1);
+  const roomDur = room(1);
   // ⚕️ Column widths are a SHARE of the table, never a scaled px width.
   //
   // They used to be `calc(var(--k) * Npx)`, on the reasoning that a column can
@@ -926,21 +954,47 @@ function buildSheet(d: PrescriptionDoc, privacyCopy: boolean): string {
       //
       // A tapering (`>>>`) row has no name to sit under, so its dose goes
       // BESIDE the ↳ — `drugLineNeed` measures that row the same way.
-      const dose = r.dose.trim();
+      // ⚕️ The second line is the dose AND the food (04/12/2026, physician's
+      // decision): the food prints after the dose, not in a column of its own,
+      // so the duration column carries durations only.
+      const dose = doseLineOf(r);
+      // ⚕️ A row with a duration ends its last line in dots, and the duration
+      // prints at the end of them, on the same line (`.rx-dur` is aligned to the
+      // bottom of the row — the dose line). The physician drew these by hand on
+      // a printed sheet: "the duration should align straight along these dots".
+      const hasDur = !!r.duration.trim();
+      const dots = hasDur ? `<span class="rx-dots"></span>` : "";
       // The dose sits INSIDE the drug cell, so it has to carry the smaller size
       // itself — the cell's own font-size is the medicine name's.
       const doseStyle = ` style="font-size:${SCALE_PX(midSize)}"`;
       // A number is kept with its unit only where the pair fits its cell
       // (`glueWhereItFits`): a pair that cannot break at its space is broken
-      // between its DIGITS in a cell that is too narrow for it.
+      // between its DIGITS in a cell that is too narrow for it. The dots take
+      // part of the dose line, so the room for a glued pair is what they leave.
       // A tapering row's dose is not glued at all: it sits beside the ↳, whose
       // real width (a symbol font's glyph plus two paddings) is only estimated by
       // CONT_INDENT_PX, and a glued pair has no margin to give.
-      const doseShown = isCont ? r.dose : glueWhereItFits(r.dose, midSize, false, roomDrug);
-      const labelGlued = !isCont && glueWhereItFits(r.drug, lay.drugPx, true, roomDrug) !== r.drug;
-      const body = isCont
-        ? `<span class="rx-cont">↳</span>${dose ? `<span class="rx-dose-inline"${doseStyle}>${esc(doseShown)}</span>` : ""}`
-        : `<span class="rx-name">${drugCell(r.drug, labelGlued)}</span>${dose ? `<span class="rx-dose"${doseStyle}>${esc(doseShown)}</span>` : ""}`;
+      const doseRoom = Math.max(0, roomDrug - (hasDur ? LEAD_PX : 0));
+      const doseShown = isCont ? dose : glueWhereItFits(dose, midSize, false, doseRoom);
+      // With no dose line the dots end the NAME's line, so the name has the
+      // same room less LEAD_PX (independent review, 04/12/2026).
+      const nameRoom = Math.max(0, roomDrug - (hasDur && !dose ? LEAD_PX : 0));
+      const labelGlued = !isCont && glueWhereItFits(r.drug, lay.drugPx, true, nameRoom) !== r.drug;
+      const name = drugCell(r.drug, labelGlued);
+      let body: string;
+      if (isCont) {
+        const inner = `<span class="rx-cont">↳</span>${dose ? `<span class="rx-dose-inline"${doseStyle}>${esc(doseShown)}</span>` : ""}`;
+        body = hasDur ? `<span class="rx-lead">${inner}${dots}</span>` : inner;
+      } else if (dose) {
+        body = `<span class="rx-name">${name}</span>${hasDur
+          ? `<span class="rx-dose rx-lead"${doseStyle}><span class="rx-line">${esc(doseShown)}</span>${dots}</span>`
+          : `<span class="rx-dose"${doseStyle}>${esc(doseShown)}</span>`}`;
+      } else {
+        // No dose line: the dots run from the end of the name.
+        body = hasDur
+          ? `<span class="rx-name rx-lead"><span class="rx-line">${name}</span>${dots}</span>`
+          : `<span class="rx-name">${name}</span>`;
+      }
       // The row after this one continues it (a `>>>` taper): keep the two on
       // one page.
       const after = rxLines[at + 1];
@@ -949,8 +1003,7 @@ function buildSheet(d: PrescriptionDoc, privacyCopy: boolean): string {
         <tr${keepNext ? ' class="rx-keep-next"' : ""}>
           <td class="rx-no">${isCont ? "" : rxNo + "."}</td>
           <td class="rx-drug" style="font-size:${SCALE_PX(size)};${nowrap}">${body}</td>
-          ${lay.hasFood ? `<td class="rx-mid"${mid}>${esc(glueWhereItFits(r.instruction, midSize, false, roomFood))}</td>` : ""}
-          <td class="rx-mid"${mid}>${esc(glueWhereItFits(r.duration, midSize, false, roomDur))}</td>
+          <td class="rx-mid rx-dur"${mid}>${esc(glueWhereItFits(r.duration, midSize, false, roomDur))}</td>
         </tr>`;
     })
     .join("");
@@ -1239,6 +1292,25 @@ const FIT_SCRIPT = `(function(){
   window.addEventListener('beforeprint', run);
 })();`;
 
+/**
+ * The page and its four margins exactly as they go into the printed `@page`
+ * rule: each value as typed, or its default when blank (A4, 0.5 top/bottom,
+ * 0.4 left/right). ONE answer, shared with the pad alignment test page
+ * (`lib/padTestPage.ts`), whose dashed lines are only worth anything if they
+ * fall where this sheet's printing starts and ends.
+ */
+export function pageBox(pg?: PrescriptionDoc["page"]) {
+  return {
+    unit: pg?.unit ?? "in",
+    width: pg?.width || "8.27",
+    height: pg?.height || "11.69",
+    top: pg?.headerHeight || "0.5",
+    right: pg?.marginRight || "0.4",
+    bottom: pg?.footerHeight || "0.5",
+    left: pg?.marginLeft || "0.4",
+  };
+}
+
 // The sheet carries NO toolbar of its own. It is displayed inside the app's own
 // print modal (`PrintSheetModal`), which owns the Print / Close buttons — the
 // document is the medical page and nothing else, which is also what the gallery
@@ -1251,14 +1323,14 @@ export function buildPrescriptionHtml(d: PrescriptionDoc): string {
 
   // Page size + margins from Prescription settings, applied to the sheet and the
   // printed @page. Falls back to A4 with sensible margins.
-  const pg = d.page;
-  const u = pg?.unit ?? "in";
-  const pageW = `${pg?.width || "8.27"}${u}`;
-  const pageH = `${pg?.height || "11.69"}${u}`;
-  const padT = `${pg?.headerHeight || "0.5"}${u}`;
-  const padR = `${pg?.marginRight || "0.4"}${u}`;
-  const padB = `${pg?.footerHeight || "0.5"}${u}`;
-  const padL = `${pg?.marginLeft || "0.4"}${u}`;
+  const box = pageBox(d.page);
+  const u = box.unit;
+  const pageW = `${box.width}${u}`;
+  const pageH = `${box.height}${u}`;
+  const padT = `${box.top}${u}`;
+  const padR = `${box.right}${u}`;
+  const padB = `${box.bottom}${u}`;
+  const padL = `${box.left}${u}`;
 
   // ── Body Section (Prescription settings) ──────────────────────────────────
   // The same `bodyShares` call `buildSheet` measured its columns against, so
@@ -1394,6 +1466,13 @@ export function buildPrescriptionHtml(d: PrescriptionDoc): string {
   .rx-cont { color: #999; padding-left: 14px; }
   .rx-dose-inline { color: #333; padding-left: 6px; }
   .rx-mid { color: #333; }
+  /* The duration cell sits on the BOTTOM line of its row (the dose line, or
+     the name when there is none) at the dose's size, so the two share a
+     baseline; the dots are a dotted rule on the baseline of an empty flex
+     item, filling the rest of the line. */
+  .rx-dur { vertical-align: bottom; }
+  .rx-lead { display: flex; align-items: last baseline; }
+  .rx-dots { flex: 1 1 auto; min-width: 16px; margin-left: 4px; border-bottom: 1px dotted #666; }
   /* A free-typed note is one of the ℞ table's own rows, so it takes the table's
      smaller size — at 14 it printed LARGER than the medicine names above it. */
   .rx-note { font-size: ${SCALE_PX(MID_PX)}; color: #444; font-style: italic; }
@@ -1451,17 +1530,17 @@ export function buildPrescriptionHtml(d: PrescriptionDoc): string {
     .pagegrid { height: calc(${pageH} - ${padT} - ${padB} - 4px); }
     /* ⚕️ The ↳ tapering marker is a SCREEN aid and does not go on paper
        (physician's decision, 2026-09-12). It is on screen — in the print
-       preview and in the gallery snapshot — and hidden on the printed sheet.
+       preview and in the gallery snapshot — and gone from the printed sheet.
 
-       visibility: hidden, NOT display: none, and both halves of that matter.
-       The dose on a tapering row keeps the arrow's space, so it stays
-       indented under the medicine it continues — without the indent
-       "0+0+2 · Continue" would read as a medicine of its own with no name,
-       which on a dispensed sheet is a misread, not a tidier line. It also
-       keeps the width maths honest: drugLineNeed measures that row as
-       CONT_INDENT_PX + the dose, and hiding the box would make the printed
-       row narrower than the column it was measured for. */
-    .rx-cont { visibility: hidden; }
+       On paper a tapering row's dose starts on the SAME vertical line as every
+       other dose (physician's decision on a printed sheet, replacing the
+       indent it kept until then): the ↳ takes no room and the dose loses its
+       padding. The row still reads as the medicine above continuing — no
+       serial, no name, kept on its page (rx-keep-next). The width maths stays
+       safe: drugLineNeed still counts CONT_INDENT_PX, so the printed row is
+       narrower than the column measured for it, never wider. */
+    .rx-cont { display: none; }
+    .rx-dose-inline { padding-left: 0; }
   }
 </style></head>
 <body>

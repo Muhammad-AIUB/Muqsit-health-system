@@ -14,6 +14,7 @@
 - **⊘ Hide takes the WHOLE History section off the sheet** — The visit's own History lines too, not only the patient's lists (all or nothing).
 - **The patient's history now prints at EVERY visit** — Unless hidden, under History as `Disease Hx: …` / `Surgical Hx: …`; a sheet may be longer than before.
 - **The printed prescription is not a record of its printed history** — The patient's Disease / Surgical history is read from the patient at print time; the saved prescription keeps only this visit's History lines.
+- **Text lands on the pad's pre-printed line (04/12/2026)** — Step 1 built: the pad alignment test page. Step 2 waits for the physician's photo of it printed on the pad: printer shift, print-dialog scaling, or pre-printed patient fields.
 
 **Known limits and defects, recorded on purpose**
 
@@ -55,6 +56,14 @@
 - [ ] **The patient's history now prints at EVERY visit** (unless hidden) under History, as `Disease Hx: …` / `Surgical Hx: …` — the words On examination printed. Before, an entry printed only on the visit it was typed at, under On examination. A sheet may be longer than before.
 
 - [ ] **The printed prescription is not a record of the history printed with it.** The saved prescription keeps this visit's History lines; the patient's Disease / Surgical history is read from the patient at print time (as the drug hypersensitivity list is). Before, the lines were saved in the prescription's On examination.
+
+### Text lands on the pad's pre-printed line (04/12/2026) - open for the physician
+
+The physician's report: "When I print, the text overlaps with the pre-printed horizontal line commonly found on Bangladeshi prescription pads, and the alignment doesn't match properly." The sheet is already laid out from Page Setup's page size and four margins, so the cause is one of three things a prescription cannot tell apart: the printer shifting the paper (every line off by the same distance), the print dialog scaling the page (Scale / Paper size / Margins), or a pad with Name / Age / Date pre-printed (a layout question of its own). Step 1, built: the pad alignment test page ([`rules/printing.md`](../rules/printing.md), "The pad alignment test page").
+
+- [ ] **Step 2 waits for the physician's photo of the test page printed on the pad.** If every dashed line is off by the same distance: a "move down / move right" pair that shifts the whole printout without changing its size (two new `PrescriptionLayout` columns — a manual SQL applied BEFORE the release, or every layout read fails P2022). If the ruler does not measure what it says: a print-dialog setting, no code. If the pad has pre-printed patient fields: a design of its own.
+- [ ] **Then (04/12/2026) the physician sent a photo of a real prescription printed on the pad**: "Print quality is good", and the requests were about the ℞ itself (durations in one line, dots, a bigger dose) — done, see [`rules/printing.md`](../rules/printing.md), "The dose line". The photo did not show text on the pad's line; whether the overlap is gone is still to be confirmed with the physician before this thread is closed.
+- [ ] **Seen while building it, not changed:** a margin typed as `0` prints as no margin in the `@page` rule (`pageBox` keeps the typed `"0"`), while the sheet's width maths (`contentWidthUnits`, `pageNum`) reads it as blank and uses the 0.4 default. A sheet with a zero side margin is measured 0.4 narrower than it prints — safe (text fits), but not what the doctor typed. The test page shows the `@page` value.
 
 ### A long ℞ line, and a sheet of more than one page (2026-11-15) - known limits, left on purpose
 
