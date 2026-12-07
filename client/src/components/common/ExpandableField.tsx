@@ -92,6 +92,25 @@ interface ExpandableFieldProps {
   onCorrect?: (before: string[], after: string[]) => void;
 }
 
+const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+/**
+ * ✎ Edit's boxes re-aligned to the list as it is NOW. `base` is the list the
+ * boxes were opened on and `lines` what they hold; each line of `items` takes
+ * the box that was opened on the same text (first unused, so a repeated line
+ * keeps its order), else its own text. A box whose line is gone is dropped —
+ * its correction is never applied to another line.
+ */
+export function alignEdit(base: readonly string[], lines: readonly string[], items: readonly string[]): string[] {
+  const taken = new Set<number>();
+  return items.map((it) => {
+    const j = base.findIndex((b, k) => !taken.has(k) && b === it);
+    if (j < 0) return it;
+    taken.add(j);
+    return lines[j] ?? it;
+  });
+}
+
 // How many places the app's STATIC suggestions may take. The doctor's own lines
 // (learned phrases and recents) are not counted against it and never cut.
 export const STATIC_SHOWN = 10;
@@ -242,6 +261,8 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
     }
   };
   const removeFromDraft = (idx: number) => {
+    // A ticked past diagnosis taken off is no longer a ticked one.
+    setPdTicked((t) => t.filter((x) => x !== draft[idx]));
     setDraft(draft.filter((_, i) => i !== idx));
     setChipSnap((prev) => prev.filter((_, i) => i !== idx));
   };
@@ -302,19 +323,38 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
   // correcting a list reads and fixes it as a list. Enter in any box finishes
   // the whole edit; Escape abandons it. Nothing reaches the field until then —
   // the boxes are a staged copy, exactly like the + popup's.
+  //
+  // ⚕️ The boxes are a copy of the list as it was when they opened (`editBase`),
+  // and the list can change under them: another device's state through the
+  // mirror. Each box then follows its LINE, found by its text in the list as it
+  // is now (`alignEdit`); a line that is gone takes its box with it, a line
+  // that arrived gets a box of its own text. Before this, Enter wrote the old
+  // list back by position — a line the other device removed came back, the
+  // last line was lost, and a Final diagnosis note moved onto another line
+  // (independent review, 08/12/2026).
+  const [editBase, setEditBase] = useState<string[]>([]);
   const startInlineEdit = (focus = 0) => {
     if (!editable || !inlineEdit) return;
     setEditLines([...items]);
+    setEditBase([...items]);
     setEditFocus(focus);
     setEditOpen(true);
   };
+  useEffect(() => {
+    if (!editOpen || sameList(editBase, items)) return;
+    setEditLines(alignEdit(editBase, editLines, items));
+    setEditBase([...items]);
+    // Only a change of the list itself re-aligns the boxes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items]);
 
   const commitInlineEdit = () => {
     if (!editOpen) return;
     setEditOpen(false);
+    const lines = sameList(editBase, items) ? editLines : alignEdit(editBase, editLines, items);
     // A blanked box is a mis-key, not a deletion: that line keeps what it had.
     // Removing an entry stays a deliberate act in the + popup.
-    const next = items.map((it, i) => editLines[i]?.trim() || it);
+    const next = items.map((it, i) => lines[i]?.trim() || it);
     if (next.every((v, i) => v === items[i])) return;
     setItems(next);
     onCorrect?.(items, next);
@@ -350,19 +390,32 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
   // ⚕️ This field stays mounted when the doctor switches patient (it is keyed
   // by label), so an Undo left showing would put one patient's line into the
   // next patient's list. A new patient drops it.
-  useEffect(() => setRemoved(null), [currentPatientId]);
+  // ✎ Edit's boxes and the + popup close too: their staged lines are the last
+  // patient's, and Enter or Done would write them into this one's list.
+  useEffect(() => {
+    setRemoved(null);
+    setEditOpen(false);
+    setOpen(false);
+    setInputVal("");
+  }, [currentPatientId]);
   const removeLine = (idx: number) => {
     const item = items[idx];
     if (item === undefined) return;
     setItems((prev) => prev.filter((_, i) => i !== idx));
-    if (editOpen) setEditLines((prev) => prev.filter((_, i) => i !== idx));
+    if (editOpen) {
+      setEditLines((prev) => prev.filter((_, i) => i !== idx));
+      setEditBase((prev) => prev.filter((_, i) => i !== idx));
+    }
     setRemoved({ item, idx, left: copiesOf(items, item) - 1 });
   };
   const undoRemove = () => {
     if (!removed || writtenBack) { setRemoved(null); return; }
     const { item, idx } = removed;
     setItems((prev) => [...prev.slice(0, idx), item, ...prev.slice(idx)]);
-    if (editOpen) setEditLines((prev) => [...prev.slice(0, idx), item, ...prev.slice(idx)]);
+    if (editOpen) {
+      setEditLines((prev) => [...prev.slice(0, idx), item, ...prev.slice(idx)]);
+      setEditBase((prev) => [...prev.slice(0, idx), item, ...prev.slice(idx)]);
+    }
     setRemoved(null);
   };
 

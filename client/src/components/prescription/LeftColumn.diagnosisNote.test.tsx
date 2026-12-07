@@ -100,6 +100,20 @@ describe("LeftColumn — a past note comes only with a TICKED past diagnosis", (
     expect(noteFor(store.finalDiagnosisNotes, "DM")).toBe("Uncontrolled");
   });
 
+  it("a ticked one taken off again and then typed by hand brings no note", () => {
+    previous.items = ["DM"];
+    previous.notes = { dm: "Uncontrolled" };
+    setUp([], []);
+    fireEvent.click(screen.getByRole("button", { name: /^Add / }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(screen.getByTestId("pd-DM").querySelector("input") as HTMLInputElement);
+    fireEvent.click(within(dialog).getByRole("button", { name: "✎ Edit" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove from selection: DM" }));
+    fireEvent.change(within(dialog).getByPlaceholderText(/Type final diagnosis/i), { target: { value: "DM" } });
+    fireEvent.click(within(dialog).getByText("Done"));
+    expect(noteFor(store.finalDiagnosisNotes, "DM")).toBe("");
+  });
+
   it("typing a diagnosis that is also a past one brings no note", () => {
     previous.items = ["DM"];
     previous.notes = { dm: "Uncontrolled" };
