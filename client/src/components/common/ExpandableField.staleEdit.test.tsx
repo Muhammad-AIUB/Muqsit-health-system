@@ -46,6 +46,56 @@ describe("ExpandableField — ✎ Edit when the list changed under the open boxe
     expect(onCorrect).toHaveBeenCalledWith(["HTN", "PUO"], ["Hypertension", "PUO"]);
   });
 
+  // ⚕️ Third review, 08/12/2026: the rows were keyed by position, so the input
+  // the doctor was typing in stayed focused while it took the NEXT line's text,
+  // and what was typed next went onto that line ("PUOion").
+  it("the box being typed in keeps its line and the caret when a line above it goes", () => {
+    const setItems = vi.fn(); const onCorrect = vi.fn();
+    const r = render(field(["DM", "HTN", "PUO"], setItems, onCorrect));
+    fireEvent.click(screen.getByText("✎ Edit"));
+    const box = screen.getByTestId("edit-1") as HTMLInputElement;
+    box.focus();
+    fireEvent.change(box, { target: { value: "Hypertens" } });
+    r.rerender(field(["HTN", "PUO"], setItems, onCorrect));
+    // What the doctor SEES right after the change: each box beside its own line.
+    expect((screen.getByTestId("edit-0") as HTMLInputElement).value).toBe("Hypertens");
+    expect((screen.getByTestId("edit-1") as HTMLInputElement).value).toBe("PUO");
+    const focused = document.activeElement as HTMLInputElement;
+    expect(focused.value).toBe("Hypertens");
+    fireEvent.change(focused, { target: { value: "Hypertension" } });
+    fireEvent.keyDown(focused, { key: "Enter" });
+    expect(setItems).toHaveBeenLastCalledWith(["Hypertension", "PUO"]);
+    expect(onCorrect).toHaveBeenCalledWith(["HTN", "PUO"], ["Hypertension", "PUO"]);
+  });
+
+  it("the LAST box keeps the caret too when a line above it goes (keys worked out in the same render)", () => {
+    const setItems = vi.fn(); const onCorrect = vi.fn();
+    const r = render(field(["DM", "HTN", "PUO"], setItems, onCorrect));
+    fireEvent.click(screen.getByText("✎ Edit"));
+    const box = screen.getByTestId("edit-2") as HTMLInputElement;
+    box.focus();
+    fireEvent.change(box, { target: { value: "Pyrexia" } });
+    r.rerender(field(["HTN", "PUO"], setItems, onCorrect));
+    expect(document.activeElement).toBe(box);
+    expect(box.value).toBe("Pyrexia");
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(setItems).toHaveBeenLastCalledWith(["HTN", "Pyrexia"]);
+  });
+
+  it("a line that arrives above the box being typed in leaves the caret on its line", () => {
+    const setItems = vi.fn(); const onCorrect = vi.fn();
+    const r = render(field(["HTN"], setItems, onCorrect));
+    fireEvent.click(screen.getByText("✎ Edit"));
+    const box = screen.getByTestId("edit-0") as HTMLInputElement;
+    box.focus();
+    fireEvent.change(box, { target: { value: "Hypertension" } });
+    r.rerender(field(["DM", "HTN"], setItems, onCorrect));
+    expect((screen.getByTestId("edit-0") as HTMLInputElement).value).toBe("DM");
+    expect((document.activeElement as HTMLInputElement).value).toBe("Hypertension");
+    fireEvent.keyDown(document.activeElement as HTMLInputElement, { key: "Enter" });
+    expect(setItems).toHaveBeenLastCalledWith(["DM", "Hypertension"]);
+  });
+
   it("a correction typed over a line that is gone is not applied to another", () => {
     const setItems = vi.fn(); const onCorrect = vi.fn();
     const r = render(field(["DM", "HTN"], setItems, onCorrect));

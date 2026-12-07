@@ -1,7 +1,7 @@
 "use client";
 
 import AddCircleButton from "@/components/common/AddCircleButton";
-import { useEffect, useId, useState, useRef, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useEffect, useId, useLayoutEffect, useState, useRef, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { C } from "@/theme";
 import { btnPrimary, btnSecondary, scrim, shadowDialog, btnClose, dialogTitle, tabInk, tabOn } from "@/theme/styles";
 import { useFieldRecents } from "@/hooks/useFieldRecents";
@@ -96,19 +96,29 @@ const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.
 
 /**
  * ✎ Edit's boxes re-aligned to the list as it is NOW. `base` is the list the
- * boxes were opened on and `lines` what they hold; each line of `items` takes
- * the box that was opened on the same text (first unused, so a repeated line
- * keeps its order), else its own text. A box whose line is gone is dropped —
- * its correction is never applied to another line.
+ * boxes were opened on, `lines` what they hold and `ids` the box each is (the
+ * row's React key, so the INPUT — and the caret in it — moves with its line);
+ * each line of `items` takes the box that was opened on the same text (first
+ * unused, so a repeated line keeps its order), else a new box of its own text.
+ * A box whose line is gone is dropped — its correction is never applied to
+ * another line.
  */
-export function alignEdit(base: readonly string[], lines: readonly string[], items: readonly string[]): string[] {
+export function alignEdit(
+  base: readonly string[],
+  lines: readonly string[],
+  ids: readonly string[],
+  items: readonly string[],
+  freshId: () => string,
+): { lines: string[]; ids: string[] } {
   const taken = new Set<number>();
-  return items.map((it) => {
+  const out = { lines: [] as string[], ids: [] as string[] };
+  for (const it of items) {
     const j = base.findIndex((b, k) => !taken.has(k) && b === it);
-    if (j < 0) return it;
-    taken.add(j);
-    return lines[j] ?? it;
-  });
+    if (j >= 0) taken.add(j);
+    out.lines.push(j >= 0 ? lines[j] ?? it : it);
+    out.ids.push(j >= 0 && ids[j] !== undefined ? ids[j] : freshId());
+  }
+  return out;
 }
 
 // How many places the app's STATIC suggestions may take. The doctor's own lines
@@ -123,7 +133,9 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
   // until Enter. `editFocus` is the box that takes the caret when it opens.
   const [editOpen, setEditOpen] = useState(false);
   const [editLines, setEditLines] = useState<string[]>([]);
-  const [editFocus, setEditFocus] = useState(0);
+  // The BOX's id, not a place: a box that arrives later at that place must not
+  // take the caret from the one being typed in.
+  const [editFocus, setEditFocus] = useState("");
   // Staged items: edits live here until the user presses Done.
   const [draft, setDraft] = useState<string[]>([]);
   // The popup's ADDED chips carry their × only while this is on (physician's
@@ -331,27 +343,49 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
   // that arrived gets a box of its own text. Before this, Enter wrote the old
   // list back by position — a line the other device removed came back, the
   // last line was lost, and a Final diagnosis note moved onto another line
-  // (independent review, 08/12/2026).
+  // (independent review, 08/12/2026). The rows are keyed by the box, not the
+  // place: keyed by place, the input being typed in kept the caret while it
+  // took the next line's text, and the rest of the word went onto that line
+  // (third review, same day).
+  //
+  // The re-aligned boxes are worked out DURING the render that brings the new
+  // list (`edit`), so the very first paint and every handler of that render
+  // already see each box beside its own line; the layout effect then makes
+  // them the state, before the browser paints or any key is pressed.
   const [editBase, setEditBase] = useState<string[]>([]);
+  const [editIds, setEditIds] = useState<string[]>([]);
+  const idSeq = useRef(0);
+  const freshId = () => `box${++idSeq.current}`;
+  const aligned = useRef<{ lines: string[]; ids: string[]; base: string[] } | null>(null);
+  if (editOpen && !sameList(editBase, items)) {
+    if (!aligned.current || !sameList(aligned.current.base, items)) {
+      aligned.current = { ...alignEdit(editBase, editLines, editIds, items, freshId), base: [...items] };
+    }
+  } else {
+    aligned.current = null;
+  }
+  const edit = aligned.current ?? { lines: editLines, ids: editIds };
+  useLayoutEffect(() => {
+    const a = aligned.current;
+    if (!editOpen || !a) return;
+    setEditLines(a.lines);
+    setEditIds(a.ids);
+    setEditBase(a.base);
+  });
   const startInlineEdit = (focus = 0) => {
     if (!editable || !inlineEdit) return;
     setEditLines([...items]);
     setEditBase([...items]);
-    setEditFocus(focus);
+    const ids = items.map(() => freshId());
+    setEditIds(ids);
+    setEditFocus(ids[focus] ?? "");
     setEditOpen(true);
   };
-  useEffect(() => {
-    if (!editOpen || sameList(editBase, items)) return;
-    setEditLines(alignEdit(editBase, editLines, items));
-    setEditBase([...items]);
-    // Only a change of the list itself re-aligns the boxes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items]);
 
   const commitInlineEdit = () => {
     if (!editOpen) return;
     setEditOpen(false);
-    const lines = sameList(editBase, items) ? editLines : alignEdit(editBase, editLines, items);
+    const lines = edit.lines;
     // A blanked box is a mis-key, not a deletion: that line keeps what it had.
     // Removing an entry stays a deliberate act in the + popup.
     const next = items.map((it, i) => lines[i]?.trim() || it);
@@ -391,7 +425,10 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
   // by label), so an Undo left showing would put one patient's line into the
   // next patient's list. A new patient drops it.
   // ✎ Edit's boxes and the + popup close too: their staged lines are the last
-  // patient's, and Enter or Done would write them into this one's list.
+  // patient's, and Enter or Done would write them into this one's list. That
+  // includes no patient → a patient (a reloaded draft restored, Save & print
+  // filing a new patient): what was staged before it is not that record's
+  // either, so a half-typed popup is dropped then too (third review, 08/12/2026).
   useEffect(() => {
     setRemoved(null);
     setEditOpen(false);
@@ -405,6 +442,7 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
     if (editOpen) {
       setEditLines((prev) => prev.filter((_, i) => i !== idx));
       setEditBase((prev) => prev.filter((_, i) => i !== idx));
+      setEditIds((prev) => prev.filter((_, i) => i !== idx));
     }
     setRemoved({ item, idx, left: copiesOf(items, item) - 1 });
   };
@@ -413,8 +451,10 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
     const { item, idx } = removed;
     setItems((prev) => [...prev.slice(0, idx), item, ...prev.slice(idx)]);
     if (editOpen) {
+      const id = freshId();
       setEditLines((prev) => [...prev.slice(0, idx), item, ...prev.slice(idx)]);
       setEditBase((prev) => [...prev.slice(0, idx), item, ...prev.slice(idx)]);
+      setEditIds((prev) => [...prev.slice(0, idx), id, ...prev.slice(idx)]);
     }
     setRemoved(null);
   };
@@ -452,7 +492,7 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
       {items.length > 0 && (
         <div data-inline-edit-group={groupId} style={{ paddingLeft: 14, marginTop: 1, marginBottom: 4 }}>
           {items.map((item, idx) => (
-            <div key={idx} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: C.n[800], padding: "1.5px 0" }}>
+            <div key={editOpen ? edit.ids[idx] ?? `at${idx}` : idx} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: C.n[800], padding: "1.5px 0" }}>
               {lineAdvice && !editOpen && (
                 <button
                   type="button"
@@ -467,9 +507,9 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
               {editOpen ? (
                 <input
                   {...(bangla ? BANGLA_ATTR : {})}
-                  autoFocus={idx === editFocus}
+                  autoFocus={edit.ids[idx] === editFocus}
                   data-testid={`edit-${idx}`}
-                  value={editLines[idx] ?? ""}
+                  value={edit.lines[idx] ?? ""}
                   onChange={(e) => setEditLines((prev) => prev.map((v, i) => (i === idx ? e.target.value : v)))}
                   onKeyDown={(e) => {
                     // Enter anywhere finishes the whole edit — the doctor is
