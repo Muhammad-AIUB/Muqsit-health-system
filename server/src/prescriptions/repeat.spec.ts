@@ -27,7 +27,7 @@ const item = (over: Partial<PrescriptionItem> = {}): PrescriptionItem => ({
 const stored = (over: Partial<Prescription> = {}, items = [item()]) => ({
   id: 'rx', patientId: 'pt', doctorId: 'doc',
   chiefComplaints: [], previousComplaints: [], history: [], investigation: [], drugHistory: [], onExamination: [],
-  note: [], plan: [], provisionalDiagnosis: [], associatedIllness: [], finalDiagnosis: [], advice: [], adviceTest: [],
+  note: [], plan: [], provisionalDiagnosis: [], associatedIllness: [], finalDiagnosis: [], finalDiagnosisNotes: [], advice: [], adviceTest: [],
   followUpNum: null, followUpUnit: null, followUpMandatory: false,
   createdAt: new Date(), updatedAt: new Date(),
   ...over, items,
@@ -47,6 +47,16 @@ describe('sameContent', () => {
     expect(sameContent(s, { finalDiagnosis: ['B', 'A'] }, [line()])).toBe(false);
     expect(sameContent(s, { finalDiagnosis: ['A'] }, [line()])).toBe(false);
     expect(sameContent(s, { finalDiagnosis: ['A', 'b'] }, [line()])).toBe(false);
+  });
+
+  // 07/12/2026: the note beside a diagnosis is saved with the visit. The same
+  // diagnoses with a different note are another prescription — answering the
+  // stored one would drop the doctor's note.
+  it('a note beside a diagnosis counts', () => {
+    const s = stored({ finalDiagnosis: ['DM'], finalDiagnosisNotes: ['DM\u0001Uncontrolled'] });
+    expect(sameContent(s, { finalDiagnosis: ['DM'], finalDiagnosisNotes: ['DM\u0001Uncontrolled'] }, [line()])).toBe(true);
+    expect(sameContent(s, { finalDiagnosis: ['DM'], finalDiagnosisNotes: ['DM\u0001Controlled'] }, [line()])).toBe(false);
+    expect(sameContent(s, { finalDiagnosis: ['DM'] }, [line()])).toBe(false);
   });
 
   it('the follow-up counts', () => {

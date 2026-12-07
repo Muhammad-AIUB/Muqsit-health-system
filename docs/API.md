@@ -366,9 +366,17 @@ resolved per request inside the service.
 `CreatePrescriptionDto`: `patientId` (required), `items` (required), and the
 optional string arrays `chiefComplaints`, `previousComplaints`, `history`,
 `investigation`, `drugHistory`, `onExamination`, `note`, `plan`,
-`provisionalDiagnosis`, `associatedIllness`, `finalDiagnosis`, `advice`,
-`adviceTest`, plus `followUpNum?`, `followUpUnit?`, `followUpMandatory?`. Arrays
-cap at 200 entries.
+`provisionalDiagnosis`, `associatedIllness`, `finalDiagnosis`,
+`finalDiagnosisNotes`, `advice`, `adviceTest`, plus `followUpNum?`,
+`followUpUnit?`, `followUpMandatory?`. Arrays cap at 200 entries.
+
+`finalDiagnosisNotes` (07/12/2026, `manual-final-diagnosis-notes.sql`) holds the
+doctor's "Additional information" written beside a Final diagnosis: one
+`diagnosis<U+0001>note` string per diagnosis that has one (the shape of
+`previousComplaints`). It is a list of its own because `finalDiagnosis` is read by
+exact text (statistics, special advice, prescribing alerts). It is part of the
+"same prescription sent again" comparison (`repeat.ts`): the same diagnoses with
+another note are another prescription. Older rows hold `[]`.
 
 `plan` was added on 2026-09-07 when the sidebar's single "Note / plan" field
 became two lists (`manual-prescription-plan.sql`). Rows written before that keep

@@ -10,6 +10,7 @@ import type { PhraseSource } from "@/lib/api";
 import { BANGLA_ATTR } from "@/lib/banglaInput";
 import { useMuqsit } from "@/context/MuqsitContext";
 import { useDialog } from "@/lib/useDialog";
+import { diagnosisKey } from "@/lib/rxDrugAdvice";
 import Icon from "@/components/common/Icon";
 
 interface ExpandableFieldProps {
@@ -71,13 +72,23 @@ interface ExpandableFieldProps {
   // each line opens the Special advice box for it, green once advice is saved —
   // the same ••• the ℞ pad has beside a medicine.
   lineAdvice?: { has: (item: string) => boolean; open: (item: string) => void };
+  // Opt-in (Final diagnosis only, physician 07/12/2026): a dashed "Additional
+  // information…" box on the right of each line, as Previous complaints has. The
+  // text belongs to the diagnosis and is kept beside it, never inside it
+  // (`lib/finalDiagnosisNotes.ts`). Not drawn while ✎ Edit has the line open.
+  lineNote?: { get: (item: string) => string; set: (item: string, note: string) => void; placeholder: string };
+  // What the patient's past visits wrote beside each past diagnosis, by
+  // `diagnosisKey`: shown in the Previous diagnosis panel, and handed back to
+  // `onPickPrevious` when a ticked diagnosis is carried into today's list.
+  previousNotes?: Record<string, string>;
+  onPickPrevious?: (picked: string[]) => void;
 }
 
 // How many places the app's STATIC suggestions may take. The doctor's own lines
 // (learned phrases and recents) are not counted against it and never cut.
 export const STATIC_SHOWN = 10;
 
-export default function ExpandableField({ label, items, setItems, suggestions, allFields, checkboxOptions, onAdd, itemNotes, onItemNote, notePlaceholder, inlineEdit, previousItems, permKey, learnedSource, bangla, investigationTabs, renderDirectory, renderGroups, removable, lineAdvice }: ExpandableFieldProps) {
+export default function ExpandableField({ label, items, setItems, suggestions, allFields, checkboxOptions, onAdd, itemNotes, onItemNote, notePlaceholder, inlineEdit, previousItems, permKey, learnedSource, bangla, investigationTabs, renderDirectory, renderGroups, removable, lineAdvice, lineNote, previousNotes, onPickPrevious }: ExpandableFieldProps) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"items" | "groups">("items");
   const [inputVal, setInputVal] = useState("");
@@ -253,6 +264,9 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
     const newOnes = finalDraft.filter((d) => !items.includes(d));
     if (newOnes.length) addRecents(label, newOnes);
     newOnes.forEach((n) => onAdd?.(n));
+    // A past diagnosis ticked in carries the note the doctor wrote beside it.
+    const carried = newOnes.filter((n) => pd.includes(n));
+    if (carried.length) onPickPrevious?.(carried);
     setOpen(false);
     setInputVal("");
   };
@@ -398,8 +412,19 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
                 <span
                   onDoubleClick={inlineEdit ? () => startInlineEdit(idx) : undefined}
                   title={inlineEdit && editable ? "Double-click, or press ✎ Edit, to correct these" : undefined}
-                  style={{ flex: itemNotes ? "0 0 auto" : 1, lineHeight: 1.45, cursor: inlineEdit && editable ? "text" : undefined }}
+                  style={{ flex: itemNotes ? "0 0 auto" : lineNote ? "0 1 auto" : 1, ...(lineNote ? { maxWidth: "55%", overflowWrap: "anywhere" as const } : {}), lineHeight: 1.45, cursor: inlineEdit && editable ? "text" : undefined }}
                 >{item}</span>
+              )}
+              {lineNote && !editOpen && (editable || lineNote.get(item)) && (
+                <input
+                  {...(bangla ? BANGLA_ATTR : {})}
+                  aria-label={`Additional information for ${item}`}
+                  value={lineNote.get(item)}
+                  onChange={(e) => lineNote.set(item, e.target.value)}
+                  placeholder={lineNote.placeholder}
+                  disabled={!editable}
+                  style={{ flex: 1, minWidth: 0, border: "none", borderBottom: `0.5px dashed ${C.n[200]}`, outline: "none", background: "transparent", fontSize: 12, color: C.n[700], fontStyle: lineNote.get(item) ? "normal" : "italic", padding: "1px 2px", fontFamily: "inherit" }}
+                />
               )}
               {itemNotes && (
                 <input
@@ -647,7 +672,12 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
                         onChange={() => togglePd(d)}
                         style={{ width: 15, height: 15, marginTop: 1, flexShrink: 0, accentColor: C.pri[400], cursor: "pointer" }}
                       />
-                      <span style={{ fontSize: 12, color: draft.includes(d) ? C.pri[600] : C.n[800], lineHeight: 1.35 }}>{d}</span>
+                      <span style={{ fontSize: 12, color: draft.includes(d) ? C.pri[600] : C.n[800], lineHeight: 1.35 }}>
+                        {d}
+                        {previousNotes?.[diagnosisKey(d)] && (
+                          <span data-testid={`pd-note-${d}`} style={{ marginLeft: 8, color: C.n[600] }}>{previousNotes[diagnosisKey(d)]}</span>
+                        )}
+                      </span>
                     </label>
                   ))}
                 </div>

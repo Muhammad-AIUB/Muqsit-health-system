@@ -114,6 +114,7 @@ const RX_FIELDS = {
   provisionalDiagnosis: ['Test provisional diagnosis'],
   associatedIllness: ['Test associated illness'],
   finalDiagnosis: ['Test final diagnosis'],
+  finalDiagnosisNotes: ['Test final diagnosis\u0001Test additional information'],
   advice: ['Test advice line'],
   adviceTest: ['Test advised investigation'],
   followUpNum: '7',

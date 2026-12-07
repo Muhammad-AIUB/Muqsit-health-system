@@ -167,7 +167,7 @@ describe('PrescriptionsService.create — the habit write must never cost the re
   // prescription on record: nothing is written, and nothing is learned twice.
   it('answers a repeat with the stored prescription, writes nothing and learns nothing', async () => {
     const { service, create, recordFrom, recordPhrases, prisma } = makeService(async () => {});
-    const stored = { ...RX, items: [{ ...RX.items[0], sf: null, isCont: null }], advice: [], chiefComplaints: [], previousComplaints: [], history: [], investigation: [], drugHistory: [], onExamination: [], note: [], plan: [], provisionalDiagnosis: [], associatedIllness: [], finalDiagnosis: [], adviceTest: [], followUpNum: null, followUpUnit: null, followUpMandatory: false };
+    const stored = { ...RX, items: [{ ...RX.items[0], sf: null, isCont: null }], advice: [], chiefComplaints: [], previousComplaints: [], history: [], investigation: [], drugHistory: [], onExamination: [], note: [], plan: [], provisionalDiagnosis: [], associatedIllness: [], finalDiagnosis: [], finalDiagnosisNotes: [], adviceTest: [], followUpNum: null, followUpUnit: null, followUpMandatory: false };
     (prisma as unknown as { tx: { prescription: { findFirst: jest.Mock } } }).tx.prescription.findFirst.mockResolvedValue(stored);
     // …and says it is a repeat, so the client does not log the visit twice.
     await expect(service.create('doc_1', DTO)).resolves.toEqual({ ...stored, repeat: true });

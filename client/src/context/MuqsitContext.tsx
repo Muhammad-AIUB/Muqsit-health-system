@@ -29,6 +29,7 @@ import { rxDrugHistoryEntries, syncRxDrugHistory, sameEntries, mirrorClaims, wit
 import { unwritableRows, writableItems } from "@/lib/rxRows";
 import { readPadHold } from "@/lib/rxPadHold";
 import { fingerprint } from "@/lib/visitSig";
+import { notesToSave } from "@/lib/finalDiagnosisNotes";
 import type { Row } from "@/components/prescription/MedicinePad";
 import { adviceLinesFor, padMedicines, syncRxAdvice } from "@/lib/rxDrugAdvice";
 import { useDrugAdvice } from "@/hooks/useDrugAdvice";
@@ -299,6 +300,13 @@ function useMuqsitStore() {
   const [provisionalDiagnosis, setProvisionalDiagnosis] = useState<StringList>([]);
   const [associatedIllness, setAssociatedIllness] = useState<StringList>([]);
   const [finalDiagnosis, setFinalDiagnosis] = useState<StringList>([]);
+  // ⚕️ "Additional information" beside each Final diagnosis (physician,
+  // 07/12/2026): "diagnosis<SEP>note" pairs, a list of their own — never written
+  // into `finalDiagnosis`, whose exact text statistics, advice and alerts match.
+  // A note whose diagnosis is no longer on the list stays here (an Undo finds it
+  // again) but is not sent or printed (`notesToSave`). Everything that replaces
+  // the editor replaces this with it, or one patient's note would reach the next.
+  const [finalDiagnosisNotes, setFinalDiagnosisNotes] = useState<StringList>([]);
 
   // Right column
   const [rxItems, setRxItems] = useState<RxItem[]>([]);
@@ -569,6 +577,8 @@ function useMuqsitStore() {
         patientId: pid,
         chiefComplaints, previousComplaints, history, investigation, drugHistory, onExamination,
         note, plan, provisionalDiagnosis, associatedIllness, finalDiagnosis,
+        // Only the notes of the diagnoses this visit lists (07/12/2026).
+        finalDiagnosisNotes: notesToSave(finalDiagnosis, finalDiagnosisNotes),
         advice, adviceTest,
         followUpNum: followUpNum || undefined,
         followUpUnit: followUpUnit || undefined,
@@ -1037,7 +1047,7 @@ function useMuqsitStore() {
     setWatchPatient(false);
     setChiefComplaints([]); setPreviousComplaints([]); setHistory([]); setInvestigation([]); setHiddenInvestigation([]); setHideDrugHistory(true); setHideOnExamination(false); setHideHistory(false);
     setDrugHistory([]); setOnExamination([]); setNote([]); setPlan([]); setProvisionalDiagnosis([]);
-    setAssociatedIllness([]); setFinalDiagnosis([]);
+    setAssociatedIllness([]); setFinalDiagnosis([]); setFinalDiagnosisNotes([]);
     setRxItems([]); setAdvice([]); setAdviceTest([]); setRxAdviceOwned([]); setRxAdviceOff([]); setRxMirrorOwned(null);
     setRxPadHeld(null);
     setFollowUpNum(""); setFollowUpUnit("day"); setFollowUpMandatory(false);
@@ -1091,6 +1101,9 @@ function useMuqsitStore() {
     arr("drugHistory", setDrugHistory); arr("onExamination", setOnExamination);
     arr("note", setNote); arr("plan", setPlan); arr("provisionalDiagnosis", setProvisionalDiagnosis);
     arr("associatedIllness", setAssociatedIllness); arr("finalDiagnosis", setFinalDiagnosis);
+    // A snapshot is the whole editor: one from before this list existed has no
+    // notes, and must not leave the last editor's notes standing under it.
+    setFinalDiagnosisNotes(Array.isArray(d.finalDiagnosisNotes) ? (d.finalDiagnosisNotes as string[]) : []);
     arr("advice", setAdvice); arr("adviceTest", setAdviceTest);
     arr("rxAdviceOwned", setRxAdviceOwned); arr("rxAdviceOff", setRxAdviceOff);
     if (Array.isArray(d.rxItems)) setRxItems(d.rxItems as RxItem[]);
@@ -1878,8 +1891,13 @@ function useMuqsitStore() {
     followUpNum, followUpUnit, followUpMandatory, hideDrugHistory, hiddenInvestigation,
     ...(hideOnExamination ? [{ hideOnExamination: true }] : []),
     ...(hideHistory ? [{ hideHistory: true }] : []),
+    // What prints beside a diagnosis is part of what was sent: a note changed
+    // after Save & print makes the visit "not printed" again. Only a note that
+    // would be sent joins, so a visit with none fingerprints as it always did.
+    ...(notesToSave(finalDiagnosis, finalDiagnosisNotes).length ? [{ finalDiagnosisNotes: notesToSave(finalDiagnosis, finalDiagnosisNotes) }] : []),
   ]), [
     chiefComplaints, previousComplaints, history, visitInvestigation, onExamination, note, plan,
+    finalDiagnosisNotes,
     provisionalDiagnosis, associatedIllness, finalDiagnosis, advice, adviceTest, rxItems, rxPadHeld,
     followUpNum, followUpUnit, followUpMandatory, hideDrugHistory, hideOnExamination, hideHistory, hiddenInvestigation,
   ]);
@@ -1936,7 +1954,7 @@ function useMuqsitStore() {
     const snapshot: Record<string, unknown> = {
       ptName, ptAge, ptGender, ptAddress, ptWeight, ptDate, ptPhone, ptHospitalId,
       chiefComplaints, previousComplaints, history, investigation: visitInvestigation, drugHistory,
-      onExamination, note, plan, provisionalDiagnosis, associatedIllness, finalDiagnosis,
+      onExamination, note, plan, provisionalDiagnosis, associatedIllness, finalDiagnosis, finalDiagnosisNotes,
       rxItems, rxPadHeld, advice, adviceTest, followUpNum, followUpUnit, followUpMandatory,
       rxAdviceOwned, rxAdviceOff, rxMirrorOwned,
       hideDrugHistory, hideOnExamination, hideHistory,
@@ -1989,7 +2007,7 @@ function useMuqsitStore() {
     hasRxContent,
     ptName, ptAge, ptGender, ptAddress, ptWeight, ptDate, ptPhone, ptHospitalId,
     chiefComplaints, previousComplaints, history, investigation, drugHistory,
-    onExamination, note, plan, provisionalDiagnosis, associatedIllness, finalDiagnosis,
+    onExamination, note, plan, provisionalDiagnosis, associatedIllness, finalDiagnosis, finalDiagnosisNotes,
     rxItems, rxPadHeld, advice, adviceTest, followUpNum, followUpUnit, followUpMandatory,
     rxAdviceOwned, rxAdviceOff, rxMirrorOwned,
     hideDrugHistory, hideOnExamination, hideHistory,
@@ -2098,7 +2116,7 @@ function useMuqsitStore() {
     // The visit's own findings: never an admission's on loan to an IPD detail
     // (invBorrowRef), nor what the records' "+ Add" box is writing.
     investigation: visitInvestigation, drugHistory,
-    onExamination, note, plan, provisionalDiagnosis, associatedIllness, finalDiagnosis,
+    onExamination, note, plan, provisionalDiagnosis, associatedIllness, finalDiagnosis, finalDiagnosisNotes,
     rxItems, rxPadHeld, advice, adviceTest, followUpNum, followUpUnit, followUpMandatory,
     rxAdviceOwned, rxAdviceOff, rxMirrorOwned,
     hideDrugHistory, hideOnExamination, hideHistory,
@@ -2113,7 +2131,7 @@ function useMuqsitStore() {
     activeWorkstationId, authUser?.id, rxCompletedPid, rxPrintedSig, visitInvestigation,
     ptName, ptAge, ptGender, ptAddress, ptWeight, ptDate, ptPhone, ptHospitalId,
     chiefComplaints, previousComplaints, history, investigation, drugHistory,
-    onExamination, note, plan, provisionalDiagnosis, associatedIllness, finalDiagnosis,
+    onExamination, note, plan, provisionalDiagnosis, associatedIllness, finalDiagnosis, finalDiagnosisNotes,
     rxItems, rxPadHeld, advice, adviceTest, followUpNum, followUpUnit, followUpMandatory,
     rxAdviceOwned, rxAdviceOff, rxMirrorOwned,
     hideDrugHistory, hideOnExamination, hideHistory,
@@ -2210,6 +2228,9 @@ function useMuqsitStore() {
     arr("drugHistory", setDrugHistory); arr("onExamination", setOnExamination);
     arr("note", setNote); arr("plan", setPlan); arr("provisionalDiagnosis", setProvisionalDiagnosis);
     arr("associatedIllness", setAssociatedIllness); arr("finalDiagnosis", setFinalDiagnosis);
+    // The peer's snapshot is the whole editor, notes included (absent from an
+    // older build → none, never the notes of whatever this editor held before).
+    setFinalDiagnosisNotes(Array.isArray(d.finalDiagnosisNotes) ? (d.finalDiagnosisNotes as string[]) : []);
     arr("advice", setAdvice); arr("adviceTest", setAdviceTest);
     arr("rxAdviceOwned", setRxAdviceOwned); arr("rxAdviceOff", setRxAdviceOff);
     if (Array.isArray(d.rxItems)) setRxItems(d.rxItems as RxItem[]);
@@ -2307,7 +2328,7 @@ function useMuqsitStore() {
     rxPadUnwritable, rxPadHeld, setRxPadHeld, editorEpoch,
     drugHistory, setDrugHistory, addDrugHistoryEntries, editDrugHistoryBlock, onExamination, setOnExamination, note, setNote, plan, setPlan,
     provisionalDiagnosis, setProvisionalDiagnosis, associatedIllness, setAssociatedIllness,
-    finalDiagnosis, setFinalDiagnosis,
+    finalDiagnosis, setFinalDiagnosis, finalDiagnosisNotes, setFinalDiagnosisNotes,
     rxItems, setRxItems, advice, setAdvice, adviceTest, setAdviceTest,
     rxAdviceOff, setRxAdviceOff, savedDrugAdvice, savedDrugAdviceReady,
     savedMsg, followUpNum, setFollowUpNum, followUpUnit, setFollowUpUnit,

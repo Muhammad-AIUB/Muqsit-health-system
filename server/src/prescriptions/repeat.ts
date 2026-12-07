@@ -16,7 +16,7 @@ export const REPEAT_WINDOW_MS = 30 * 60 * 1000;
 export const LIST_FIELDS = [
   'chiefComplaints', 'previousComplaints', 'history', 'investigation', 'drugHistory',
   'onExamination', 'note', 'plan', 'provisionalDiagnosis', 'associatedIllness',
-  'finalDiagnosis', 'advice', 'adviceTest',
+  'finalDiagnosis', 'finalDiagnosisNotes', 'advice', 'adviceTest',
 ] as const;
 /** The DTO's optional texts, each stored as String? (absent = null). */
 export const TEXT_FIELDS = ['followUpNum', 'followUpUnit'] as const;

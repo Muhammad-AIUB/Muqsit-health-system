@@ -230,7 +230,7 @@ Feature groups:
 | Drug history | `rxDrugHistory.ts` (℞ → Drug history mirror), `drugHistoryAdd.ts`, `drugHistoryGeneric.ts`, `drugHistorySelect.ts`, `drugHistorySplit.ts`, `drugHistorySummary.ts`, `drugCourse.ts`, `drugSafety.ts` |
 | Investigations | `investigationSummary.ts`, `investigationOrder.ts`, `investigationHidden.ts`, `investigationGroups.ts`, `investigationImages.ts`, `findingParts.ts`, `twoUnitValue.ts`, `resultBoxName.ts`, `numericInvSeries.ts`, `conversion/converter.ts`, `conversion/unit-registry.ts` |
 | Calculators | `calculators/` — 75 calculator files + `calculator-registry.ts` (`CALCULATORS`, `getCalculator`), `calc-inputs.ts`, `format.ts` (`grouped()`) |
-| Patient history / records | `patientHistory.ts`, `oeHistory.ts`, `onExaminationSummary.ts`, `previousComplaints.ts`, `symptomSummary.ts`, `patientRecords.ts`, `recordsDoc.ts`, `totalSummary.ts`, `inlineEditFields.ts`, `patientForm.ts`, `age.ts`, `sex.ts`, `sensitive.ts` |
+| Patient history / records | `patientHistory.ts`, `oeHistory.ts`, `onExaminationSummary.ts`, `previousComplaints.ts`, `finalDiagnosisNotes.ts`, `symptomSummary.ts`, `patientRecords.ts`, `recordsDoc.ts`, `totalSummary.ts`, `inlineEditFields.ts`, `patientForm.ts`, `age.ts`, `sex.ts`, `sensitive.ts` |
 | Health-trend charts (`idsp`) | `timelineGeometry.ts`, `timelineLabel.ts`, `hmDates.ts` |
 | OPD | `opdDay.ts`, `opdPresence.ts`, `opdSchedule.ts`, `opdQueueDoc.ts`, `chamber.ts`, `chamberLayout.ts` |
 | IPD | `ipdClinical.ts`, `ipdAnalogue.ts` |

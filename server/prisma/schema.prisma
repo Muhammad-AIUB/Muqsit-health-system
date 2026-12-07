@@ -725,6 +725,11 @@ model Prescription {
   provisionalDiagnosis String[] @default([])
   associatedIllness    String[] @default([])
   finalDiagnosis       String[] @default([])
+  // The doctor's "Additional information" beside a Final diagnosis (07/12/2026):
+  // one "diagnosis<U+0001>note" string per diagnosis that has one. Its own list —
+  // `finalDiagnosis` is matched by exact text (statistics, advice, alerts).
+  // manual-final-diagnosis-notes.sql
+  finalDiagnosisNotes  String[] @default([])
 
   // Right column extras
   advice     String[] @default([])

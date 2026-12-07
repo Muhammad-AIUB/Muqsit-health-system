@@ -3,6 +3,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMuqsit } from "@/context/MuqsitContext";
 import { prescriptionsApi } from "@/lib/api";
+import { latestNotesByDiagnosis } from "@/lib/finalDiagnosisNotes";
+
+export interface PreviousDiagnoses {
+  /** Every past final diagnosis, newest visit first, repeats folded. */
+  items: string[];
+  /** The note last written beside each, by `diagnosisKey` (07/12/2026). */
+  notes: Record<string, string>;
+}
+
+const NONE: PreviousDiagnoses = { items: [], notes: {} };
 
 // ⚕️ "P.D" — every final diagnosis this patient already carries, from ALL of
 // their saved visits, newest visit first. Read-only: the list is offered inside
@@ -13,7 +23,11 @@ import { prescriptionsApi } from "@/lib/api";
 // Repeats are folded by text only (case-insensitively, keeping the most recent
 // spelling) — the same diagnosis written at three visits is one line, but two
 // diagnoses that merely look alike are never merged.
-export function usePreviousDiagnoses(): string[] {
+//
+// Each line also carries the "additional information" the doctor last wrote
+// beside it (`notes`, by `diagnosisKey`): the newest visit that wrote one, so a
+// later visit that listed the diagnosis with no note does not hide it.
+export function usePreviousDiagnoses(): PreviousDiagnoses {
   const { currentPatientId } = useMuqsit();
 
   // Same query key as PreviousComplaintsField, so the two share one fetch.
@@ -23,10 +37,10 @@ export function usePreviousDiagnoses(): string[] {
     enabled: Boolean(currentPatientId),
   });
 
-  if (!data || data.length === 0) return [];
+  if (!data || data.length === 0) return NONE;
 
   const seen = new Set<string>();
-  const out: string[] = [];
+  const items: string[] = [];
   for (const p of [...data].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
     for (const d of p.finalDiagnosis ?? []) {
       const text = d.trim();
@@ -34,8 +48,8 @@ export function usePreviousDiagnoses(): string[] {
       const key = text.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push(text);
+      items.push(text);
     }
   }
-  return out;
+  return { items, notes: Object.fromEntries(latestNotesByDiagnosis(data)) };
 }

@@ -16,13 +16,32 @@ import { savedAdviceForDiagnosis } from "@/lib/rxDrugAdvice";
 import { useActivityLog } from "@/hooks/useActivity";
 import { usePreviousDiagnoses } from "@/hooks/usePreviousDiagnoses";
 import { isInlineEditField } from "@/lib/inlineEditFields";
+import { carryNotesOnEdit, noteFor, withNote } from "@/lib/finalDiagnosisNotes";
+import { diagnosisKey } from "@/lib/rxDrugAdvice";
 import { BANGLA_FIELDS } from "@/lib/banglaInput";
 
 export default function LeftColumn() {
-  const { currentPatientId, leftFields, allFieldValues, setShowInvPopup, setShowOePopup, invImages, canEditLabel, hiddenInvestigation, setHiddenInvestigation, hideDrugHistory, setHideDrugHistory, hideOnExamination, setHideOnExamination, savedDrugAdvice } = useMuqsit();
+  const { currentPatientId, leftFields, allFieldValues, setShowInvPopup, setShowOePopup, invImages, canEditLabel, hiddenInvestigation, setHiddenInvestigation, hideDrugHistory, setHideDrugHistory, hideOnExamination, setHideOnExamination, savedDrugAdvice, finalDiagnosisNotes, setFinalDiagnosisNotes } = useMuqsit();
   const logActivity = useActivityLog();
   // "P.D" — offered inside the Final diagnosis popup only.
   const previousDiagnoses = usePreviousDiagnoses();
+  // ⚕️ "Additional information" beside each Final diagnosis (physician,
+  // 07/12/2026): kept in its own list, matched to the line by capitals and
+  // spacing only (`lib/finalDiagnosisNotes.ts`) — never inside the diagnosis.
+  const diagnosisNote = {
+    get: (dx: string) => noteFor(finalDiagnosisNotes, dx),
+    set: (dx: string, note: string) => setFinalDiagnosisNotes((prev) => withNote(prev, dx, note)),
+    placeholder: "Additional information…",
+  };
+  // A past diagnosis ticked into today's list brings the note last written
+  // beside it — only where this visit has none of its own for that line.
+  const carryPreviousNotes = (picked: string[]) =>
+    setFinalDiagnosisNotes((prev) =>
+      picked.reduce((acc, dx) => {
+        const note = previousDiagnoses.notes[diagnosisKey(dx)];
+        return note && !noteFor(acc, dx) ? withNote(acc, dx, note) : acc;
+      }, prev),
+    );
   // ••• special advice per Final diagnosis (physician's sheet, 15/10/2026):
   // which diagnosis's box is open. The saved lines reach Advice through the
   // mirror in MuqsitContext, after the medicines' advice.
@@ -77,12 +96,18 @@ export default function LeftColumn() {
             </Lock>
           );
         }
+        const isFinal = f.label === "Final diagnosis";
         const field = (
           <ExpandableField
             key={f.label}
             label={f.label}
             items={f.items}
-            setItems={f.set}
+            // A Final diagnosis line corrected in place keeps its note.
+            setItems={isFinal ? (action) => {
+              const next = typeof action === "function" ? action(f.items) : action;
+              setFinalDiagnosisNotes((prev) => carryNotesOnEdit(f.items, next, prev));
+              f.set(next);
+            } : f.set}
             suggestions={suggestionDB[f.sugKey || f.label] || []}
             allFields={allFieldValues}
             checkboxOptions={f.label === "Associated illness" ? ["BA", "COPD", "Hypothyroidism", "CKD", "CLD"] : undefined}
@@ -90,8 +115,11 @@ export default function LeftColumn() {
             removable
             permKey={f.permKey}
             bangla={BANGLA_FIELDS.includes(f.label)}
-            previousItems={f.label === "Final diagnosis" ? previousDiagnoses : undefined}
-            lineAdvice={f.label === "Final diagnosis" ? diagnosisAdvice : undefined}
+            previousItems={isFinal ? previousDiagnoses.items : undefined}
+            previousNotes={isFinal ? previousDiagnoses.notes : undefined}
+            onPickPrevious={isFinal ? carryPreviousNotes : undefined}
+            lineAdvice={isFinal ? diagnosisAdvice : undefined}
+            lineNote={isFinal ? diagnosisNote : undefined}
             onAdd={(item) => logActivity(f.label, item)}
           />
         );

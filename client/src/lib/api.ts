@@ -982,6 +982,9 @@ export interface PrescriptionInput {
   provisionalDiagnosis?: string[];
   associatedIllness?: string[];
   finalDiagnosis?: string[];
+  // "diagnosis<U+0001>note" pairs — the doctor's additional information beside a
+  // Final diagnosis (`lib/finalDiagnosisNotes.ts`).
+  finalDiagnosisNotes?: string[];
   advice?: string[];
   adviceTest?: string[];
   followUpNum?: string;

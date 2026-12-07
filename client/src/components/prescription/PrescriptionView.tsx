@@ -24,6 +24,7 @@ import { usePatientChat } from "@/hooks/useChat";
 import { useRxAlertInput } from "@/hooks/useRxAlertInput";
 import { formatActivityTime } from "@/lib/activityFormat";
 import { formatPc } from "@/lib/previousComplaints";
+import { finalDiagnosisForPrint } from "@/lib/finalDiagnosisNotes";
 import { isoToDdmmyyyy } from "@/lib/dateInput";
 import { rxDrugHistoryEntries } from "@/lib/rxDrugHistory";
 import { printableInvestigation } from "@/lib/investigationHidden";
@@ -219,7 +220,11 @@ export default function PrescriptionView({ mobile }: { mobile?: boolean }) {
         { label: "Plan", items: m.plan },
         { label: "Provisional diagnosis", items: m.provisionalDiagnosis },
         { label: "Associated illness", items: m.associatedIllness },
-        { label: "Final diagnosis", items: m.finalDiagnosis },
+        // ⚕️ The doctor's additional information prints beside its diagnosis
+        // exactly as typed — "DM — Uncontrolled" (physician, 07/12/2026). A
+        // diagnosis with none prints as it always did; a note whose diagnosis
+        // is no longer on the list is not printed.
+        { label: "Final diagnosis", items: finalDiagnosisForPrint(m.finalDiagnosis, m.finalDiagnosisNotes) },
       ],
       drugSafety: safetyLines,
       // ⚕️ The ℞ lines exactly as the doctor entered them. Prescribing warnings

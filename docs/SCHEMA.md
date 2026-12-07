@@ -197,6 +197,7 @@ One completed visit, created by Save & print (`POST /prescriptions`). The API ex
 | `patientId` → `Patient` | String | cascade |
 | `doctorId` → `User` | String | cascade. For a supervising doctor this is **their own** id |
 | `chiefComplaints`, `previousComplaints`, `history`, `investigation`, `drugHistory`, `onExamination`, `note`, `plan`, `provisionalDiagnosis`, `associatedIllness`, `finalDiagnosis` | String[] | one entry per line |
+| `finalDiagnosisNotes` | String[], default `[]` | the doctor's "Additional information" beside a Final diagnosis: one `diagnosis<U+0001>note` per diagnosis that has one (07/12/2026, `manual-final-diagnosis-notes.sql`); its own list because `finalDiagnosis` is matched by exact text |
 | `advice`, `adviceTest` | String[] | |
 | `followUpNum?`, `followUpUnit?` | String | |
 | `followUpMandatory` | Boolean, default `false` | |
@@ -525,6 +526,7 @@ Whether a file has been applied to the shared database is **not recorded in the 
 | `manual-patient-images.sql` | `Patient.prescriptionImages`, `reportImages` |
 | `manual-patient-last-rx-image-key.sql` | `Patient.lastRxImageKey` |
 | `manual-patient-nid.sql` | `Patient.nid` |
+| `manual-final-diagnosis-notes.sql` | `Prescription.finalDiagnosisNotes` (applied 07/12/2026) |
 | `manual-prescription-draft.sql` | `PrescriptionDraft` table |
 | `manual-prescription-plan.sql` | `Prescription.plan` |
 | `manual-revision-notes.sql` | `DoctorRevisionNote` table |

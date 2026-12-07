@@ -21,13 +21,15 @@ const store = vi.hoisted(() => ({
   hideDrugHistory: false,
   setHideDrugHistory: () => {},
   savedDrugAdvice: [] as unknown[],
+  finalDiagnosisNotes: [] as string[],
+  setFinalDiagnosisNotes: () => {},
   rxAdviceOff: [] as string[],
   setRxAdviceOff: () => {},
   currentPatientId: "A",
 }));
 vi.mock("@/context/MuqsitContext", () => ({ useMuqsit: () => store }));
 vi.mock("@/hooks/useActivity", () => ({ useActivityLog: () => vi.fn() }));
-vi.mock("@/hooks/usePreviousDiagnoses", () => ({ usePreviousDiagnoses: () => [] }));
+vi.mock("@/hooks/usePreviousDiagnoses", () => ({ usePreviousDiagnoses: () => ({ items: [], notes: {} }) }));
 vi.mock("@/hooks/useFieldRecents", () => ({ useFieldRecents: () => ({ getRecents: () => [], addRecents: vi.fn() }) }));
 vi.mock("@/hooks/useDoctorPhrases", () => ({ useDoctorPhrases: () => ({ phrases: [], refresh: vi.fn() }) }));
 vi.mock("@/hooks/useDrugAdvice", () => ({ useSaveDrugAdvice: () => ({ mutateAsync: vi.fn(), isPending: false }) }));
