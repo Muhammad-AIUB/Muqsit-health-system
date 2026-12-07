@@ -99,23 +99,33 @@ describe("finalDiagnosisForPrint", () => {
 });
 
 describe("latestNotesByDiagnosis", () => {
-  const v = (createdAt: string, notes: string[]) => ({ createdAt, finalDiagnosisNotes: notes });
+  const v = (createdAt: string, dx: string[], notes: string[]) => ({ createdAt, finalDiagnosis: dx, finalDiagnosisNotes: notes });
   it("takes the newest visit's note per diagnosis", () => {
     const m = latestNotesByDiagnosis([
-      v("2026-01-01T00:00:00Z", [encodeFdn("DM", "old")]),
-      v("2026-03-01T00:00:00Z", [encodeFdn("dm", "Uncontrolled")]),
+      v("2026-01-01T00:00:00Z", ["DM"], [encodeFdn("DM", "old")]),
+      v("2026-03-01T00:00:00Z", ["dm"], [encodeFdn("dm", "Uncontrolled")]),
     ]);
     expect(m.get("dm")).toBe("Uncontrolled");
   });
-  it("a newer visit with no note does not hide an older note", () => {
+  // ⚕️ Independent review, 08/12/2026: the first version skipped a newer
+  // visit with no note, so "Uncontrolled", taken out by the doctor at visit 2
+  // because DM was controlled, came back at visit 3 and printed.
+  it("⚕️ the newest visit that LISTED the diagnosis decides: a note taken out there stays out", () => {
     const m = latestNotesByDiagnosis([
-      v("2026-01-01T00:00:00Z", [encodeFdn("DM", "Uncontrolled")]),
-      { createdAt: "2026-03-01T00:00:00Z", finalDiagnosisNotes: [] },
+      v("2026-01-01T00:00:00Z", ["DM"], [encodeFdn("DM", "Uncontrolled")]),
+      v("2026-03-01T00:00:00Z", ["DM"], []),
+    ]);
+    expect(m.has("dm")).toBe(false);
+  });
+  it("a newer visit that did not list the diagnosis does not hide its note", () => {
+    const m = latestNotesByDiagnosis([
+      v("2026-01-01T00:00:00Z", ["DM"], [encodeFdn("DM", "Uncontrolled")]),
+      v("2026-03-01T00:00:00Z", ["PUO"], []),
       { createdAt: "2026-04-01T00:00:00Z" },
     ]);
     expect(m.get("dm")).toBe("Uncontrolled");
   });
   it("ignores blank notes", () => {
-    expect(latestNotesByDiagnosis([v("2026-01-01T00:00:00Z", [encodeFdn("DM", " ")])]).size).toBe(0);
+    expect(latestNotesByDiagnosis([v("2026-01-01T00:00:00Z", ["DM"], [encodeFdn("DM", " ")])]).size).toBe(0);
   });
 });

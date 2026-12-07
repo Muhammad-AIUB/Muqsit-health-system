@@ -78,17 +78,25 @@ interface ExpandableFieldProps {
   // (`lib/finalDiagnosisNotes.ts`). Not drawn while ✎ Edit has the line open.
   lineNote?: { get: (item: string) => string; set: (item: string, note: string) => void; placeholder: string };
   // What the patient's past visits wrote beside each past diagnosis, by
-  // `diagnosisKey`: shown in the Previous diagnosis panel, and handed back to
-  // `onPickPrevious` when a ticked diagnosis is carried into today's list.
+  // `diagnosisKey`: shown in the Previous diagnosis panel. `onPickPrevious` is
+  // told on Done which past diagnoses were TICKED in that panel (never one
+  // typed by hand that happens to match), so its note can come with it.
   previousNotes?: Record<string, string>;
   onPickPrevious?: (picked: string[]) => void;
+  // ⚕️ Told ONLY when the doctor corrects lines in place with ✎ Edit beside
+  // the field: same lines, same order, some text changed. The popup's Done,
+  // its ✕, a line's ✕ and Undo never call it — a change there is not a
+  // correction of one line, and something keyed to a line (the Final
+  // diagnosis note) must not follow it by position (independent review,
+  // 08/12/2026).
+  onCorrect?: (before: string[], after: string[]) => void;
 }
 
 // How many places the app's STATIC suggestions may take. The doctor's own lines
 // (learned phrases and recents) are not counted against it and never cut.
 export const STATIC_SHOWN = 10;
 
-export default function ExpandableField({ label, items, setItems, suggestions, allFields, checkboxOptions, onAdd, itemNotes, onItemNote, notePlaceholder, inlineEdit, previousItems, permKey, learnedSource, bangla, investigationTabs, renderDirectory, renderGroups, removable, lineAdvice, lineNote, previousNotes, onPickPrevious }: ExpandableFieldProps) {
+export default function ExpandableField({ label, items, setItems, suggestions, allFields, checkboxOptions, onAdd, itemNotes, onItemNote, notePlaceholder, inlineEdit, previousItems, permKey, learnedSource, bangla, investigationTabs, renderDirectory, renderGroups, removable, lineAdvice, lineNote, previousNotes, onPickPrevious, onCorrect }: ExpandableFieldProps) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"items" | "groups">("items");
   const [inputVal, setInputVal] = useState("");
@@ -174,16 +182,31 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
 
   // Ticking carries a past diagnosis into today's list; unticking takes it back
   // out of the staged list only — the past prescription is never touched.
+  // The past diagnoses the doctor TICKED in this opening of the popup — only
+  // these bring a past note on Done (`onPickPrevious`).
+  const [pdTicked, setPdTicked] = useState<string[]>([]);
   const togglePd = (d: string) => {
-    if (draft.includes(d)) setDraft(draft.filter((x) => x !== d));
-    else setDraft([...draft, d]);
+    if (draft.includes(d)) {
+      setDraft(draft.filter((x) => x !== d));
+      setPdTicked((t) => t.filter((x) => x !== d));
+    } else {
+      setDraft([...draft, d]);
+      setPdTicked((t) => [...t, d]);
+    }
   };
 
   // "Select all" / "Clear" move only the P.D lines; whatever else is staged
   // stays put. They are two plain actions rather than one tickbox, so nothing
   // in this panel can look ticked unless the doctor ticked it.
-  const selectAllPd = () => setDraft([...draft, ...pd.filter((d) => !draft.includes(d))]);
-  const clearAllPd = () => setDraft(draft.filter((x) => !pd.includes(x)));
+  const selectAllPd = () => {
+    const added = pd.filter((d) => !draft.includes(d));
+    setDraft([...draft, ...added]);
+    setPdTicked((t) => [...t, ...added]);
+  };
+  const clearAllPd = () => {
+    setDraft(draft.filter((x) => !pd.includes(x)));
+    setPdTicked([]);
+  };
 
   // Checkbox quick-picks: tick → goes to the Added list, untick → removed.
   const toggleOption = (opt: string) => {
@@ -242,6 +265,7 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
   const handleOpen = () => {
     if (!editable) return; // locked for this assistant — view only
     setDraft([...items]); // stage a copy — the real field is untouched until Done
+    setPdTicked([]);
     setTab("items");
     setChipEdit(false);
     setOpen(true);
@@ -264,8 +288,9 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
     const newOnes = finalDraft.filter((d) => !items.includes(d));
     if (newOnes.length) addRecents(label, newOnes);
     newOnes.forEach((n) => onAdd?.(n));
-    // A past diagnosis ticked in carries the note the doctor wrote beside it.
-    const carried = newOnes.filter((n) => pd.includes(n));
+    // A past diagnosis TICKED in carries the note the doctor wrote beside it;
+    // one typed by hand does not, even when its text matches.
+    const carried = newOnes.filter((n) => pd.includes(n) && pdTicked.includes(n));
     if (carried.length) onPickPrevious?.(carried);
     setOpen(false);
     setInputVal("");
@@ -292,6 +317,7 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
     const next = items.map((it, i) => editLines[i]?.trim() || it);
     if (next.every((v, i) => v === items[i])) return;
     setItems(next);
+    onCorrect?.(items, next);
     const fresh = next.filter((v) => !items.includes(v));
     if (fresh.length) {
       addRecents(label, fresh);

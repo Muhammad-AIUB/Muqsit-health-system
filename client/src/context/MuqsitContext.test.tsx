@@ -2319,3 +2319,86 @@ describe("a printed visit reloaded after midnight", () => {
     for (const sent of sentDrugHistory().slice(1)) expect(sent).toEqual(printed());
   });
 });
+
+// ⚕️ "Additional information" beside a Final diagnosis (physician, 07/12/2026)
+// is visit content: it is cleared with the visit, rides every snapshot as the
+// WHOLE list (no key = no notes, so one patient's note never reaches the
+// next), is sent only for diagnoses on the list, and a change after the print
+// makes the visit changed (independent review, 08/12/2026: none of these store
+// lines was pinned).
+describe("Final diagnosis notes in the store", () => {
+  const DM = "DM\u0001Uncontrolled";
+
+  it("a new patient starts with none", async () => {
+    const { result } = await setup();
+    act(() => result.current.loadPatient(patient()));
+    await tick(50);
+    act(() => { result.current.setFinalDiagnosis(["DM"]); result.current.setFinalDiagnosisNotes([DM]); });
+    act(() => result.current.loadPatient(patient({ id: "Y" })));
+    await tick(50);
+    expect(result.current.finalDiagnosisNotes).toEqual([]);
+  });
+
+  it("a mirror snapshot replaces them, and one without the key clears them", async () => {
+    const { result } = await setup();
+    act(() => result.current.applyMirrorSnapshot({ workstationId: "doc1", currentPatientId: "X", finalDiagnosis: ["DM"], finalDiagnosisNotes: [DM] }));
+    await tick(50);
+    expect(result.current.finalDiagnosisNotes).toEqual([DM]);
+    act(() => result.current.applyMirrorSnapshot({ workstationId: "doc1", currentPatientId: "Y", finalDiagnosis: ["DM"] }));
+    await tick(50);
+    expect(result.current.finalDiagnosisNotes).toEqual([]);
+  });
+
+  it("a reloaded draft brings them back, and the draft and the mirror carry them", async () => {
+    api.draftGet.mockResolvedValue({ data: { currentPatientId: "X", workstationId: "doc1", finalDiagnosis: ["DM"], finalDiagnosisNotes: [DM] } });
+    const { result } = await setup();
+    await tick(3000);
+    expect(result.current.finalDiagnosisNotes).toEqual([DM]);
+    act(() => { document.dispatchEvent(new KeyboardEvent("keydown")); });
+    act(() => result.current.setFinalDiagnosisNotes(["DM\u0001Controlled"]));
+    await tick(3000);
+    expect(result.current.mirrorSnapshot.finalDiagnosisNotes).toEqual(["DM\u0001Controlled"]);
+    const saved = api.draftSave.mock.calls.map(([d]) => d as Record<string, unknown>);
+    expect(saved.some((d) => JSON.stringify(d.finalDiagnosisNotes) === JSON.stringify(["DM\u0001Controlled"]))).toBe(true);
+  });
+
+  it("Save sends only the notes of diagnoses on the list, in list order", async () => {
+    const { result } = await setup();
+    act(() => result.current.loadPatient(patient()));
+    await tick(50);
+    act(() => {
+      result.current.setFinalDiagnosis(["PUO", "DM"]);
+      result.current.setFinalDiagnosisNotes(["HTN\u0001on amlodipine", DM, "PUO\u0001day 5"]);
+    });
+    await tick(1500);
+    await pressSave(result);
+    expect(api.rxCreate.mock.calls[0][0].finalDiagnosisNotes).toEqual(["PUO\u0001day 5", DM]);
+  });
+
+  it("a note changed after the print makes the visit changed; put back, it is the printed one", async () => {
+    const { result } = await setup();
+    act(() => result.current.loadPatient(patient()));
+    await tick(50);
+    act(() => { result.current.setFinalDiagnosis(["DM"]); result.current.setFinalDiagnosisNotes([DM]); });
+    await tick(1500);
+    await pressSave(result);
+    await tick(50);
+    expect(result.current.visitPrinted).toBe(true);
+    act(() => result.current.setFinalDiagnosisNotes(["DM\u0001Controlled"]));
+    expect(result.current.visitPrinted).toBe(false);
+    act(() => result.current.setFinalDiagnosisNotes([DM]));
+    expect(result.current.visitPrinted).toBe(true);
+    // A note whose diagnosis is not on the list is not on the paper.
+    act(() => result.current.setFinalDiagnosisNotes([DM, "PUO\u0001day 5"]));
+    expect(result.current.visitPrinted).toBe(true);
+  });
+
+  it("a visit with no notes keeps the fingerprint it had before notes existed", async () => {
+    const { result } = await setup();
+    await typeAndPrint(result);
+    expect(result.current.visitPrinted).toBe(true);
+    // An orphan note (no such diagnosis listed) adds nothing to the fingerprint.
+    act(() => result.current.setFinalDiagnosisNotes([DM]));
+    expect(result.current.visitPrinted).toBe(true);
+  });
+});

@@ -45,10 +45,13 @@ export function withNote(notes: readonly string[], diagnosis: string, note: stri
 /**
  * A line corrected IN PLACE keeps its note (✎ Edit, same number of lines, the
  * text of that line changed): the note was written about that line, and the
- * correction is of its spelling. Anything else — a line added, taken off or
- * ticked in — leaves the notes as they are: a note is never moved to a line by
- * a guess, and one whose diagnosis is not on the list is only not sent
- * (`notesToSave`), so Undo of a removal finds it again.
+ * correction is of its spelling. ⚕️ Call it ONLY for that edit (ExpandableField
+ * `onCorrect`): it matches lines by POSITION, so a popup Done that removed one
+ * line and added another — same count, every later line shifted — would move
+ * a note onto diagnoses it was never written for (independent review,
+ * 08/12/2026). Anything else — a line added, taken off or ticked in — leaves
+ * the notes as they are, and one whose diagnosis is not on the list is only
+ * not sent (`notesToSave`), so Undo of a removal finds it again.
  */
 export function carryNotesOnEdit(
   before: readonly string[],
@@ -92,20 +95,26 @@ export function finalDiagnosisForPrint(diagnoses: readonly string[], notes: read
 }
 
 /**
- * Every note this patient's past visits wrote, newest visit first: for each
- * diagnosis, the note of the NEWEST visit that wrote one for it. A newer visit
- * that carried the diagnosis with no note does not hide an older note — the
- * doctor wrote nothing new, and what they wrote last is still the last word.
+ * The note each past diagnosis carries into the Previous diagnosis panel: for
+ * each diagnosis, the note of the NEWEST visit that LISTED it — and none if
+ * that visit listed it with no note. A note the doctor took out (DM now
+ * controlled) stays out; an older note never comes back from behind a newer
+ * visit (independent review, 08/12/2026). A newer visit that did not list the
+ * diagnosis at all says nothing about it.
  */
 export function latestNotesByDiagnosis(
-  visits: readonly { createdAt: string; finalDiagnosisNotes?: string[] | null }[],
+  visits: readonly { createdAt: string; finalDiagnosis?: string[] | null; finalDiagnosisNotes?: string[] | null }[],
 ): Map<string, string> {
   const out = new Map<string, string>();
+  const decided = new Set<string>();
   for (const v of [...visits].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
-    for (const s of v.finalDiagnosisNotes ?? []) {
-      const { diagnosis, note } = decodeFdn(s);
-      const key = diagnosisKey(diagnosis);
-      if (key && note.trim() && !out.has(key)) out.set(key, note);
+    const notes = v.finalDiagnosisNotes ?? [];
+    for (const dx of v.finalDiagnosis ?? []) {
+      const key = diagnosisKey(dx);
+      if (!key || decided.has(key)) continue;
+      decided.add(key);
+      const note = noteFor(notes, dx);
+      if (note.trim()) out.set(key, note);
     }
   }
   return out;

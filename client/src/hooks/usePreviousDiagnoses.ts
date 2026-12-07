@@ -8,7 +8,7 @@ import { latestNotesByDiagnosis } from "@/lib/finalDiagnosisNotes";
 export interface PreviousDiagnoses {
   /** Every past final diagnosis, newest visit first, repeats folded. */
   items: string[];
-  /** The note last written beside each, by `diagnosisKey` (07/12/2026). */
+  /** The note the newest visit that listed it wrote beside it, by `diagnosisKey`. */
   notes: Record<string, string>;
 }
 
@@ -24,9 +24,9 @@ const NONE: PreviousDiagnoses = { items: [], notes: {} };
 // spelling) — the same diagnosis written at three visits is one line, but two
 // diagnoses that merely look alike are never merged.
 //
-// Each line also carries the "additional information" the doctor last wrote
-// beside it (`notes`, by `diagnosisKey`): the newest visit that wrote one, so a
-// later visit that listed the diagnosis with no note does not hide it.
+// Each line also carries the "additional information" beside it (`notes`, by
+// `diagnosisKey`): the note of the newest visit that LISTED the diagnosis, none
+// if that visit had none — a note the doctor took out does not come back.
 export function usePreviousDiagnoses(): PreviousDiagnoses {
   const { currentPatientId } = useMuqsit();
 

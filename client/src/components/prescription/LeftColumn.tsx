@@ -102,12 +102,10 @@ export default function LeftColumn() {
             key={f.label}
             label={f.label}
             items={f.items}
-            // A Final diagnosis line corrected in place keeps its note.
-            setItems={isFinal ? (action) => {
-              const next = typeof action === "function" ? action(f.items) : action;
-              setFinalDiagnosisNotes((prev) => carryNotesOnEdit(f.items, next, prev));
-              f.set(next);
-            } : f.set}
+            setItems={f.set}
+            // ⚕️ A Final diagnosis line corrected in place (✎ Edit) keeps its
+            // note. Nothing else moves a note: not the popup, not ✕, not Undo.
+            onCorrect={isFinal ? (before, after) => setFinalDiagnosisNotes((prev) => carryNotesOnEdit(before, after, prev)) : undefined}
             suggestions={suggestionDB[f.sugKey || f.label] || []}
             allFields={allFieldValues}
             checkboxOptions={f.label === "Associated illness" ? ["BA", "COPD", "Hypothyroidism", "CKD", "CLD"] : undefined}
