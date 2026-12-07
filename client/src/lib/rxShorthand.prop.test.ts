@@ -103,6 +103,47 @@ describe("dose / duration / food shorthand — total, and words pass through unt
     );
   });
 
+  // Space-separated doses (physician, 07/12/2026): every part is one slot.
+  const whole = fc.string({ unit: fc.constantFrom(..."0123456789"), minLength: 1, maxLength: 3 });
+  const gap = fc.string({ unit: fc.constantFrom(" ", "\t"), minLength: 1, maxLength: 3 });
+  const spaced = (parts: fc.Arbitrary<string[]>) =>
+    fc.tuple(parts, fc.array(gap, { minLength: 6, maxLength: 6 }), gap, gap).map(([p, gaps, lead, tail]) => ({
+      parts: p,
+      typed: lead + p.map((x, i) => (i === 0 ? x : gaps[i - 1] + x)).join("") + tail,
+    }));
+
+  it("a spaced dose of whole numbers is its parts, as typed, joined by +", () => {
+    fc.assert(
+      fc.property(spaced(fc.array(whole, { minLength: 2, maxLength: 6 })), ({ parts, typed }) => {
+        expect(parseDose(typed)).toBe(parts.join("+"));
+      }),
+    );
+  });
+
+  // Starts from a spaced dose that WOULD convert, then spoils one part: the
+  // whole dose must come back exactly as typed (never partly converted).
+  it("a spaced dose with one part that is not a whole number or a half is left as typed", () => {
+    const half = fc.constantFrom(".5", "0.5", "1.5", "2.5", "10.5");
+    const decimal = fc
+      .tuple(fc.string({ unit: fc.constantFrom(..."0123456789"), maxLength: 2 }), fc.string({ unit: fc.constantFrom(..."0123456789"), maxLength: 3 }))
+      .map(([a, b]) => `${a}.${b}`)
+      .filter((p) => !/^(?:0|[1-9]\d*)?\.5$/.test(p));
+    const spoiler = fc.oneof(decimal, fc.constantFrom("ml", "tab", "1/2", "½", "+", "-", "x", "১"));
+    fc.assert(
+      fc.property(
+        spaced(fc.array(fc.oneof(whole, half), { minLength: 1, maxLength: 5 })),
+        spoiler,
+        fc.nat(),
+        ({ parts }, bad, at) => {
+          const p = [...parts];
+          p.splice(at % (p.length + 1), 0, bad);
+          const typed = p.join(" ");
+          expect(parseDose(typed)).toBe(typed);
+        },
+      ),
+    );
+  });
+
   it("a digits-only dose keeps every digit, in order", () => {
     fc.assert(
       fc.property(fc.string({ unit: fc.constantFrom(..."0123456789"), minLength: 1, maxLength: 9 }), (digits) => {

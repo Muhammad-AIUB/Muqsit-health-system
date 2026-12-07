@@ -77,9 +77,13 @@ export function splitDrugLabel(label: string): { before: string; name: string; a
 //   101 → 1+0+1   220 → 2+2+0   203 → 2+0+3
 //   320018 → 32+00+18   (6 digits = insulin units, 3 pairs)
 //   .50.5 → 1/2+0+1/2    .5.5.5 → 1/2+1/2+1/2  (".5" = half)
+//   Typed with spaces, each part is one slot (physician, 07/12/2026):
+//   1 0 1 → 1+0+1   2.5 0 0 → 2 ½+0+0   .5 0 1 → ½+0+1   10 0 10 → 10+0+10
 export function parseDose(raw: string): string {
   const s = raw.trim();
   if (!s || s.includes("+")) return s;
+
+  if (/\s/.test(s)) return spacedDose(s);
 
   if (s.includes(".")) {
     // The half shorthand is ONLY digits and dots. Anything else is words the
@@ -112,6 +116,32 @@ export function parseDose(raw: string): string {
     return s.split("").join("+");
   }
   return s;
+}
+
+// One part of a space-separated dose: a whole number as typed, or a half —
+// `.5` / `0.5` alone is `½`, `N.5` is `N ½`. Any other decimal is null.
+const SPACED_PART = /^(?:(\d+)|(0|[1-9]\d*)?\.5)$/;
+
+/**
+ * ⚕️ A dose typed with spaces between its slots (physician, 07/12/2026):
+ * `1 0 1` → `1+0+1`, `2.5 0 0` → `2 ½+0+0`. Decided with the physician the
+ * same day: every part is ONE slot whatever its digits (`10 0 10` →
+ * `10+0+10`), two parts or more; a part `N.5` is `N ½` and `.5` / `0.5` is
+ * `½`. Anything else — a word, a unit, `/`, any other decimal (`.25`, `.75`,
+ * `2.50`) — leaves the WHOLE dose exactly as typed: nothing is guessed,
+ * rounded or partly converted.
+ */
+function spacedDose(s: string): string {
+  const parts = s.split(/\s+/);
+  if (parts.length < 2) return s;
+  const slots: string[] = [];
+  for (const p of parts) {
+    const m = SPACED_PART.exec(p);
+    if (!m) return s;
+    if (m[1] !== undefined) slots.push(m[1]);
+    else slots.push(m[2] === undefined || m[2] === "0" ? "½" : `${m[2]} ½`);
+  }
+  return slots.join("+");
 }
 
 // ── Duration shorthand: 7d → 7 days, c → Continue, 2m → 2 month

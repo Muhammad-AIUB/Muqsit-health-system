@@ -1172,6 +1172,10 @@ describe("a long ℞ line wraps cleanly", () => {
       ["30 min before meal", `30${NB}min before meal`],
       ["৫ দিন", `৫${NB}দিন`],
       ["১ চামচ", `১${NB}চামচ`],
+      // A whole number and its half (`parseDose`'s `2.5 0 0`, physician
+      // 07/12/2026): broken at the space, "2" over "½+0+0" reads as two doses.
+      ["2 ½+0+0", `2${NB}½+0+0`],
+      ["1 ½+1 ½+0", `1${NB}½+1${NB}½+0`],
     ])("%j", (typed, glued) => {
       expect(glueUnits(typed)).toBe(glued);
     });
@@ -1207,6 +1211,8 @@ describe("a long ℞ line wraps cleanly", () => {
       expect(html).toContain(`Inj. <b>Lantus</b> 100${NB}IU/ml`);
       // The food prints on the dose line since 04/12/2026, glued as one line.
       expect(html).toContain(`>20${NB}units at bedtime · 30${NB}min before meal</span>`);
+      const half = buildPrescriptionHtml(sheet([line("Tablet. Mave 135 mg", "2 ½+0+0", "7 days", "")]));
+      expect(half).toContain(`>2${NB}½+0+0</span>`);
       expect(html).toContain(`>2${NB}weeks</td>`);
     });
 

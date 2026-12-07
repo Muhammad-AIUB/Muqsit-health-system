@@ -103,4 +103,55 @@ describe("parseDose", () => {
     expect(parseDose("1+0+1")).toBe("1+0+1");
     expect(parseDose("")).toBe("");
   });
+
+  // ⚕️ The physician's examples (07/12/2026), verbatim: the packed forms that
+  // already worked must keep working exactly as before.
+  it("keeps the packed forms the physician named", () => {
+    expect(parseDose("101")).toBe("1+0+1");
+    expect(parseDose("1111")).toBe("1+1+1+1");
+    expect(parseDose(".50.5")).toBe("1/2+0+1/2");
+  });
+});
+
+// ⚕️ Space-separated doses (physician, 07/12/2026): "1 0 1 likhleo 1+0+1
+// hobe"; "2.5 0 0" → "2 ½+0+0". Decided with the physician the same day:
+// each space-separated part is ONE slot, whatever its digits; a part N.5 is
+// "N ½" and a lone .5 / 0.5 is "½" (the ½ sign in this form; the packed
+// ".50.5" keeps its "1/2"); any other decimal (.25, .75, 2.50) leaves the
+// whole dose exactly as typed.
+describe("parseDose — doses typed with spaces", () => {
+  it("reads each part as a slot, like the packed form", () => {
+    expect(parseDose("1 0 1")).toBe("1+0+1");
+    expect(parseDose("1 1 1 1")).toBe("1+1+1+1");
+    expect(parseDose("  1   0  1 ")).toBe("1+0+1");
+  });
+
+  it("writes a whole number and a half as N ½", () => {
+    expect(parseDose("2.5 0 0")).toBe("2 ½+0+0");
+    expect(parseDose("1.5 1.5 0")).toBe("1 ½+1 ½+0");
+    expect(parseDose("0 0 10.5")).toBe("0+0+10 ½");
+  });
+
+  it("writes a lone half as ½", () => {
+    expect(parseDose(".5 0 1")).toBe("½+0+1");
+    expect(parseDose("0.5 0 1")).toBe("½+0+1");
+  });
+
+  it("keeps a multi-digit part whole, and takes two or five parts", () => {
+    expect(parseDose("10 0 10")).toBe("10+0+10");
+    expect(parseDose("1 1")).toBe("1+1");
+    expect(parseDose("1 1 1 1 1")).toBe("1+1+1+1+1");
+  });
+
+  it("leaves the whole dose as typed when a part is any other decimal", () => {
+    for (const s of ["2.25 0 0", "0.75 0 1", "1 .25 1", "2.50 0 0", "1. 0 1", ". 0 1", "2..5 0 0", "00.5 0 1"]) {
+      expect(parseDose(s)).toBe(s);
+    }
+  });
+
+  it("leaves words, units and a written schedule as typed", () => {
+    for (const s of ["2.5 ml", "1 tsf 3 times", "1 0 1 after meal", "1 1/2 0 0", "1 + 0 + 1"]) {
+      expect(parseDose(s)).toBe(s);
+    }
+  });
 });

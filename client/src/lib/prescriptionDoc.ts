@@ -158,6 +158,10 @@ const UNIT_WORDS = [
   "months", "year", "years", "hour", "hours", "hr", "hrs", "min", "mins", "minute", "minutes",
   "tab", "tabs", "tablet", "tablets", "cap", "caps", "capsule", "capsules", "drop", "drops",
   "puff", "puffs", "time", "times",
+  // Not a unit: the half of a dose `parseDose` writes as `2 ½` (`2.5 0 0`,
+  // physician 07/12/2026). Broken at its space, "2" over "½+0+0" reads as two
+  // doses, so it is kept with its number like a unit, where it fits.
+  "½",
   // Bangla: day, week, month, year, minute, spoon.
   "দিন", "সপ্তাহ", "মাস", "বছর", "মিনিট", "চামচ",
 ];
