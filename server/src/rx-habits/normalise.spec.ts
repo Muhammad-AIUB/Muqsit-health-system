@@ -257,6 +257,9 @@ describe('cellInEnglish — the client copy must agree', () => {
     ['রাতে', 'at night'],
     ['১+০+১', '1+0+1'],
     ['১/২+০+১/২', '1/2+0+1/2'],
+    // ⚕️ Physician, 08/12/2026: the BAN print of `2 ½+0+0` is `২ ½+০+০`; read back the same.
+    ['২ ½+০+০', '2 ½+0+0'],
+    ['½+০+১', '½+0+1'],
     ['০.৫', '0.5'],
     ['১ + ০ + ১', '1 + 0 + 1'],
     ['৭ days', '7 days'],

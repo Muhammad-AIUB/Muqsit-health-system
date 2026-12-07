@@ -55,8 +55,10 @@ const HR_EN = new RegExp(`^${N} ?hrs? (before or after|before|after) meal$`);
 const HR_BN = new RegExp(`^${MEAL_BN} ${N} ${HOUR_BN} (আগে বা পরে|আগে|পরে)$`);
 const DUR_EN = new RegExp(`^${N} ?(days?|weeks?|months?)$`);
 const DUR_BN = new RegExp(`^${N} ?(দিন|সপ্তাহ|মাস)$`);
-// A dose written as counts: digits, `+`, `/`, `.` and spaces, nothing else.
-const SCHEDULE = /^[\d.+/ ]+$/;
+// A dose written as counts: digits, `+`, `/`, `.`, spaces and the ½ sign the
+// dose shorthand writes (`2.5 0 0` → `2 ½+0+0`), nothing else. Only the digits
+// change script: `2 ½+0+0` is `২ ½+০+০` in BAN print (physician, 08/12/2026).
+const SCHEDULE = /^[\d.+/ ½]+$/;
 
 function read(raw: string): Canon | null {
   // Digits are read in either script, so a half-converted cell is understood.

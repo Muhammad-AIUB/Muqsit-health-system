@@ -54,6 +54,16 @@ describe("rxCellIn — digits", () => {
     expect(rxCellIn("12+00+08", "bn")).toBe("১২+০০+০৮");
   });
 
+  // ⚕️ Physician, 08/12/2026: "2 ½+0+0" prints "২ ½+০+০" — digits in Bangla, the ½ sign kept.
+  it("⚕️ writes a dose holding the ½ sign in Bangla digits, the ½ kept, and back", () => {
+    expect(rxCellIn("2 ½+0+0", "bn")).toBe("২ ½+০+০");
+    expect(rxCellIn("½+0+1", "bn")).toBe("½+০+১");
+    expect(rxCellIn("1 ½+1 ½+0", "bn")).toBe("১ ½+১ ½+০");
+    expect(rxCellIn("২ ½+০+০", "en")).toBe("2 ½+0+0");
+    // A ½ with no digit beside it is no schedule: left as written.
+    expect(rxCellIn("½", "bn")).toBe("½");
+  });
+
   it("⚕️ keeps a decimal point a point — never the dari", () => {
     expect(rxCellIn("0.5", "bn")).toBe("০.৫");
     expect(rxCellIn("0.5", "bn")).not.toContain("।");
