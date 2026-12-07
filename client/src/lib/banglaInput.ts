@@ -1,5 +1,6 @@
-// BAN / EN — phonetic Bangla typing (Avro style) in the fields the physician
-// named, and English everywhere else (physician's decision, 2026-09-23).
+// BAN / EN — phonetic Bangla typing (Avro style) in the field the physician
+// named (Advice), and English everywhere else (physician's decision,
+// 2026-09-23, narrowed to Advice on 07/12/2026).
 //
 // A doctor on an ordinary English keyboard types the SOUND of the word —
 // "khabar por" — and it becomes "খাবার পর" as they type. The rule table is
@@ -28,9 +29,12 @@ import avro from "@/vendor/avro-phonetic/avro-lib.js";
  *  Everything without it types English in BAN mode (and says so). */
 export const BANGLA_ATTR = { "data-bangla": "on" } as const;
 
-/** The fields the physician opened to Bangla (2026-09-23). The ℞ pad's
- *  dose / food / duration opt in through MedicinePad's `bangla` prop. */
-export const BANGLA_FIELDS: readonly string[] = ["Chief complaints", "Previous complaints", "Note", "Plan", "Advice"];
+/** The ONE field BAN mode types Bangla into: Advice (physician, 07/12/2026 —
+ *  "Bangla only in dose, duration, food and advice"; dose / food / duration are
+ *  not typed in Bangla but PRINTED in it, `lib/rxLanguage.ts`). Chief
+ *  complaints, Previous complaints, Note and Plan stopped converting on that
+ *  date: they type what the doctor keys, in either mode. */
+export const BANGLA_FIELDS: readonly string[] = ["Advice"];
 
 /** The keys that feed the phonetic buffer: letters plus Avro's two word-level
  *  marks, "`" (break a conjunct) and "^" (chandrabindu). Nothing else. */

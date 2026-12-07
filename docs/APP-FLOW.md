@@ -128,7 +128,7 @@ Each list field is chips: type and press Enter, or the round **+** popup ("Add i
 5. A medicine that meets a condition in the chart, or another current drug, lights **one blinking red sign** on the pad and shows its warning directly under its line. **Ignore Warning** hides the message only; the sign stays until the medicine is removed. Nothing here is saved or printed.
 6. A dose with no medicine name above it, or a medicine with `>>>` lines and no name, is drawn red and **refused** at Save & print, Preview PDF and Save to complete later, and is held with the visit until put right.
 
-**BAN / EN** (desktop header): phonetic Bangla typing in the named fields; the pad's dose / food / duration are written in Bangla or English as a whole. Numbers are never converted by the keyboard.
+**BAN / EN** (desktop header): phonetic Bangla typing in Advice only; the ℞ pad stays English and BAN prints its dose / food / duration in Bangla. Numbers are never converted by the keyboard.
 
 ### 3.3 Investigation report findings
 1. Open the field → dialog "Investigation report findings".

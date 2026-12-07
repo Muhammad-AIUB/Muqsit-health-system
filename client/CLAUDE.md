@@ -40,7 +40,7 @@ The rules of the doctor app — clinical accuracy, the storage formats, the edit
 ### Forms, typing, BAN / EN, number formats → [`docs/rules/forms-and-input.md`](../docs/rules/forms-and-input.md)
 - Entered clinical values: never round, reformat or "normalize" one; display exactly what the doctor typed.
 - BAN/EN typing uses Avro Phonetic's rule table, vendored unmodified but for one `export` in `src/vendor/avro-phonetic/` (MPL-1.1) — keep the header and licence file; engine `lib/banglaInput.ts`.
-- Only physician-named fields convert (`BANGLA_FIELDS`, OPD ℞ dose/food/duration, `data-bangla="on"`); others type English with a notice; medicine NAME box excluded; widening is a product decision.
+- ⚕️ BAN types Bangla in ONE field, Advice (`BANGLA_FIELDS = ["Advice"]`, `data-bangla="on"`; physician 07/12/2026): never Chief complaints, Previous complaints, Note, Plan or the ℞ pad (dose/food/duration are only PRINTED in Bangla, `rxForPrint`); others type English with a notice; medicine NAME box excluded; widening is a product decision.
 - ⚕️ The BAN keyboard never converts a number: digits, `+`, `/`, `-` pass through as typed (`0.5` never `০।৫`); `.` becomes `।` only straight after a Bangla letter.
 - BAN conversion is ONE document-level capture-phase `keydown` listener writing via the native value setter + an `input` event; no field holds Bangla state of its own.
 - A form being read is `<fieldset disabled className="read-form">`; locked is shown by grey boxes, never by fading the patient's details; an empty locked box needs its own placeholder rule

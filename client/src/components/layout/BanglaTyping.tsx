@@ -11,10 +11,11 @@ import { savedKbdLang, setKbdLang, useKbdLang, type KbdLang } from "@/lib/kbdLan
 // (physician's decision, 2026-09-23). The conversion rules and why they never
 // touch a number live in `lib/banglaInput.ts`.
 //
-// A field opts in by carrying `data-bangla="on"` (see BANGLA_ATTR). The list
-// the physician named: Chief complaints, Previous complaints, Note, Plan,
-// Advice, and the ℞ pad's dose / food / duration. In BAN mode every OTHER field
-// keeps typing English and says so once — silently typing Bangla into a medicine
+// A field opts in by carrying `data-bangla="on"` (see BANGLA_ATTR). The only
+// one the physician named is Advice (07/12/2026; before that Chief complaints,
+// Previous complaints, Note and Plan too). The ℞ dose / food / duration are
+// PRINTED in Bangla, never typed in it. In BAN mode every OTHER field keeps
+// typing English and says so once — silently typing Bangla into a medicine
 // search or a date would just find nothing.
 
 // The mode store lives in `lib/kbdLang.ts` (the ℞ pad reads it too). Re-exported
@@ -57,7 +58,7 @@ export function LanguageToggle() {
 
   return (
     <div role="group" aria-label="Typing language" style={{ display: "flex", gap: 2, padding: 2, borderRadius: 8, background: C.n[100], flexShrink: 0 }}>
-      {opt("bn", "BAN", "Type Bangla phonetically (Avro style: ami → আমি) in Chief complaints, Previous complaints, Note, Plan and Advice — and print the ℞ dose / food / duration in Bangla (the screen stays English)")}
+      {opt("bn", "BAN", "Type Bangla phonetically (Avro style: ami → আমি) in Advice — and print the ℞ dose / food / duration in Bangla (the screen stays English)")}
       {opt("en", "EN", "Type English")}
     </div>
   );

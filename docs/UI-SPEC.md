@@ -46,7 +46,7 @@ Every colour in the doctor app is a CSS variable from `C` (`client/src/theme/pal
 | Dialog title | 16 / 600 (`dialogTitle`) |
 | Field caption | `fieldLabel`, above its box — never the placeholder alone |
 | Units and names | Exactly as the catalogue or calculator writes them; no forced upper case |
-| Bangla | Phonetic (Avro-style) typing in named fields via the BAN toggle; the ℞ pad's dose / food / duration are *written* in Bangla or English as a whole |
+| Bangla | Phonetic (Avro-style) typing in Advice only via the BAN toggle; the ℞ dose / food / duration are *printed* in Bangla (digits too) when BAN is on, as typed when EN is |
 
 ## 4. Layout and zoom
 

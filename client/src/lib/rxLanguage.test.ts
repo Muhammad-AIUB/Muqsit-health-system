@@ -185,6 +185,17 @@ describe("rxForPrint", () => {
     expect(rxForPrint(saved, "en")).toBe(saved);
   });
 
+  // The physician's own examples (message of 07/12/2026), shouted capitals and
+  // singular units included: 1+0+1, BEFORE meal / after meal, 2 month / 2 week / 2 day.
+  it.each([
+    ["1+0+1", "BEFORE meal", "2 month", "১+০+১", "খাবারের আগে", "২ মাস"],
+    ["1+1+1", "after meal", "2 week", "১+১+১", "খাবারের পরে", "২ সপ্তাহ"],
+    ["0+0+1", "After Meal", "2 day", "০+০+১", "খাবারের পরে", "২ দিন"],
+  ])("BAN prints %s / %s / %s as %s / %s / %s", (dose, instruction, duration, d, i, u) => {
+    const [out] = rxForPrint([{ drug: "Tablet. Napa 500 mg", dose, instruction, duration }], "bn");
+    expect([out.dose, out.instruction, out.duration]).toEqual([d, i, u]);
+  });
+
   it("a note keeps its text in BAN", () => {
     const note: RxItem[] = [{ drug: "Insulin as advised", dose: "", instruction: "", duration: "", isNote: true }];
     expect(rxForPrint(note, "bn")).toEqual(note);

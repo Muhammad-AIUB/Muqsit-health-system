@@ -88,7 +88,7 @@ Moved verbatim from the root `CLAUDE.md` on 2026-09-24 to keep that file short. 
 
 - **Add is a circled plus** — Every "add" in the doctor app is a plus in a ring (`plusCircle`); a `+` meaning zoom, open a group or a clinical grade (Anaemia `++`) stays as it was.
 - **Night mode** — A ☀ / ☾ switch turns the doctor app dark grey (not black); per user per device, not mirrored; printouts, patient images and rich text stay on white paper.
-- **BAN / EN typing** — Phonetic Bangla typing only in named fields; the keyboard never converts a number; since 2026-10-14 BAN also writes the OPD ℞ pad's dose / food / duration in Bangla, saved and printed so.
+- **BAN / EN typing** — Phonetic Bangla typing only in Advice (07/12/2026); the keyboard never converts a number; BAN prints the OPD ℞ dose / food / duration in Bangla (digits too: `১+০+১`, `২ মাস`) — the pad and the record stay English (2026-11-23).
 - **What a colour means** — Blue (`C.pri`) pressable/selected; Green (`C.ok`) done/normal/saved/stable; Amber attention and ⊘; Red critical/destructive; Light blue (`C.info`) info. Never the brand colour on a status.
 - **A unit is shown as it is written** — Labels no longer forced to capitals: `g/dL`, `fL`, `µL` appear as the catalog writes them. Awaiting the physician: if capitals return on names, never on the unit.
 - **Asking before something is taken away** — Removals ask first in the app's own box, button is the verb, Cancel selected; a failure or a save that did not happen is said and stays until acknowledged; the answer applies to that patient only.

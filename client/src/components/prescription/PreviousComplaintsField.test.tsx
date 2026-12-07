@@ -29,6 +29,15 @@ function Host({ initial = [] as string[] }) {
 }
 
 describe("PreviousComplaintsField", () => {
+  // Physician, 07/12/2026: BAN types Bangla only in Advice, not in this note box.
+  it("its note box takes no Bangla typing", () => {
+    query = { data: [lastVisit], isLoading: false };
+    const { container } = render(<Host initial={[encodePc("Fever", "")]} />);
+    const box = container.querySelector("input[aria-label='Fever']");
+    expect(box).not.toBeNull();
+    expect(box!.getAttribute("data-bangla")).toBeNull();
+  });
+
   it("seeds from the most recent past visit on first load", () => {
     const { rerender } = render(<Host />);
     query = { data: [lastVisit], isLoading: false };

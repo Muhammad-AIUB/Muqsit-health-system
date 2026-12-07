@@ -120,7 +120,7 @@ Priority: **P0** = the product does not work without it · **P1** = core to dail
 | R13 | Investigation popup: one picker over the test catalogue, per-test unit preference, favourites, doctor-made groups, dates by `ddmmyy` shorthand, clinical calculators (the README says 77; the test catalogue in `data/investigations.ts` holds 75 `calc:` entries) | P1 |
 | R14 | Templates (OPD / IPD / custom) | P2 |
 | R15 | "Total monthly approximate cost" priced from the medicine chart, shown only for what can be read whole and naming what is not priced | P2 |
-| R16 | BAN / EN header switch: phonetic Bangla typing in named fields; the ℞ pad's dose / food / duration are written in Bangla or English as a whole | P1 |
+| R16 | BAN / EN header switch: phonetic Bangla typing in Advice only; BAN prints the ℞ dose / food / duration in Bangla (the pad stays English) | P1 |
 | R17 | Health-trend chart of labs, medications and symptoms across all visits; owner-only duration overrides drawn dashed | P1 |
 | R18 | Personal note per patient — private to the signed-in user, with a sensitive-text mark that print can omit | P2 |
 | R19 | Revision Notes — a private per-user notebook, printable, searchable | P2 |

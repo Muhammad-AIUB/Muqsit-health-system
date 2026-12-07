@@ -139,7 +139,28 @@ describe("BanglaTyping", () => {
     expect(screen.getByPlaceholderText(/Type history/).getAttribute("data-bangla")).toBeNull();
   });
 
-  it("opens exactly the fields the physician named", () => {
-    expect([...BANGLA_FIELDS]).toEqual(["Chief complaints", "Previous complaints", "Note", "Plan", "Advice"]);
+  // Physician, 07/12/2026: "Bangla only in dose, duration, food and advice" —
+  // dose / food / duration are printed in Bangla (rxLanguage.test.ts), never
+  // typed in it, so Advice is the one typing field.
+  it("opens exactly the field the physician named: Advice", () => {
+    expect([...BANGLA_FIELDS]).toEqual(["Advice"]);
   });
+
+  it.each(["Chief complaints", "Previous complaints", "Note", "Plan"])(
+    "%s types what the doctor keys in BAN mode — no Bangla marker, English typed with the notice",
+    (label) => {
+      expect(BANGLA_FIELDS.includes(label)).toBe(false);
+      const setItems = vi.fn();
+      // LeftColumn passes `bangla={BANGLA_FIELDS.includes(label)}`.
+      render(<><BanglaTyping /><ExpandableField label={label} items={[]} setItems={setItems} bangla={BANGLA_FIELDS.includes(label)} /></>);
+      act(() => setKbdLang("bn"));
+      fireEvent.click(screen.getByRole("button", { name: /^Add / }));
+      const input = screen.getAllByRole("textbox")[0] as HTMLInputElement;
+      expect(input.getAttribute("data-bangla")).toBeNull();
+      input.focus();
+      expect(fireEvent.keyDown(input, { key: "a" })).toBe(true); // left to the browser: English
+      expect(input.value).toBe("");
+      expect(screen.getByRole("status").textContent).toMatch(/Bangla typing is not allowed in this field/);
+    },
+  );
 });
