@@ -92,6 +92,11 @@ interface ExpandableFieldProps {
   onCorrect?: (before: string[], after: string[]) => void;
 }
 
+// A layout effect warns when rendered on the server (Next pre-renders "use
+// client" components too); there the plain effect stands in, as in
+// HealthTrendsChart. In the browser it is the layout effect.
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /**
@@ -356,6 +361,11 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
   const [editIds, setEditIds] = useState<string[]>([]);
   const idSeq = useRef(0);
   const freshId = () => `box${++idSeq.current}`;
+  // A cache, not state: what it holds is valid only between the render that
+  // computed it and THAT render's layout effect, which makes it the state.
+  // From the next render on, the state already says it (`editBase` equals
+  // `items`), so the branch below clears it; it is never read as the boxes'
+  // truth after that.
   const aligned = useRef<{ lines: string[]; ids: string[]; base: string[] } | null>(null);
   if (editOpen && !sameList(editBase, items)) {
     if (!aligned.current || !sameList(aligned.current.base, items)) {
@@ -365,7 +375,7 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
     aligned.current = null;
   }
   const edit = aligned.current ?? { lines: editLines, ids: editIds };
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     const a = aligned.current;
     if (!editOpen || !a) return;
     setEditLines(a.lines);

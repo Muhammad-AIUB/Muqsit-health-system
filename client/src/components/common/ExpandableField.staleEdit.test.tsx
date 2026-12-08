@@ -96,6 +96,54 @@ describe("ExpandableField — ✎ Edit when the list changed under the open boxe
     expect(setItems).toHaveBeenLastCalledWith(["DM", "Hypertension"]);
   });
 
+  // `autoFocus` names the BOX that takes the caret at opening (its id), not a
+  // place. ✎ Edit gives it to the first box; here the doctor then moves to the
+  // second. A line arriving at the top mounts a new box at place 0 — keyed by
+  // place, that new box would take the caret from the line being typed in.
+  it("a box that arrives at the opening box's place never takes the caret", () => {
+    const setItems = vi.fn(); const onCorrect = vi.fn();
+    const r = render(field(["DM", "HTN"], setItems, onCorrect));
+    fireEvent.click(screen.getByText("✎ Edit"));
+    expect(document.activeElement).toBe(screen.getByTestId("edit-0")); // the opening box: DM's
+    const box = screen.getByTestId("edit-1") as HTMLInputElement;     // HTN's
+    box.focus();
+    fireEvent.change(box, { target: { value: "Hypertens" } });
+    r.rerender(field(["PUO", "DM", "HTN"], setItems, onCorrect));    // another device added PUO on top
+    expect((screen.getByTestId("edit-0") as HTMLInputElement).value).toBe("PUO");
+    expect(document.activeElement).toBe(box);
+    expect(screen.getByTestId("edit-2")).toBe(box);
+    fireEvent.change(box, { target: { value: "Hypertension" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(setItems).toHaveBeenLastCalledWith(["PUO", "DM", "Hypertension"]);
+    expect(onCorrect).toHaveBeenCalledWith(["PUO", "DM", "HTN"], ["PUO", "DM", "Hypertension"]);
+  });
+
+  it("double-click on a line opens ✎ Edit with the caret in THAT line's box", () => {
+    render(field(["DM", "HTN", "PUO"]));
+    fireEvent.doubleClick(screen.getByText("HTN"));
+    expect(document.activeElement).toBe(screen.getByTestId("edit-1"));
+  });
+
+  it("the lines reordered from another device: the box being typed in moves with its line, caret and all", () => {
+    const setItems = vi.fn(); const onCorrect = vi.fn();
+    const r = render(field(["DM", "HTN", "PUO"], setItems, onCorrect));
+    fireEvent.click(screen.getByText("✎ Edit"));
+    const box = screen.getByTestId("edit-1") as HTMLInputElement; // HTN's
+    box.focus();
+    fireEvent.change(box, { target: { value: "Hypertens" } });
+    // PUO to the top: React MOVES the DOM node of HTN's box (and DM's) to keep
+    // the keyed order, so the box being typed in is really carried.
+    r.rerender(field(["PUO", "DM", "HTN"], setItems, onCorrect));
+    expect((screen.getByTestId("edit-0") as HTMLInputElement).value).toBe("PUO");
+    expect((screen.getByTestId("edit-1") as HTMLInputElement).value).toBe("DM");
+    expect(screen.getByTestId("edit-2")).toBe(box);
+    expect(box.value).toBe("Hypertens");
+    expect(document.activeElement).toBe(box);
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(setItems).toHaveBeenLastCalledWith(["PUO", "DM", "Hypertens"]);
+    expect(onCorrect).toHaveBeenCalledWith(["PUO", "DM", "HTN"], ["PUO", "DM", "Hypertens"]);
+  });
+
   it("a correction typed over a line that is gone is not applied to another", () => {
     const setItems = vi.fn(); const onCorrect = vi.fn();
     const r = render(field(["DM", "HTN"], setItems, onCorrect));
