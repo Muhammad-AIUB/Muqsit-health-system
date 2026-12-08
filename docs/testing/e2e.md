@@ -105,7 +105,7 @@ then start `api-e2e` and `web-e2e` from `.claude/launch.json` and sign in at
 | `auth.spec.ts` | wrong password → error, still on login, no session; correct login lands in the app and survives a reload; log out ends the session; and the sign-in helper every journey uses waits for something real — the app page's script is NOT there on the sign-in page and IS after sign-in |
 | `prescription.spec.ts` | the editor is gated until a patient is chosen; new patient → medicine picked from the dropdown → final diagnosis → Save & print → the in-app sheet shows what was entered and no alert; **the API** holds exactly one prescription row with the item as typed; a double-click and a same-tick double press both store one row; an on-screen prescribing alert is not on the sheet or in the record |
 | `restore.spec.ts` | typed content is auto-saved and a reload restores the patient and the editor; no prescription row is created by a draft |
-| `isolation.spec.ts` | a second doctor (separate browser context) looking up the first doctor's patient's mobile is offered "Add New" and cannot read the patient or the prescription through the API either |
+| `isolation.spec.ts` | a second doctor (separate browser context) looking up the first doctor's patient's mobile is still offered "Add New" (no own patient, no relative anchor) and is shown the first doctor's patient ONLY under "Other doctors' patients on this number", with the "Needs the patient's code" badge and no number; pressing it opens the code box, not the patient, and a made-up code is refused with the editor still gated; through the API the candidate is `{ id, name, sex, age }` and nothing more, and the patient and the prescription are not readable. The code is never sent (the test API has no SMS gateway); a grant is pinned by `server/test/patient-access.int-spec.ts`. Updated 2026-12-08 for the access-code lookup (83abd7c) |
 | `print-layout.spec.ts` | for A4 and for a new account's default page: the ℞ table does not scroll sideways, no element leaves the sheet sideways (in the in-app sheet and under the print stylesheet), and the printed PDF is one page of the configured size |
 | `print-sheet.spec.ts` | with a real keyboard, which jsdom cannot give: after Save & print, closing the sheet leaves the focus OFF the button that saves, and Space and Enter afterwards store no second row; saved from the keyboard with Enter then HELD on Close, still one row; "Preview PDF" does get its focus back; with the focus INSIDE the sheet's frame Ctrl+P prints the sheet and not the app, Tab goes Print → Close → the sheet → Print and never out to the editor, and Escape closes it; "Mirror devices" is a switch that a press — or Space — turns on and off without sending the cursor into the patient search |
 | `personal-note.spec.ts` | TWO browsers signed in as one doctor, "Mirror devices" on: device A types in one patient's personal note, device B picks another patient from the search box and A's editor moves on behind the open note — the note on A stays the first patient's, Save writes the words into THAT patient's note (read back through the API, with her details) and nothing into the other's; closed and opened again, it is the patient now in the editor. Fails on the code before 2026-10-12, where the open box showed the second patient's details over the first one's words |
@@ -117,8 +117,8 @@ then start `api-e2e` and `web-e2e` from `.claude/launch.json` and sign in at
 | `ipd-save.spec.ts` | what the IPD sheet's Save says when a save does not happen: "Save follow up" with the request dropped says "The changes to this admission were not saved." with "Check your internet connection and try again." and "Everything you wrote is still here." in a box, keeps the vitals in their box and out of the log, and **the API** holds no follow-up; with the connection back the same press records it once, empties the box and says "Saved!" in green; the top Save answered 500 says it in the doctor's words (not "Internal server error") and keeps what was typed. The admission is made through the API |
 | `taper-orphan.spec.ts` | a `>>>` dose never goes under another medicine: a medicine with a `>>>` line keeps its name when it is emptied, and the sheet prints the dose under it; a line with a dose and no medicine name is refused by Save & print, Preview PDF and Save to complete later, and nothing is saved; and that line comes back after a reload (held with the visit in the draft), still red and still refused |
 | `chambers.spec.ts` | Settings → Chambers adds a second chamber; under "My Chamber" each chamber has its own OPD list (a patient added in one is not in the other); the choice is kept across a reload on the device |
-| `records-oe.spec.ts` | the records page: an On-examination entry appended through the server shows `by Dr. <name>`, there is no Edit and the Download is enabled; the history sections follow the Investigation summary in the physician's order, Disease and surgical history read from On examination |
-| `drug-history-table.spec.ts` | the Drug history table on the records page |
+| `records-oe.spec.ts` | the records page: On examination starts collapsed (its finding not on the page) and opens with its arrow; then the entry appended through the server shows `by Dr. <name>`, there is no Edit and the Download is enabled; the sections follow in the physician's order — Drug history, Patient's input, Disease and surgical history, Chief complaints, Diagnosis history, then Permissions, Imaging DICOM and the Total summary — and Disease and surgical history, opened, reads from On examination. Updated 2026-12-08 for the collapsible sections (344be1e) |
+| `drug-history-table.spec.ts` | the Drug history table on the records page, opened with its arrow (it starts collapsed, with no table drawn, and is collapsed again after a reload): End and Total worked out, Current medication first, a corrected duration kept on the record and drawn by the chart; and a line another device changed first is not written over. Updated 2026-12-08 for the collapsible sections (344be1e) |
 | `history-sidebar.spec.ts` | Disease / Surgical history in the sidebar: taking a line off (soft) and Undo |
 | `keep-work.spec.ts` | nothing typed is lost on a reload |
 | `opd-queue-day.spec.ts` | the OPD queue booked by day |
@@ -190,6 +190,24 @@ the DOM", one run in three (2026-10-16, read from the trace; twelve runs in a
 row green once fixed). The "Layout preview" strip is drawn only off a phone, in
 the same render as the desktop layout, so a journey that goes to a phone width
 waits for it to be gone before it looks for anything.
+
+## A journey that changes the record through the API opens the patient again
+
+The page holds a patient as it was loaded, so a journey that writes the record
+through the API (`PATCH /patients/:id`, `POST …/on-examination`) has to make the
+page read it again. It does that as a doctor does — **New Prescription**, then
+the number, then the patient — and NOT with `page.reload()`. A reload restores
+the editor's auto-saved draft, and whether that draft already holds the patient
+depends on the draft's 1.2 s timer (`MuqsitContext`): on a cold dev server the
+reloaded page drew the empty mobile box, the journey typed into it, and the
+restore then put the patient back and took the box away, so the patient row
+never came (`drug-history-table.spec.ts`, 2026-12-09, read from the trace; the
+same pattern was in `records-oe.spec.ts`, and made `history-sidebar.spec.ts`
+fail once in a full run the same day: "element was detached from the DOM"). A
+reload is still right where the reload itself is what is tested, after waiting
+for the draft `PUT` that carries what must come back — then the patient is
+expected back from the draft, and the journey goes on from there (the "Kept
+across a reload" steps of the Drug history table and History sidebar journeys).
 
 ## Seeing a journey fail on the released rule
 

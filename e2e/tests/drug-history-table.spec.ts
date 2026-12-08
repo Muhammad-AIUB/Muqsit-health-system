@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { API_URL, apiPatientsByMobile, createPatient, expect, login, mobileLookup, test, uniqueMobile } from './helpers';
+import { API_URL, apiPatientsByMobile, createPatient, expect, login, mobileLookup, newRxButton, test, uniqueMobile } from './helpers';
 
 // Drug history as a table on "Patient's Prescriptions and reports" (physician's
 // sheet, 07/11/2026): the columns, Current medication first, a start date or a
@@ -17,14 +17,32 @@ const TAPER = [
   '10/03/2026(cont): 2+1+0 — After meal — 5 days',
 ];
 
+// The record was changed through the API, and the page holds the patient as it
+// was loaded: the doctor opens the patient again (New Prescription, then the
+// number). Not a reload — a reload restores the editor's auto-saved draft, and
+// whether that draft already holds the patient depends on its 1.2 s timer: a
+// restore landing after the number was typed took the box away under the test
+// (seen 2026-12-09 on a cold dev server, read from the trace).
 async function openRecords(page: Page, mobile: string, name: string) {
+  await newRxButton(page).click();
   await mobileLookup(page).fill(mobile);
   await page.getByRole('button', { name: new RegExp(`^${name} ${mobile}`) }).click();
   await expect(page.getByPlaceholder('Patient name')).toHaveValue(name);
   await page.getByRole('button', { name: /Patient's Prescriptions and reports/ }).click();
+  await openDrugHistory(page);
 }
 
 const section = (page: Page) => page.getByRole('region', { name: 'Drug history' });
+
+// Every section of the records page starts collapsed (physician's sheet
+// 07/11/2026): the doctor opens it with the arrow before the table is drawn.
+async function openDrugHistory(page: Page) {
+  const arrow = section(page).getByRole('button', { name: 'Expand Drug history', exact: true });
+  await expect(arrow).toHaveAttribute('aria-expanded', 'false');
+  await expect(section(page).getByRole('table')).toHaveCount(0);
+  await arrow.click();
+  await expect(section(page).getByRole('button', { name: 'Collapse Drug history', exact: true })).toHaveAttribute('aria-expanded', 'true');
+}
 const rowOf = (page: Page, text: string) => section(page).getByRole('row').filter({ hasText: text }).first();
 
 test('the Drug history table works out End and Total, lists Current first, and a corrected duration stays on the record and moves the chart', async ({ page }) => {
@@ -34,7 +52,6 @@ test('the Drug history table works out End and Total, lists Current first, and a
   const [p] = await apiPatientsByMobile(page, mobile);
   const kept = await page.request.patch(`${API_URL}/patients/${p.id}`, { data: { drugHistory: [CEF3, DENVAR, AMLO, ...TAPER] } });
   expect(kept.status(), await kept.text()).toBe(200);
-  await page.reload();
 
   await openRecords(page, mobile, 'Table Patient');
 
@@ -96,9 +113,11 @@ test('the Drug history table works out End and Total, lists Current first, and a
   await expect(rowOf(page, 'Denvar')).toContainText('10');
   await section(page).getByRole('button', { name: 'Done' }).click();
 
-  // Kept across a reload (the patient and the records page come back as they were).
+  // Kept across a reload (the patient and the records page come back as they
+  // were; the section comes back collapsed and is opened again).
   await page.reload();
   await expect(page.getByPlaceholder('Patient name')).toHaveValue('Table Patient');
+  await openDrugHistory(page);
   await expect(rowOf(page, 'Denvar')).toContainText('11/11/2026');
 
   // And the chart draws the same course: its medication list gives the range.
@@ -114,7 +133,6 @@ test('a line another device changed first is not written over — the doctor is 
   await createPatient(page, mobile, 'Stale Patient');
   const [p] = await apiPatientsByMobile(page, mobile);
   await page.request.patch(`${API_URL}/patients/${p.id}`, { data: { drugHistory: [DENVAR] } });
-  await page.reload();
   await openRecords(page, mobile, 'Stale Patient');
 
   await section(page).getByRole('button', { name: '✎ Edit' }).click();
