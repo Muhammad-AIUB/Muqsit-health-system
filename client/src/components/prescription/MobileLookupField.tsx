@@ -12,7 +12,7 @@ import PatientMobileLookup from "./PatientMobileLookup";
 export default function MobileLookupField({ mobile }: { mobile?: boolean }) {
   const {
     ptPhone, setPtPhone, setPtInfo, loadPatient, currentPatientId,
-    resetEditor, setCurrentPatientId, flushEditorDraft,
+    resetEditor, setCurrentPatientId, flushEditorDraft, noteGateTyping,
   } = useMuqsit();
 
   if (currentPatientId) {
@@ -40,7 +40,8 @@ export default function MobileLookupField({ mobile }: { mobile?: boolean }) {
   return (
     <PatientMobileLookup
       value={ptPhone}
-      onChange={(d) => { setPtPhone(d); setPtInfo((p) => ({ ...p, mobile: d })); }}
+      // What is typed here wins over a stored draft still on its way (noteGateTyping).
+      onChange={(d) => { noteGateTyping(); setPtPhone(d); setPtInfo((p) => ({ ...p, mobile: d })); }}
       onPick={loadPatient}
       currentPatientId={currentPatientId}
       wrapStyle={{ flex: mobile ? "1 1 100%" : "0 0 150px" }}

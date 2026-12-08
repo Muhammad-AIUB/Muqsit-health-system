@@ -19,10 +19,12 @@ const TAPER = [
 
 // The record was changed through the API, and the page holds the patient as it
 // was loaded: the doctor opens the patient again (New Prescription, then the
-// number). Not a reload — a reload restores the editor's auto-saved draft, and
-// whether that draft already holds the patient depends on its 1.2 s timer: a
-// restore landing after the number was typed took the box away under the test
-// (seen 2026-12-09 on a cold dev server, read from the trace).
+// number). Not a reload — after one, the page shows the patient restored from
+// the auto-saved draft or the gate, by whether the draft came first. A draft
+// landing after the number was typed took the box away (seen 2026-12-09 on a
+// cold dev server, read from the trace): an app defect, fixed the same day
+// (noteGateTyping, G6c in docs/rules/editor-lifecycle.md; the race is
+// restore.spec.ts's journey).
 async function openRecords(page: Page, mobile: string, name: string) {
   await newRxButton(page).click();
   await mobileLookup(page).fill(mobile);
@@ -38,6 +40,7 @@ const section = (page: Page) => page.getByRole('region', { name: 'Drug history' 
 // 07/11/2026): the doctor opens it with the arrow before the table is drawn.
 async function openDrugHistory(page: Page) {
   const arrow = section(page).getByRole('button', { name: 'Expand Drug history', exact: true });
+  await expect(arrow).toBeVisible();
   await expect(arrow).toHaveAttribute('aria-expanded', 'false');
   await expect(section(page).getByRole('table')).toHaveCount(0);
   await arrow.click();

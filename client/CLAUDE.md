@@ -114,6 +114,7 @@ The rules of the doctor app — clinical accuracy, the storage formats, the edit
   - ⚕️ Header photo is the on-screen patient's: `resetEditor` blanks `ptInfo` and `watchPatient`; `loadPatientById` opens only the LAST patient asked, if not reset since; `<img>` keyed by patient+URL.
   - ⚕️ Printed = Save & print done AND the visit still says what was SENT (`fingerprint`, never text); "+ Add medicine" lines are appended by the server via one queue; `DEFECT-RELOAD-MIDNIGHT` (+8 more)
   - ⚕️ A reload's draft is dropped if the editor moved while it was on its way: every applied snapshot moves `editorEpochRef`; state arriving then is marked arrived (`mirrorAppliedRef`) (+1 more)
+  - ⚕️ A number typed into the gate's mobile box while a page load's draft is on its way wins: `noteGateTyping` moves `editorEpochRef`, and the late draft (its empty mobile, or its LAST patient) is dropped.
   - A visit's work is never kept in a place that a reload, a patient switch or the next sign-in empties: each kind of visit is parked in a place of its practice's own, and "printed" rides the draft.
   - "Printed" is not a latch: it means "what the visit says is what was sent", compared both ways by a short fingerprint (`visitSig.ts`), only for the visit's own patient; `resetEditor` clears it.
   - A background fetch never believes its own answer is the whole record: the patient fetch MERGES `drugHistory` against live state (`MuqsitContext.tsx`) — nothing dropped, nothing duplicated.

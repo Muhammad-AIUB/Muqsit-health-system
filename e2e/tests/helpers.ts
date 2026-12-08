@@ -9,7 +9,7 @@ export { API_URL, WEB_URL };
 export type Role =
   | 'authWrong' | 'authSession' | 'authLogout'
   | 'rxGate' | 'rxSave' | 'rxDouble' | 'rxDoubleSync' | 'rxAlert'
-  | 'restore' | 'isoA' | 'isoB' | 'printDefault' | 'printA4' | 'gateKeyboard' | 'probe'
+  | 'restore' | 'restoreLate' | 'isoA' | 'isoB' | 'printDefault' | 'printA4' | 'gateKeyboard' | 'probe'
   | 'sheetSave' | 'sheetKeys' | 'sheetEnter' | 'headerSwitch' | 'noteMirror'
   | 'invUnits' | 'invUnitsPlain' | 'loginWait' | 'bulkMed' | 'bulkKeys' | 'bulkOffline' | 'bulkPhone' | 'bulkMany' | 'moveRx'
   | 'monthlyCost' | 'taperOrphan' | 'taperRefused' | 'taperHeld' | 'saveFailed' | 'draftFailed' | 'keepWork'

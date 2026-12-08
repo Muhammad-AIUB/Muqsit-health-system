@@ -12,7 +12,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, fireEvent, renderHook, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError, type Patient } from "@/lib/api";
 
@@ -52,6 +52,7 @@ const savedAdvice = vi.hoisted(() => ({ list: [] as unknown[] }));
 vi.mock("@/hooks/useDrugAdvice", () => ({ useDrugAdvice: () => ({ data: savedAdvice.list, isSuccess: true }) }));
 
 import { MuqsitProvider, UNWRITABLE_PAD, useMuqsit } from "./MuqsitContext";
+import MobileLookupField from "@/components/prescription/MobileLookupField";
 import { drugKeyOf } from "@/lib/rxDrugAdvice";
 import { rxDrugHistoryEntries } from "@/lib/rxDrugHistory";
 import { splitDrugHistory } from "@/lib/drugHistorySplit";
@@ -554,6 +555,61 @@ describe("a draft that arrives after the doctor opened a patient (G6)", () => {
 // too, and the draft was written over it — the patient that device had just
 // brought, its visit, its held ℞ lines, and its open Investigation box with a
 // result half typed (left open, now over the draft's patient).
+// ⚕️ 09/12/2026, found by two browser journeys that typed a number straight
+// after signing in on a slow test API: a page load that is not a fresh sign-in
+// (a reload, a new tab, the app opened again with the session still valid) asks
+// for the stored draft, and the gate's mobile box is there before it arrives.
+// A number typed into it meanwhile was overwritten by the late draft — erased
+// (the draft's empty mobile), or replaced by the draft's patient, a patient the
+// doctor had not asked for. What the doctor typed is the newer, as in G6/G6b.
+describe("a draft that arrives after the doctor typed a number in the gate (G6c)", () => {
+  async function reloadingWithGate() {
+    const d = deferred<{ data: unknown }>();
+    api.draftGet.mockReturnValue(d.promise);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}><MuqsitProvider><MobileLookupField />{children}</MuqsitProvider></QueryClientProvider>
+    );
+    const r = renderHook(() => useMuqsit(), { wrapper });
+    await tick(10);
+    const type = (digits: string) => act(() => { fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: digits } }); });
+    const draftArrives = (data: Record<string, unknown>) =>
+      act(async () => { d.resolve({ data }); await vi.advanceTimersByTimeAsync(50); });
+    return { ...r, type, draftArrives };
+  }
+
+  it("does not replace the typed number with the draft's patient", async () => {
+    const a = await reloadingWithGate();
+    a.type("0171234");
+    await a.draftArrives({ currentPatientId: "X", workstationId: "doc1", ptName: "Patient X", ptPhone: "01700000000", chiefComplaints: ["Fever"] });
+    await tick(3000);
+    expect(api.patientGet).not.toHaveBeenCalledWith("X");
+    expect(a.result.current.currentPatientId).toBeNull();
+    expect(a.result.current.ptName).toBe("");
+    expect(a.result.current.chiefComplaints).toEqual([]);
+    expect(a.result.current.ptPhone).toBe("0171234");
+    expect((screen.getByLabelText("Mobile") as HTMLInputElement).value).toBe("0171234");
+  });
+
+  it("does not erase the typed number with the draft's empty one", async () => {
+    const a = await reloadingWithGate();
+    a.type("0171234");
+    await a.draftArrives({ workstationId: "doc1", ptPhone: "", ptName: "" });
+    expect(a.result.current.ptPhone).toBe("0171234");
+    expect((screen.getByLabelText("Mobile") as HTMLInputElement).value).toBe("0171234");
+  });
+
+  // The rule is about what was TYPED: a draft that arrives first is put back
+  // as before (G6 and the reload journeys rely on it).
+  it("is still restored when nothing was typed before it arrived", async () => {
+    api.patientGet.mockResolvedValue(patient());
+    const a = await reloadingWithGate();
+    await a.draftArrives({ currentPatientId: "X", workstationId: "doc1", ptName: "Patient X", chiefComplaints: ["Fever"] });
+    expect(a.result.current.currentPatientId).toBe("X");
+    expect(a.result.current.chiefComplaints).toEqual(["Fever"]);
+  });
+});
+
 describe("a draft that arrives after another device's state (G6b)", () => {
   const NAPA: RxItem = { drug: "Tablet. Napa 500 mg", dose: "1+1+1", instruction: "", duration: "5 days" };
   /** What device B sends through the mirror, after it opened patient Y and did `work`. */

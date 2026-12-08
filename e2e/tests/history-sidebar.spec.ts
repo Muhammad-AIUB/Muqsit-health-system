@@ -8,13 +8,18 @@ import { API_URL, apiPatientsByMobile, createPatient, expect, login, mobileLooku
 test('History: the patient\'s disease / surgical history is added, kept across a reload, removed with Undo', async ({ page }) => {
   await login(page, 'historySidebar');
   const mobile = uniqueMobile();
-  // The editor's auto-saved draft holding this patient (written 1.2 s after a
-  // change): waited for before the reload below, so the reload always restores
-  // the patient. Without it the reload sometimes came back gated, sometimes
-  // with the patient, and a restore landing after the number was typed took
-  // the box away under the test (2026-12-09, "element was detached").
-  const draftHoldsPatient = page.waitForResponse((r) => r.url().includes('/prescription-draft') && r.request().method() === 'PUT'
-    && (r.request().postData() ?? '').includes('"ptName":"History Patient"'));
+  // The editor's auto-saved draft holding this patient — its name and its id
+  // (written 1.2 s after a change): waited for before the reload below, so the
+  // reload restores the patient. Without it the reload came back gated or with
+  // the patient by the clock, and a draft landing after the number was typed
+  // took the box away under the test (2026-12-09, "element was detached") —
+  // that was an app defect, fixed the same day (noteGateTyping, G6c in
+  // docs/rules/editor-lifecycle.md; the race is restore.spec.ts's journey).
+  const draftHoldsPatient = page.waitForResponse((r) => {
+    if (!r.url().includes('/prescription-draft') || r.request().method() !== 'PUT') return false;
+    const body = r.request().postData() ?? '';
+    return body.includes('"ptName":"History Patient"') && /"currentPatientId":"[^"]+"/.test(body);
+  });
   await createPatient(page, mobile, 'History Patient');
   const [p] = await apiPatientsByMobile(page, mobile);
 

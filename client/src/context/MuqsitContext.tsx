@@ -1230,6 +1230,15 @@ function useMuqsitStore() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // ⚕️ The doctor typed into the gate's mobile box (09/12/2026). A page load
+  // that is not a fresh sign-in asks for the stored draft, and the box is there
+  // before it arrives: applied late, the draft erased the number typed (its own
+  // empty mobile) or put its patient in its place — a patient nobody asked for.
+  // What was typed is the newer: the editor has moved on, as when a patient is
+  // opened (G6) or another device's state arrives (G6b), and the late draft is
+  // dropped by the hydration's `stale()`. The ref only — nothing is redrawn.
+  const noteGateTyping = useCallback(() => { editorEpochRef.current += 1; }, []);
+
   // An IPD detail view borrows `investigation` / `invImages` for the length of
   // its mount. Begin: persist the OPD patient's pending edits (the debounced
   // save is about to stand down) and hold their values. End: put them back.
@@ -1764,6 +1773,9 @@ function useMuqsitStore() {
     const epoch = editorEpochRef.current;
     const stale = () => cancelled || editorEpochRef.current !== epoch;
     const restore = async (d: Record<string, unknown>) => {
+      // Moved on before the draft came (the doctor typed a number, opened a
+      // patient, another device's state arrived): not even its patient is read.
+      if (stale()) return;
       const pid = typeof d.currentPatientId === "string" ? d.currentPatientId : null;
       // ⚕️ A SUPERVISED patient (another practice's) comes back with what THIS
       // practice wrote for them (19/10/2026; a reload used to throw it away).
@@ -2350,7 +2362,7 @@ function useMuqsitStore() {
     hmDrugs, setHmDrugs, oeData, setOeData,
     // handlers + derived
     handleLogin, savePrescription, toggleWatch,
-    resetEditor, flushEditorDraft, saveDraftNow, hasRxContent, visitPrinted, loadPatient, loadPatientById, allFieldValues, leftFields,
+    resetEditor, flushEditorDraft, noteGateTyping, saveDraftNow, hasRxContent, visitPrinted, loadPatient, loadPatientById, allFieldValues, leftFields,
     activeWorkstation, activeWorkstationId, showWorkstations, setShowWorkstations, selectWorkstation,
     can, canEditLabel, isAssistantMode, authUserId: authUser?.id ?? null,
     // device mirroring

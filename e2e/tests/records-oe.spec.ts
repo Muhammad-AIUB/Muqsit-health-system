@@ -17,10 +17,11 @@ test('On examination names its author on the records page; the history sections 
   });
   expect(res.status()).toBe(201);
   // The page shows the history as loaded with the patient: open them again, as
-  // a doctor does (New Prescription, then the number). Not a reload: whether a
-  // reload restores the patient from the auto-saved draft depends on the
-  // draft's timer, and a late restore took the lookup box away under the test
-  // (drug-history-table.spec.ts, 2026-12-09).
+  // a doctor does (New Prescription, then the number). Not a reload: after one,
+  // the page shows the patient restored from the auto-saved draft or the gate,
+  // by whether the draft came first. A draft landing after the number was typed
+  // took the lookup box away — an app defect, fixed 2026-12-09 (noteGateTyping,
+  // G6c in docs/rules/editor-lifecycle.md; the race is restore.spec.ts's journey).
   await newRxButton(page).click();
   await mobileLookup(page).fill(mobile);
   await page.getByRole('button', { name: new RegExp(`^Records Patient ${mobile}`) }).click();
@@ -31,6 +32,7 @@ test('On examination names its author on the records page; the history sections 
   // are not on the page until the doctor opens the section with its arrow.
   const name = seed().doctors.recordsOe.name;
   const openOe = page.getByRole('button', { name: 'Expand On examination', exact: true });
+  await expect(openOe).toBeVisible();
   await expect(openOe).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByText('BP: 120/80 mmHg')).toHaveCount(0);
   await openOe.click();
