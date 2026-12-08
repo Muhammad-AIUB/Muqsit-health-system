@@ -1772,10 +1772,25 @@ function useMuqsitStore() {
     // result (independent review, 19/10/2026; `applyMirrorSnapshot`).
     const epoch = editorEpochRef.current;
     const stale = () => cancelled || editorEpochRef.current !== epoch;
+    // ⚕️ A draft dropped so is still the one stored, and it is HELD (as one
+    // whose patient cannot be loaded is): only real new work writes over it.
+    // Not held, the next auto-save wrote the blank gate over it — the doctor
+    // clears the box, and the last patient's draft is gone (independent review
+    // of f1afe30, 09/12/2026; as old as G6). Its visit is parked on its patient
+    // too, but by a write that tells nobody when it fails (`parkVisit`).
+    const dropped = (d: Record<string, unknown>) => {
+      if (!stale()) return false;
+      if (cancelled) return true;
+      if (typeof d.currentPatientId === "string") draftHeldRef.current = true;
+      // Said once the drop is decided — also what `e2e/tests/restore.spec.ts`
+      // waits for: nothing on the screen changes when a draft is dropped.
+      console.info("[draft] the editor moved on before the stored draft arrived — draft kept, not restored");
+      return true;
+    };
     const restore = async (d: Record<string, unknown>) => {
       // Moved on before the draft came (the doctor typed a number, opened a
       // patient, another device's state arrived): not even its patient is read.
-      if (stale()) return;
+      if (dropped(d)) return;
       const pid = typeof d.currentPatientId === "string" ? d.currentPatientId : null;
       // ⚕️ A SUPERVISED patient (another practice's) comes back with what THIS
       // practice wrote for them (19/10/2026; a reload used to throw it away).
@@ -1789,7 +1804,7 @@ function useMuqsitStore() {
         try {
           const p = await patientsApi.get(pid);
           record = p;
-          if (stale()) return;
+          if (dropped(d)) return;
           const me = activeWsRef.current ?? authIdRef.current;
           supervised = !!p.doctorId && !!me && p.doctorId !== me;
           if (supervised && d.workstationId !== me) {
@@ -1806,7 +1821,7 @@ function useMuqsitStore() {
           return;
         }
       }
-      if (stale()) return;
+      if (dropped(d)) return;
       draftHeldRef.current = false;
       supervisedRef.current = supervised; // gates where the visit is parked
       applyEditorSnapshot(d, record?.drugHistory);
@@ -1837,8 +1852,8 @@ function useMuqsitStore() {
     prescriptionDraftApi
       .get()
       .then(async (res) => {
-        if (stale()) return;
         const d = (res.data ?? {}) as Record<string, unknown>;
+        if (dropped(d)) return;
         // ⚕️ A draft belongs to the practice it was written in. Drafts from
         // before this field existed carry none and restore as they always did.
         const ws = typeof d.workstationId === "string" ? d.workstationId : null;

@@ -599,6 +599,39 @@ describe("a draft that arrives after the doctor typed a number in the gate (G6c)
     expect((screen.getByLabelText("Mobile") as HTMLInputElement).value).toBe("0171234");
   });
 
+  // ⚕️ Independent review of f1afe30 (09/12/2026), as old as G6: the draft
+  // dropped there was still the one stored, and the next auto-save wrote the
+  // blank gate over it — the doctor clears the box, and the last patient's
+  // draft is gone (their parked copy is written by a call that tells nobody when
+  // it fails). Dropped, it is HELD, as a draft whose patient cannot be loaded
+  // is: only real new work — a patient opened — writes over it.
+  it("keeps the dropped draft stored until a patient is opened", async () => {
+    const a = await reloadingWithGate();
+    a.type("0");
+    await a.draftArrives({ currentPatientId: "X", workstationId: "doc1", ptName: "Patient X", ptPhone: "01700000000", chiefComplaints: ["Fever"] });
+    a.type("0171234");
+    a.type("");
+    await tick(3000);
+    expect(api.draftSave).not.toHaveBeenCalled();
+    // A patient opened is the doctor's next visit, and is saved as ever.
+    act(() => a.result.current.loadPatient(patient({ id: "Y", name: "Patient Y", drugHistory: [] })));
+    await tick(3000);
+    expect(api.draftSave).toHaveBeenCalledWith(expect.objectContaining({ currentPatientId: "Y" }));
+  });
+
+  it("keeps it stored when the number is typed while the draft's patient is being fetched", async () => {
+    const x = deferred<Patient>();
+    api.patientGet.mockReturnValue(x.promise);
+    const a = await reloadingWithGate();
+    await a.draftArrives({ currentPatientId: "X", workstationId: "doc1", ptName: "Patient X", chiefComplaints: ["Fever"] });
+    a.type("0");
+    await act(async () => { x.resolve(patient()); await vi.advanceTimersByTimeAsync(50); });
+    expect(a.result.current.currentPatientId).toBeNull();
+    a.type("");
+    await tick(3000);
+    expect(api.draftSave).not.toHaveBeenCalled();
+  });
+
   // The rule is about what was TYPED: a draft that arrives first is put back
   // as before (G6 and the reload journeys rely on it).
   it("is still restored when nothing was typed before it arrived", async () => {

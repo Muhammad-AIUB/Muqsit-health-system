@@ -55,8 +55,13 @@ test('typed content survives a reload: the auto-saved draft restores patient and
 // rule without a browser).
 test('a number typed while the stored draft is on its way is not overwritten by it', async ({ page }) => {
   await login(page, 'restoreLate');
-  const draftHoldsPatient = page.waitForResponse((r) => r.url() === `${API_URL}/prescription-draft`
-    && r.request().method() === 'PUT' && (r.request().postData() ?? '').includes('"ptName":"Last Patient"'));
+  // The stored draft names the patient itself, not only their name: the
+  // reload has a patient to put back.
+  const draftHoldsPatient = page.waitForResponse((r) => {
+    const body = r.request().postData() ?? '';
+    return r.url() === `${API_URL}/prescription-draft` && r.request().method() === 'PUT'
+      && body.includes('"ptName":"Last Patient"') && /"currentPatientId":"[^"]+"/.test(body);
+  });
   await createPatient(page, uniqueMobile(), 'Last Patient');
   await draftHoldsPatient;
 
@@ -67,12 +72,18 @@ test('a number typed while the stored draft is on its way is not overwritten by 
     if (route.request().method() === 'GET') await typed;
     await route.fallback();
   });
-  const draftAnswered = page.waitForResponse((r) => r.url() === `${API_URL}/prescription-draft` && r.request().method() === 'GET');
+  // The answer reaching the browser is not the draft being dealt with: the
+  // code before this rule still read the draft's patient, a request later, and
+  // only then put them back — every check below could pass in that gap. What
+  // is waited for is the app's own word that the draft was dropped: nothing on
+  // the screen changes when it is, and no write follows it (the dropped draft
+  // stays stored until a patient is opened). Armed before the reload.
+  const draftDropped = page.waitForEvent('console', (m) => m.text().startsWith('[draft] the editor moved on before the stored draft arrived'));
   await page.reload();
   const next = uniqueMobile();
   await mobileLookup(page).fill(next);
   release();
-  await draftAnswered;
+  await draftDropped;
 
   // The number stays, the lookup answers for it, and the last patient is not
   // put back in its place.
