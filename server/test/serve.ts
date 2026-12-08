@@ -8,9 +8,8 @@ import './support/env';
 import { createTestApp } from './support/app';
 
 async function main() {
-  const t = await createTestApp();
   const port = Number(process.env.TEST_PORT ?? 4100);
-  await t.app.listen(port);
+  await createTestApp({ port });
   console.log(`test API on http://localhost:${port}/api  db=${process.env.TEST_DB_NAME ?? 'muqsit_int_test'}`);
 }
 main().catch((e) => {

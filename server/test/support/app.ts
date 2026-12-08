@@ -25,8 +25,15 @@ export interface TestApp {
 // limiter does not count.
 // `sms` replaces the SMS gateway (no message ever leaves a test): without it the
 // real SmsService runs unconfigured, logging instead of sending.
+// The app is LISTENING when this returns (on `port`, or a free one). supertest,
+// given a server that is not listening, makes the first request listen(0) and
+// close() it when that request ends: in a burst (`Promise.all` of requests) the
+// close resets the connections still waiting to be accepted, and on Linux the
+// others fail with `read ECONNRESET` (patient-access.int-spec.ts's burst of 12
+// failed CI run 48175876707 so; reproduced on node:22, about half the bursts).
+// A server already listening is used as it is and never closed by supertest.
 export async function createTestApp(
-  opts: { throttle?: boolean; sms?: Partial<SmsService> } = {},
+  opts: { throttle?: boolean; sms?: Partial<SmsService>; port?: number } = {},
 ): Promise<TestApp> {
   assertTestDbUrl(process.env.DATABASE_URL);
 
@@ -50,6 +57,7 @@ export async function createTestApp(
 
   const prisma = app.get(PrismaService);
   await assertTestDatabase(prisma);
+  await app.listen(opts.port ?? 0);
 
   return {
     app,
