@@ -1534,6 +1534,11 @@ export function buildPrescriptionHtml(d: PrescriptionDoc): string {
      no longer splits mid-word or collapses its column. */
   .pagegrid > tbody > tr > td.pagebody { padding: 0; border: none; vertical-align: top; overflow-wrap: break-word; word-break: normal; }
   .pagegrid > tfoot > tr > td.pagefoot { padding: 0; border: none; vertical-align: bottom; }
+  /* ⚕️ A formatting context of its own, so a margin at the top of the header (a
+     pasted paragraph) stays INSIDE the box FIT_SCRIPT measures. Collapsed out
+     of it, the script grew a sheet past the page by that much and printed a
+     second page for the last line, or for the foot alone. Nothing moves. */
+  .pagecontent { display: flow-root; }
   .brandbar { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; border-top: 0.5px solid #e5e5e3; padding-top: 7px; flex: 1 0 auto; }
   .bb-mhs { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 30px; border-radius: 7px; background: #1a73e8; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .04em; }
   .bb-by { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #6b6b6b; }
@@ -1572,7 +1577,12 @@ export function buildPrescriptionHtml(d: PrescriptionDoc): string {
        safe: drugLineNeed still counts CONT_INDENT_PX, so the printed row is
        narrower than the column measured for it, never wider. */
     .rx-cont { display: none; }
-    .rx-dose-inline { padding-left: 0; }
+    .rx-dose-inline { padding-left: 0; }${bodyRule ? "" : `
+    /* ⚕️ The blank space under a column's last block must not be what takes a
+       second page: it printed one holding the foot alone. On paper only, so the
+       fit script measures as before; kept when there is a line under the body,
+       which it holds off the last words. */
+    .body > div > .block:last-child { margin-bottom: 0; }`}
   }
 </style></head>
 <body>
