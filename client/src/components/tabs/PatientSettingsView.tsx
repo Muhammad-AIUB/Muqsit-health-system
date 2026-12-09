@@ -6,6 +6,7 @@ import { confirmAction } from "@/lib/dialogs";
 import { btnDisabled, btnPrimary, btnSecondary, scrim, shadowDialog, shadowMenu, btnClose, dialogTitle } from "@/theme/styles";
 import { useMuqsit } from "@/context/MuqsitContext";
 import { useCreatePatient, useUpdatePatient } from "@/hooks/usePatients";
+import { useSexFromName } from "@/lib/useSexFromName";
 import { patientsApi, uploadImage, type PatientInput } from "@/lib/api";
 import { ptInfoToInput } from "@/lib/patientForm";
 import type { FamilyMember, PtInfo } from "@/types";
@@ -178,10 +179,14 @@ export default function PatientSettingsView() {
   // and re-locks. A brand-new patient starts editable. The editing flag lives in
   // context (ptEditing) so device mirroring can sync it; re-locking on patient
   // change happens there too.
-  useEffect(() => { setFormMsg(null); }, [currentPatientId]);
-
   const pI = ptInfo;
   const setPi = <K extends keyof PtInfo>(f: K, v: PtInfo[K]) => setPtInfo((prev) => ({ ...prev, [f]: v }));
+  // Mr / Mrs / Miss / Ms at the start of the name fills Sex — for a patient
+  // being CREATED only; an existing patient's recorded sex is never changed by
+  // editing their name.
+  const title = useSexFromName((v) => { setPi("sex", v); setPtGender(v); });
+  const titleReset = title.reset;
+  useEffect(() => { setFormMsg(null); titleReset(); }, [currentPatientId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const savePatient = async () => {
     if (!pI.name.trim()) {
@@ -270,7 +275,7 @@ export default function PatientSettingsView() {
             <fieldset disabled={!editing} className="read-form" style={{ flex: 1, minWidth: 0, border: "none", margin: 0, padding: 0 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={piRow}>
-                  <div style={{ flex: "1 1 200px" }}><label data-caption style={piLbl}>Name *</label><input aria-label="Name" style={piInp} value={pI.name} onChange={(e) => setPi("name", e.target.value)} placeholder="Full name" /></div>
+                  <div style={{ flex: "1 1 200px" }}><label data-caption style={piLbl}>Name *</label><input aria-label="Name" style={piInp} value={pI.name} onChange={(e) => { setPi("name", e.target.value); if (!currentPatientId) title.onName(e.target.value); }} placeholder="Full name" /></div>
                   <div style={{ flex: "1 1 160px" }}><label data-caption style={piLbl}>Hospital ID</label><input aria-label="Hospital ID" style={piInp} value={pI.hospitalId} onChange={(e) => setPi("hospitalId", e.target.value)} placeholder="Hospital ID" /></div>
                   <div style={{ flex: "0 0 140px" }}>
                     <div style={piLbl}>Date of birth</div>
@@ -301,7 +306,7 @@ export default function PatientSettingsView() {
                     />
                   </div>
                   <div style={{ flex: "0 0 70px" }}><label data-caption style={piLbl}>Age *</label><input aria-label="Age" style={piInp} value={piAge || pI.age} onChange={(e) => { setPi("age", e.target.value); if (!pI.dob) setPtAge(e.target.value); }} placeholder="Auto" />{piAge && <div style={{ fontSize: 10.5, color: C.pri[600], marginTop: 2 }}>Auto from DOB</div>}</div>
-                  <div style={{ flex: "0 0 100px" }}><label data-caption style={piLbl}>Sex *</label><select aria-label="Sex" style={piSel} value={pI.sex} onChange={(e) => { setPi("sex", e.target.value); setPtGender(e.target.value); }}><option value="">—</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+                  <div style={{ flex: "0 0 100px" }}><label data-caption style={piLbl}>Sex *</label><select aria-label="Sex" style={piSel} value={pI.sex} onChange={(e) => title.pickSex(e.target.value)}><option value="">—</option><option>Male</option><option>Female</option><option>Other</option></select></div>
                 </div>
                 <div style={piRow}>
                   <div style={{ flex: "1 1 200px" }}><label data-caption style={piLbl}>Ethnicity</label><select aria-label="Ethnicity" style={piSel} value={pI.ethnicity} onChange={(e) => setPi("ethnicity", e.target.value)}><option value="">Select ethnicity…</option>{ethnicities.map((e) => <option key={e}>{e}</option>)}</select></div>

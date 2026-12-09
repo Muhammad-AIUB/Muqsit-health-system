@@ -38,6 +38,64 @@ async function openNotOwnerModal() {
   return onPick;
 }
 
+// A title at the start of the name fills Sex (physician, 2026-12-09); the doctor
+// can still change it, and a sex they chose is never overwritten.
+describe("PatientMobileLookup — Add New, Mr / Mrs / Miss fills Sex", () => {
+  async function openAddNew() {
+    render(<PatientMobileLookup value="01711111111" onChange={() => {}} onPick={vi.fn()} />);
+    fireEvent.click(await screen.findByText("Add New", {}, { timeout: 3000 }));
+    return {
+      name: screen.getByPlaceholderText("Full name") as HTMLInputElement,
+      sex: screen.getByLabelText("Sex") as HTMLSelectElement,
+    };
+  }
+  const typeName = (el: HTMLInputElement, v: string) => fireEvent.change(el, { target: { value: v } });
+
+  it("Mr gives Male, Miss and Mrs give Female", async () => {
+    const { name, sex } = await openAddNew();
+    expect(sex.value).toBe("");
+    typeName(name, "Mr");
+    expect(sex.value).toBe("Male");
+    typeName(name, "Miss");
+    expect(sex.value).toBe("Female");
+    typeName(name, "Mrs");
+    expect(sex.value).toBe("Female");
+    typeName(name, "Mr Karim");
+    expect(sex.value).toBe("Male");
+  });
+
+  it("the doctor can change it afterwards, and more typing does not undo that", async () => {
+    const { name, sex } = await openAddNew();
+    typeName(name, "Mr");
+    fireEvent.change(sex, { target: { value: "Other" } });
+    typeName(name, "Mr Karim");
+    expect(sex.value).toBe("Other");
+    typeName(name, "Mrs Karim");
+    expect(sex.value).toBe("Other");
+  });
+
+  it("a sex chosen before the name is typed is kept", async () => {
+    const { name, sex } = await openAddNew();
+    fireEvent.change(sex, { target: { value: "Female" } });
+    typeName(name, "Mr");
+    expect(sex.value).toBe("Female");
+  });
+
+  it("⚕️ a name that only began like a title (Mrinal) takes the filled sex back — never a guess", async () => {
+    const { name, sex } = await openAddNew();
+    typeName(name, "Mr");
+    expect(sex.value).toBe("Male");
+    typeName(name, "Mri");
+    expect(sex.value).toBe("");
+  });
+
+  it("a name with no title leaves Sex blank", async () => {
+    const { name, sex } = await openAddNew();
+    typeName(name, "Rahim");
+    expect(sex.value).toBe("");
+  });
+});
+
 describe("PatientMobileLookup — Add New, number belongs to someone else", () => {
   it("⚕️ a retry after a failed link does not create the patient twice", async () => {
     create.mockResolvedValue({ id: "p1", name: "Rahim" });

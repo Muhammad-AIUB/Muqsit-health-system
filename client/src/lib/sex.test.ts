@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { normaliseSex, photoPlaceholder, sexLabel } from "./sex";
+import { normaliseSex, photoPlaceholder, sexFromTitle, sexLabel } from "./sex";
+
+// A title at the start of a name saves the doctor a click at "Add new patient"
+// (physician's request, 2026-12-09) — and only a whole title word counts.
+describe("sexFromTitle", () => {
+  it("Mr is Male", () => {
+    for (const n of ["Mr", "mr", "MR", "Mr.", "Mr Karim", "  Mr. Karim Uddin", "Mr.Karim"]) expect(sexFromTitle(n)).toBe("Male");
+  });
+  it("Mrs, Miss and Ms are Female", () => {
+    for (const n of ["Mrs", "Mrs.", "Mrs Rahima", "Miss", "miss rina", "Ms", "Ms. Rina"]) expect(sexFromTitle(n)).toBe("Female");
+  });
+  it("a name that only starts with the letters is not a title — never a guess", () => {
+    for (const n of ["Mrinal", "Missy", "Msd Rahim", "Mohammad", "Rahim Mr", "Karim", "", "  ", null, undefined]) {
+      expect(sexFromTitle(n)).toBe("");
+    }
+  });
+});
 
 // A patient with no photo shows a man's or a woman's picture by the sex
 // recorded (physician's request, 2026-10-15) — and the plain person where the

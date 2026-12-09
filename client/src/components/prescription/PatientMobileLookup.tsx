@@ -12,6 +12,7 @@ import { YEAR_POLICY } from "@/lib/dateInput";
 import DateField from "@/components/common/DateField";
 import { useMuqsit } from "@/context/MuqsitContext";
 import { useDialog } from "@/lib/useDialog";
+import { useSexFromName } from "@/lib/useSexFromName";
 
 // Reusable mobile-first patient lookup (3.docx). Typing a full 11-digit number
 // surfaces every patient on it; the consumer's `onPick` fires when one is
@@ -230,6 +231,7 @@ function AddRelatedModal({
   const [relation, setRelation] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
+  const title = useSexFromName(setSex); // Mr / Mrs / Miss / Ms in the name → Sex
 
   const save = async () => {
     if (!name.trim()) return setErr("Enter the patient's name.");
@@ -250,9 +252,9 @@ function AddRelatedModal({
   return (
     <ModalShell title={`Add person related to ${anchor.name}`} onClose={onClose}>
       <Field label="Name of the patient">
-        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" style={inputSm} />
+        <input autoFocus value={name} onChange={(e) => { setName(e.target.value); title.onName(e.target.value); }} placeholder="Full name" style={inputSm} />
       </Field>
-      <IdentityFields sex={sex} setSex={setSex} dob={dob} setDob={setDob} age={age} setAge={setAge} />
+      <IdentityFields sex={sex} setSex={title.pickSex} dob={dob} setDob={setDob} age={age} setAge={setAge} />
       <div style={{ marginTop: 14 }}>
         <div style={{ ...fieldLabel, marginBottom: 8 }}>
           This patient is {anchor.name}&apos;s&nbsp;:
@@ -276,6 +278,8 @@ function AddNewModal({
   const [notOwner, setNotOwner] = useState(false); // number doesn't belong to the patient
   const [ownerName, setOwnerName] = useState("");
   const [ownerSex, setOwnerSex] = useState("");
+  const title = useSexFromName(setSex); // Mr / Mrs / Miss / Ms in the name → Sex
+  const ownerTitle = useSexFromName(setOwnerSex); // the same for the number owner
   const [relation, setRelation] = useState(""); // owner is patient's <relation>
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
@@ -326,10 +330,10 @@ function AddNewModal({
         <input value={number} readOnly style={{ ...inputSm, background: C.n[100], color: C.n[600] }} />
       </Field>
       <Field label="Name of the patient">
-        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" style={inputSm} />
+        <input autoFocus value={name} onChange={(e) => { setName(e.target.value); title.onName(e.target.value); }} placeholder="Full name" style={inputSm} />
       </Field>
 
-      <IdentityFields sex={sex} setSex={setSex} dob={dob} setDob={setDob} age={age} setAge={setAge} />
+      <IdentityFields sex={sex} setSex={title.pickSex} dob={dob} setDob={setDob} age={age} setAge={setAge} />
 
       <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, cursor: "pointer", fontSize: 12, color: C.n[700] }}>
         <input type="checkbox" checked={notOwner} onChange={(e) => setNotOwner(e.target.checked)} style={{ accentColor: C.pri[400], width: 15, height: 15 }} />
@@ -339,12 +343,12 @@ function AddNewModal({
       {notOwner && (
         <div style={{ marginTop: 10, paddingTop: 10, borderTop: `0.5px dashed ${C.n[200]}` }}>
           <Field label="Whom this number belongs to">
-            <input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Number owner's name" style={inputSm} />
+            <input value={ownerName} onChange={(e) => { setOwnerName(e.target.value); ownerTitle.onName(e.target.value); }} placeholder="Number owner's name" style={inputSm} />
           </Field>
           <div style={{ marginTop: 10, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
             <div style={{ flex: "0 0 130px" }}>
               <label data-caption style={fieldLabel}>Their sex</label>
-              <select aria-label="Their sex" value={ownerSex} onChange={(e) => setOwnerSex(e.target.value)} style={{ ...inputSm, cursor: "pointer" }}>
+              <select aria-label="Their sex" value={ownerSex} onChange={(e) => ownerTitle.pickSex(e.target.value)} style={{ ...inputSm, cursor: "pointer" }}>
                 <option value="">—</option>
                 <option>Male</option>
                 <option>Female</option>

@@ -30,6 +30,19 @@ export function normaliseSex(raw: string | null | undefined): Sex | "" {
 }
 
 /**
+ * The sex a courtesy title at the START of a name states (physician's request,
+ * 2026-12-09, to save a click where a patient is created): `Mr` is Male,
+ * `Mrs` / `Miss` / `Ms` are Female. The title must be the whole first word —
+ * `Mr`, `Mr.`, `Mr Karim` — so `Mrinal`, `Missy` and `Msd` match nothing.
+ * Anything else returns "": a sex is never guessed from a name.
+ */
+export function sexFromTitle(name: string | null | undefined): Sex | "" {
+  const m = /^\s*(mr|mrs|miss|ms)(?![a-z])/i.exec(name ?? "");
+  if (!m) return "";
+  return m[1].toLowerCase() === "mr" ? "Male" : "Female";
+}
+
+/**
  * The picture standing in for a patient's photo until one is uploaded
  * (physician's request, 2026-10-15): a man's for Male, a woman's for Female,
  * and the plain person for Other or a sex not recorded — never a guess.
