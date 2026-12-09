@@ -2,7 +2,7 @@
 // prescription printed its findings in an order nobody can scan.
 
 import { describe, it, expect } from "vitest";
-import { findingDateMs, sortDateGroups, sortFindingsByDate } from "@/lib/investigationOrder";
+import { findingDateMs, groupFindingsByDate, sortDateGroups, sortFindingsByDate } from "@/lib/investigationOrder";
 import { ddmmyyyyMs } from "@/lib/dateInput";
 
 describe("findingDateMs", () => {
@@ -98,6 +98,40 @@ describe("sortFindingsByDate", () => {
     expect(sortFindingsByDate(once)).toEqual(once);
     expect(sortFindingsByDate([])).toEqual([]);
     expect(sortFindingsByDate(undefined as unknown as string[])).toEqual([]);
+  });
+});
+
+describe("groupFindingsByDate", () => {
+  it("puts neighbouring lines of one date together and takes the date off them", () => {
+    expect(groupFindingsByDate(["08/09/2026:CBC:Hb 11.7", "08/09/2026:CBC:WBC 2.2", "24/01/2025:X:1"])).toEqual([
+      { date: "08/09/2026", lines: ["CBC:Hb 11.7", "CBC:WBC 2.2"] },
+      { date: "24/01/2025", lines: ["X:1"] },
+    ]);
+  });
+
+  // It groups what it is given; ordering is sortFindingsByDate's job. Pulling a
+  // far line up under an earlier heading would reorder the sheet unasked.
+  it("never moves a line: the same date apart makes two groups", () => {
+    expect(groupFindingsByDate(["08/09/2026:A:1", "24/01/2025:B:2", "08/09/2026:C:3"]).map((g) => g.date))
+      .toEqual(["08/09/2026", "24/01/2025", "08/09/2026"]);
+  });
+
+  it("keeps an undated line, or a date with nothing after it, as it was written", () => {
+    expect(groupFindingsByDate(["08/09/2026:A:1", "Urine R/E normal", "08/09/2026:"])).toEqual([
+      { date: "08/09/2026", lines: ["A:1"] },
+      { date: "", lines: ["Urine R/E normal", "08/09/2026:"] },
+    ]);
+  });
+
+  it("keeps a value written over two lines whole", () => {
+    expect(groupFindingsByDate(["08/09/2026:USG:liver\nspleen"])).toEqual([
+      { date: "08/09/2026", lines: ["USG:liver\nspleen"] },
+    ]);
+  });
+
+  it("survives empty input", () => {
+    expect(groupFindingsByDate([])).toEqual([]);
+    expect(groupFindingsByDate(undefined as unknown as string[])).toEqual([]);
   });
 });
 

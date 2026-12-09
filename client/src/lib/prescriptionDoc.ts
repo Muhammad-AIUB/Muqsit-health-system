@@ -1,6 +1,7 @@
 // Builds a clean, printable A4 prescription as an HTML string. Opened in a new
 // window so the doctor can review and "Save as PDF" / print from the browser.
 
+import { groupFindingsByDate } from "./investigationOrder";
 import { maskMobile, maskName } from "./rxPrivacy";
 import { splitDrugLabel } from "./rxShorthand";
 
@@ -824,6 +825,28 @@ function wordHeadroom(
   return head;
 }
 
+// Investigation findings: a visit's date once, its results under it (physician,
+// 10/12/2026 — the date on every line cost the column its room).
+//
+// ⚕️ The date is a table HEADER so that it is printed again above whatever is
+// carried onto the next page: a result must never arrive there without its day.
+// ⚕️ A line with no date is ruled off, so it cannot read as the day above it.
+// Every style is inline, so a sheet with no findings is byte-for-byte unchanged.
+function findingDaysHtml(days: ReturnType<typeof groupFindingsByDate>): string {
+  return days
+    .map(({ date, lines }, i) => {
+      if (!date) {
+        const rule = i ? ` style="border-top:0.5px solid #999;margin-top:4px;padding-top:3px"` : "";
+        return `<ul${rule}>${lines.map((it) => `<li>${esc(it)}</li>`).join("")}</ul>`;
+      }
+      const rows = lines
+        .map((it) => `<tr><td style="padding:0;border:0;overflow-wrap:break-word;word-break:normal"><ul><li>${esc(it)}</li></ul></td></tr>`)
+        .join("");
+      return `<table class="inv-day"${i ? ` style="margin-top:3px"` : ""}><thead style="display:table-header-group;break-inside:avoid"><tr><th style="padding:0;text-align:left;font-size:${SCALE_PX(PROSE_PX)};line-height:1.5">${esc(date)}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    })
+    .join("");
+}
+
 // One A4 sheet. `privacyCopy` produces the public-safe copy: masked identity,
 // no clinical assessment, no personal advice — only the medicines + tests the
 // patient needs to act on.
@@ -838,18 +861,23 @@ function buildSheet(d: PrescriptionDoc, privacyCopy: boolean): string {
     ? []
     : d.clinical
         .filter((c) => c.items.length > 0)
-        .map((c) => ({
-          label: c.label,
-          items:
-            c.label === "Drug history"
+        .map((c) => {
+          const days =
+            c.label === "Investigation findings"
+              ? groupFindingsByDate(c.items).map((g) => ({ date: g.date, lines: g.lines.map(cleanItem) }))
+              : null;
+          const items = days
+            ? days.flatMap((g) => (g.date ? [g.date, ...g.lines] : g.lines))
+            : c.label === "Drug history"
               ? [...new Set(c.items.map(drugNameOnly).filter(Boolean))]
-              : c.items.map(cleanItem),
-        }));
+              : c.items.map(cleanItem);
+          return { label: c.label, items, days };
+        });
   const clinicalHtml = clinicalText.map(
     (c) => `
         <div class="block">
           <div class="block-title">${esc(c.label)}</div>
-          <ul>${c.items.map((it) => `<li>${esc(it)}</li>`).join("")}</ul>
+          ${c.days ? findingDaysHtml(c.days) : `<ul>${c.items.map((it) => `<li>${esc(it)}</li>`).join("")}</ul>`}
         </div>`,
   );
   // ⚕️ H/O drug hypersensitivity and High-Alert Medication — directly after

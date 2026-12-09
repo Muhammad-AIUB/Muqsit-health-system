@@ -178,6 +178,7 @@ The rules of the doctor app — clinical accuracy, the storage formats, the edit
   - Print: the dose prints UNDER the medicine name in ONE `<td>` (`.rx-name` / `.rx-dose`) and has no column of its own; the table is drug + duration (no food column since 04/12/2026)
   - ⚕️ Print: the dose line — food prints after the dose (`doseLineOf`), dots run to the duration, which sits on that line so every duration starts on one vertical line; `MID_PX` 12; the dots' width (`LEAD_PX`) is part of the drug column's measure
   - Print: the ↳ marker is a screen aid; on paper it is `display: none` and the taper's dose loses its padding, so it starts on the same line as every other dose (physician, 04/12/2026 — was `visibility: hidden`, keeping an indent); `CONT_INDENT_PX` still counts in the width maths, which only over-measures
+  - ⚕️ Print: Investigation findings write each date once, as a table header that repeats on the next page; an undated line is ruled off from the day above (10/12/2026)
   - Print: Body Section settings (`bodySplit`, top margins, `bodyBottomLine`) reach the paper via `PrescriptionDoc.body`, passed by `PrescriptionView`
   - Print: the doctor's Header Section prints inside the printable area on every page; Page Setup labels the bands Top margin / Bottom margin (stored names unchanged)
   - Print: the signature is FIXED at the foot of the page in the repeating `<tfoot>`; in print `.pagegrid` takes the printable height less 4px so no blank second page

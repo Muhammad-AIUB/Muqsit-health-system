@@ -15,8 +15,9 @@
 //     relying on the engine's, because this is a clinical ordering.
 //
 // Ordering changes nothing else: no finding is added, dropped, merged or
-// reworded, and each line still carries its own date, so a reordered sheet can
-// never state something the record does not.
+// reworded, and each keeps its own date (on paper written once above its day,
+// `groupFindingsByDate`), so a reordered sheet can never state something the
+// record does not.
 
 import { ddmmyyyyMs } from "@/lib/dateInput";
 
@@ -49,6 +50,28 @@ export function sortFindingsByDate(items: string[]): string[] {
     .map((item, i) => ({ item, key: findingDateMs(item), i }))
     .sort((a, b) => (b.key - a.key) || (a.i - b.i))
     .map((x) => x.item);
+}
+
+/**
+ * Neighbouring findings of one date, with the date taken off each line — how the
+ * printed sheet writes a date once (physician, 10/12/2026).
+ *
+ * ⚕️ It never moves a line: it groups what it is handed, in that order. A line
+ * with no date, or with nothing after its date, has `date: ""` and stays exactly
+ * as it was written.
+ */
+export function groupFindingsByDate(items: string[]): { date: string; lines: string[] }[] {
+  const groups: { date: string; lines: string[] }[] = [];
+  for (const item of items ?? []) {
+    const m = item.match(DATE_PREFIX);
+    const rest = m ? item.slice(m[0].length) : "";
+    const date = m && rest.trim() ? m[1] : "";
+    const line = date ? rest : item;
+    const last = groups[groups.length - 1];
+    if (last && last.date === date) last.lines.push(line);
+    else groups.push({ date, lines: [line] });
+  }
+  return groups;
 }
 
 /**

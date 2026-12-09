@@ -18,6 +18,7 @@
 
 **Known limits and defects, recorded on purpose**
 
+- **Header, footer and a long sheet (review, 10/12/2026)** — Reported, not re-checked, not fixed: a blank last page with a header; the signature only on the last page on A5 / pad; the header on page 1 only.
 - **While a chamber's print settings load or fail, the general ones print** — Stated as built.
 - **A second printed page carries no patient name** — The header and patient block print once; a loose page 2 is unidentified. Not changed; a decision for the physician.
 - **On a very narrow page a long clinical heading breaks mid-word** — "CHIEF COMPLAINT / S" under about 5 in printable width; the fill bound never goes below 1.
@@ -73,3 +74,5 @@ The fix itself is in [`rules/printing.md`](../rules/printing.md) ("A long ℞ li
 - [ ] **On a very narrow page a long clinical heading breaks mid-word.** At about 3.5 in printable width, "CHIEF COMPLAINTS" prints "CHIEF COMPLAINT / S" and "INVESTIGATION" prints "INVESTIGAT / ION". The fill factor cannot go below 1 (`wordHeadroom`), the physician's type floors stay, and the clinical column is a fixed share of the page, so a word wider than the column breaks. A5 and larger are not affected.
 - [ ] **The patient block's wrapped value returns under its label.** A long name or address wraps to the left edge ("Name: Mohammad Abdur Rahman / Chowdhury"), not hung under its value. Cosmetic; a hanging layout needs the fill bound (`headLeftAvail` / `headRightAvail`) to subtract each label's width.
 **Not run for this change** (a note, not a thread): the browser suite (`e2e/`; Docker was not running), a real printer or print dialog, and any browser but Chromium. The signature-repeats-under-every-page behaviour in particular is Chromium's own limit.
+
+- [ ] **Header, footer and a long sheet** (independent review, 10/12/2026). Seen in Chromium PDFs, the same with the code before that day's change; **not re-checked since, and not fixed.** (1) With a doctor's header, a sheet filled close to the limit prints an extra page holding only the foot: the fit script does not count the header's top margin and allows 4px more than print does. A change in line wrapping moves which sheets land there. (2) On A5 and the pad with header and footer, a multi-page print carries the foot (signature, brand bar, footer) on the last page only. (3) The header prints on page 1 only, though the rule says every page. The review used plain `<p>` header lines, not the header editor's own markup, so whether real headers do (1) is unconfirmed.

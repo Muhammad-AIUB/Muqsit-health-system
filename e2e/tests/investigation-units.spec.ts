@@ -43,6 +43,10 @@ test('a viral load typed with its groups in the second unit is recorded and prin
   const sheet = await saveAndOpenSheet(page);
   await expect(sheet.locator('.sheet').first()).toContainText(`${TYPED}C/mL`);
   await expect(sheet.locator('.sheet').first()).not.toContainText('IU/mL');
+  // …under its date, written once above it and not on the line (10/12/2026)…
+  const day = sheet.locator('.sheet table.inv-day').first();
+  await expect(day.locator('thead')).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
+  await expect(day.locator('tbody li').first()).toHaveText(`HBV DNA:${TYPED}C/mL`);
 
   // …and in the record.
   const [patient] = await apiPatientsByMobile(page, mobile);

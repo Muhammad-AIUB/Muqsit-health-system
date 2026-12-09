@@ -6,6 +6,7 @@
 
 ## At a glance
 
+- ⚕️ Print: Investigation findings write a visit's date ONCE, above that day's results; the date is a table header, so it prints again on the next page — a result never arrives there dateless; an undated line is ruled off from the day above (10/12/2026)
 - ⚕️ `PrescriptionDoc.hideMhsLogo` (admin "Remove MHS logo", 16/11/2026) takes the `bb-mhs` mark off the foot of EVERY page; only the boolean `true` does, "By EXHORT" and the signature stay, and with it off the sheet is byte-for-byte as before (`prescriptionDoc.brand.test.ts`).
 - A colour, size or spacing in `prescriptionDoc.ts` is never changed as part of an app restyle: it imports no theme on purpose.
 - Drug safety lines cannot be hidden (no ⊘): `prescriptionDoc.ts` prints them whenever there is a line, red box after Drug history's place, not on the privacy copy; inline styles; lines wrap, never cut.
@@ -215,3 +216,14 @@ _Supersedes, in the entries above: the food column ("drug + [food] + duration", 
 - **`MID_PX` 11 → 12** (dose, food, duration and a note row); the name stays `DRUG_PX` 13, so the name is still the biggest thing on the row. The rule that `MID_PX` is a floor to defend is unchanged.
 - **Side effects, measured.** (1) The ℞ table of the 10-medicine test sheet at `--k` 1: +3.7% taller on a pad and on A4 (the 12px dose), 8–13% SHORTER on A5 and 6×9 in (no food column, so fewer wraps). The same sheet printed 2 pages before and after on all four. (2) A dense sheet may now grow to the `MAX_SCALE` cap (the eight-medicine snapshot's `kmax` went 1.010 → 1.150): its widest column was the food column, now gone. (3) The whole-document snapshots changed, and so does the key of the gallery snapshot: the next Save & print of a visit saved before this release files one more gallery copy.
 - **How it was checked.** In Chromium, the real `buildPrescriptionHtml` on four pages (18.5 × 27 cm pad, A4 in, A5 cm, 6 × 9 in), screen and print media: every duration of a sheet starts at one x; the dots end 8px before the duration (the cell's padding) and are never under 16px; no cell spills; the duration's baseline is 0–1px off the dose line's. In the running app (sandbox :3100): four medicines through the pad, Save & print — the four durations at one x, dots on each row. The browser print journeys (`print-layout`, `print-sheet`, `opd-print-queue`, 10 tests) pass. **Not run:** a real printer, the physician's pad, a browser other than Chromium.
+
+## ⚕️ Investigation findings — a visit's date is written once (10/12/2026)
+
+The physician sent a screenshot of a printed sheet with 11 findings, eight of them from one day: the date on every line took the narrow column's room and broke most results over two lines. Chosen by the physician from two layouts: the date once above its day, **each result still on its own line** (not run together with `;`).
+
+- **Paper only.** The stored string (`dd/mm/yyyy:Test:Value`), the sidebar and the saved record are unchanged. The builder (`findingDaysHtml`) groups the block labelled "Investigation findings" with `groupFindingsByDate` (`lib/investigationOrder.ts`), which groups neighbouring lines only and never moves one — the order is still `sortFindingsByDate`'s.
+- **The date is a table header** (`<thead>`, `display: table-header-group`, `break-inside: avoid`), so Chromium prints it again above whatever is carried onto the next page. A plain heading would leave a page of results with no day on it.
+- **An undated line is ruled off.** It sorts last, so without the rule it would read as the oldest day's. A date with nothing after it counts as undated and prints as written.
+- **It can also make a sheet longer.** Each date costs a line, so room is saved only where "date + result" used to wrap. Many visits with one or two short results each grow (review, A4: nine days, 16 short results, 306px → 492px; some such sheets went from 2 pages to 3). The date prints bold. A visit saved before this files one more gallery copy at its next Save & print (the sheet's HTML changed).
+- **Inline styles only**, so a sheet with no findings is byte-for-byte as before. The fill bound (`wordHeadroom`) measures the dates and the shortened lines, i.e. what is printed.
+- **How it was checked.** `prescriptionDoc.findings.test.ts` and `investigationOrder.test.ts`, seen red before the code. Chromium's own PDF (`page.pdf`) on A4: the reported sheet's block went 378px → 315px with no line wrapped; a 70-result day ran onto page 2 with its date above it again. Not checked: other browsers, and a real printer.
