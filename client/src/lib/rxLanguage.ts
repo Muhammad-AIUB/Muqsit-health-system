@@ -26,6 +26,7 @@ const HAS_LATIN = /[A-Za-z0-9]/;
 // Shared by reading and writing, so the two can never spell a word differently.
 const MEAL_BN = "খাবারের";
 const HOUR_BN = "ঘণ্টা";
+const MINUTE_BN = "মিনিট";
 
 type Fixed = "before" | "after" | "with" | "night" | "continue";
 const FIXED_EN: Record<Fixed, string> = {
@@ -46,13 +47,13 @@ const UNIT_BN: Record<Unit, string> = { day: "দিন", week: "সপ্তা
 
 type Canon =
   | { k: "fixed"; v: Fixed }
-  | { k: "hr"; when: When; n: string }
+  | { k: "hr"; when: When; n: string; unit: "hr" | "min" }
   | { k: "dur"; unit: Unit; n: string }
   | { k: "num"; text: string };
 
 const N = "(\\d+(?:\\.\\d+)?)";
-const HR_EN = new RegExp(`^${N} ?hrs? (before or after|before|after) meal$`);
-const HR_BN = new RegExp(`^${MEAL_BN} ${N} ${HOUR_BN} (আগে বা পরে|আগে|পরে)$`);
+const HR_EN = new RegExp(`^${N} ?(hrs?|mins?) (before or after|before|after) meal$`);
+const HR_BN = new RegExp(`^${MEAL_BN} ${N} (${HOUR_BN}|${MINUTE_BN}) (আগে বা পরে|আগে|পরে)$`);
 const DUR_EN = new RegExp(`^${N} ?(days?|weeks?|months?)$`);
 const DUR_BN = new RegExp(`^${N} ?(দিন|সপ্তাহ|মাস)$`);
 // A dose written as counts: digits, `+`, `/`, `.`, spaces and the ½ sign the
@@ -71,9 +72,9 @@ function read(raw: string): Canon | null {
     if (low === FIXED_EN[v].toLowerCase() || s === FIXED_BN[v]) return { k: "fixed", v };
   }
   let m = HR_EN.exec(low);
-  if (m) return { k: "hr", n: m[1], when: m[2] === "before" ? "before" : m[2] === "after" ? "after" : "either" };
+  if (m) return { k: "hr", n: m[1], unit: m[2].startsWith("min") ? "min" : "hr", when: m[3] === "before" ? "before" : m[3] === "after" ? "after" : "either" };
   m = HR_BN.exec(s);
-  if (m) return { k: "hr", n: m[1], when: m[2] === "আগে" ? "before" : m[2] === "পরে" ? "after" : "either" };
+  if (m) return { k: "hr", n: m[1], unit: m[2] === MINUTE_BN ? "min" : "hr", when: m[3] === "আগে" ? "before" : m[3] === "পরে" ? "after" : "either" };
   m = DUR_EN.exec(low);
   if (m) return { k: "dur", n: m[1], unit: m[2].startsWith("day") ? "day" : m[2].startsWith("week") ? "week" : "month" };
   m = DUR_BN.exec(s);
@@ -85,7 +86,7 @@ function write(c: Canon, lang: RxLang): string {
   const bn = lang === "bn";
   const d = (n: string) => (bn ? toBnDigits(n) : n);
   if (c.k === "fixed") return bn ? FIXED_BN[c.v] : FIXED_EN[c.v];
-  if (c.k === "hr") return bn ? `${MEAL_BN} ${d(c.n)} ${HOUR_BN} ${WHEN_BN[c.when]}` : `${c.n} hr ${WHEN_EN[c.when]}`;
+  if (c.k === "hr") return bn ? `${MEAL_BN} ${d(c.n)} ${c.unit === "min" ? MINUTE_BN : HOUR_BN} ${WHEN_BN[c.when]}` : `${c.n} ${c.unit} ${WHEN_EN[c.when]}`;
   if (c.k === "dur") return `${d(c.n)} ${bn ? UNIT_BN[c.unit] : UNIT_EN[c.unit]}`;
   return d(c.text);
 }

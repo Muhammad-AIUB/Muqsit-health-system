@@ -198,7 +198,7 @@ describe("monthlyCost — a medicine's month, priced", () => {
   // release). Only a cell that is blank or says when to take it beside a meal
   // is read as "every day"; anything else leaves the medicine not priced.
   describe("the food instruction", () => {
-    it.each(["", "After meal", "after meal", "Before meal", "With food", "2 hr before meal", "1hr after meal", "2 hr before or after meal", " AFTER  MEAL "])(
+    it.each(["", "After meal", "after meal", "Before meal", "With food", "2 hr before meal", "1hr after meal", "2 hr before or after meal", "20 min before meal", "20 min after meal", "খাবারের ২০ মিনিট আগে", " AFTER  MEAL "])(
       "%j says when, not how often: priced", (food) => {
         expect(only([line("Tablet. Zzprice 20 mg", "1+0+0", "5 days", { instruction: food })]).taka).toBe(35);
       },

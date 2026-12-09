@@ -137,7 +137,7 @@ export function durationDays(written: string): number | "continue" | null {
 // The food cell as the pad's shorthand writes it (`parseFood`): when, beside a
 // meal — and so a dose taken every day. Compared with capitals and spaces set
 // aside (`instructionKey`), and nothing else.
-const MEAL_TIMING = /^(?:(?:\d+(?:\.\d+)?hr )?(?:before|after) meal|\d+(?:\.\d+)?hr before or after meal|with food)$/;
+const MEAL_TIMING = /^(?:(?:\d+(?:\.\d+)?(?:hr|min) )?(?:before|after) meal|\d+(?:\.\d+)?(?:hr|min) before or after meal|with food)$/;
 
 /** Does this food cell say only WHEN a dose is taken beside a meal (or nothing) — never how often? */
 export const saysOnlyWhen = (food: string): boolean => {

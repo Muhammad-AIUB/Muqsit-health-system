@@ -160,6 +160,12 @@ export function parseDuration(raw: string): string {
 //   bm / ac → Before meal     am / pc → After meal
 //   no → (none)               wf → With food
 //   2bm → 2 hr before meal    2bmam → 2 hr before or after meal
+//   1hrbm → 1 hr before meal (the same as 1bm)
+//   20mbm → 20 min before meal    20mam → 20 min after meal   (physician, 09/12/2026)
+// The number must be whole and directly before the letters; anything else is
+// left exactly as typed.
+const MEAL_SIDE: Record<string, string> = { bm: "before", am: "after", bmam: "before or after" };
+
 export function parseFood(raw: string): string {
   const s = raw.trim();
   if (!s) return s;
@@ -168,11 +174,10 @@ export function parseFood(raw: string): string {
   if (/^(bm|ac)$/i.test(s)) return "Before meal";
   if (/^(am|pc)$/i.test(s)) return "After meal";
   let m: RegExpMatchArray | null;
-  if ((m = s.match(/^(\d+)\s*bmam$/i))) return `${m[1]} hr before or after meal`;
-  if ((m = s.match(/^(\d+)\s*bm$/i))) return `${m[1]} hr before meal`;
-  if ((m = s.match(/^(\d+)\s*am$/i))) return `${m[1]} hr after meal`;
+  if ((m = s.match(/^(\d+)\s*(?:hrs?\s*)?(bmam|bm|am)$/i))) return `${m[1]} hr ${MEAL_SIDE[m[2].toLowerCase()]} meal`;
+  if ((m = s.match(/^(\d+)\s*m(?:ins?)?\s*(bmam|bm|am)$/i))) return `${m[1]} min ${MEAL_SIDE[m[2].toLowerCase()]} meal`;
   return s;
 }
 
 export const FOOD_HINT =
-  "bm/ac=before meal · am/pc=after meal · 2bm=2hr before · 2bmam=2hr before/after · wf=with food · no=none";
+  "bm/ac=before meal · am/pc=after meal · 2bm=2hr before · 20mbm=20min before · 20mam=20min after · 2bmam=2hr before/after · wf=with food · no=none";

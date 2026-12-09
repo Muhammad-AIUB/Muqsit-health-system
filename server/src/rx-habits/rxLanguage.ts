@@ -27,6 +27,7 @@ const HAS_BANGLA = /[ঀ-৿]/;
 // Shared by every phrase, so two of them can never spell a word differently.
 const MEAL_BN = 'খাবারের';
 const HOUR_BN = 'ঘণ্টা';
+const MINUTE_BN = 'মিনিট';
 
 type Fixed = 'before' | 'after' | 'with' | 'night' | 'continue';
 // The English the pad itself writes (`parseFood`, `parseDuration`).
@@ -57,13 +58,13 @@ const UNIT_EN: Record<Unit, string> = { day: 'days', week: 'week', month: 'month
 
 type Canon =
   | { k: 'fixed'; v: Fixed }
-  | { k: 'hr'; when: When; n: string }
+  | { k: 'hr'; when: When; n: string; unit: 'hr' | 'min' }
   | { k: 'dur'; unit: Unit; n: string }
   | { k: 'num'; text: string };
 
 const N = '(\\d+(?:\\.\\d+)?)';
-const HR_EN = new RegExp(`^${N} ?hrs? (before or after|before|after) meal$`);
-const HR_BN = new RegExp(`^${MEAL_BN} ${N} ${HOUR_BN} (আগে বা পরে|আগে|পরে)$`);
+const HR_EN = new RegExp(`^${N} ?(hrs?|mins?) (before or after|before|after) meal$`);
+const HR_BN = new RegExp(`^${MEAL_BN} ${N} (${HOUR_BN}|${MINUTE_BN}) (আগে বা পরে|আগে|পরে)$`);
 const DUR_EN = new RegExp(`^${N} ?(days?|weeks?|months?)$`);
 const DUR_BN = new RegExp(`^${N} ?(দিন|সপ্তাহ|মাস)$`);
 // A dose written as counts: digits, `+`, `/`, `.`, spaces and the ½ sign the
@@ -83,11 +84,21 @@ function read(raw: string): Canon | null {
   }
   let m = HR_EN.exec(low);
   if (m) {
-    return { k: 'hr', n: m[1], when: m[2] === 'before' ? 'before' : m[2] === 'after' ? 'after' : 'either' };
+    return {
+      k: 'hr',
+      n: m[1],
+      unit: m[2].startsWith('min') ? 'min' : 'hr',
+      when: m[3] === 'before' ? 'before' : m[3] === 'after' ? 'after' : 'either',
+    };
   }
   m = HR_BN.exec(s);
   if (m) {
-    return { k: 'hr', n: m[1], when: m[2] === 'আগে' ? 'before' : m[2] === 'পরে' ? 'after' : 'either' };
+    return {
+      k: 'hr',
+      n: m[1],
+      unit: m[2] === MINUTE_BN ? 'min' : 'hr',
+      when: m[3] === 'আগে' ? 'before' : m[3] === 'পরে' ? 'after' : 'either',
+    };
   }
   m = DUR_EN.exec(low);
   if (m) {
@@ -110,7 +121,7 @@ function read(raw: string): Canon | null {
 
 function writeEnglish(c: Canon): string {
   if (c.k === 'fixed') return FIXED_EN[c.v];
-  if (c.k === 'hr') return `${c.n} hr ${WHEN_EN[c.when]}`;
+  if (c.k === 'hr') return `${c.n} ${c.unit} ${WHEN_EN[c.when]}`;
   if (c.k === 'dur') return `${c.n} ${UNIT_EN[c.unit]}`;
   return c.text;
 }

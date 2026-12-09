@@ -35,7 +35,7 @@ describe("parseDuration — 7d → 7 days, c → Continue, 2m → 2 month", () =
 
 describe("parseFood — the shorthand the hint under the box advertises", () => {
   it("expands exactly what FOOD_HINT documents", () => {
-    expect(FOOD_HINT).toBe("bm/ac=before meal · am/pc=after meal · 2bm=2hr before · 2bmam=2hr before/after · wf=with food · no=none");
+    expect(FOOD_HINT).toBe("bm/ac=before meal · am/pc=after meal · 2bm=2hr before · 20mbm=20min before · 20mam=20min after · 2bmam=2hr before/after · wf=with food · no=none");
     expect(parseFood("bm")).toBe("Before meal");
     expect(parseFood("ac")).toBe("Before meal");
     expect(parseFood("am")).toBe("After meal");
@@ -44,6 +44,27 @@ describe("parseFood — the shorthand the hint under the box advertises", () => 
     expect(parseFood("2bmam")).toBe("2 hr before or after meal");
     expect(parseFood("wf")).toBe("With food");
     expect(parseFood("no")).toBe("");
+  });
+
+  // ⚕️ Physician, 09/12/2026: 20mbm = 20 minutes before meal, 1hrbm = 1 hour before meal, 20mam = 20 minutes after meal.
+  it("minutes and hours: 20mbm, 20mam, 1hrbm", () => {
+    expect(parseFood("20mbm")).toBe("20 min before meal");
+    expect(parseFood("20mam")).toBe("20 min after meal");
+    expect(parseFood("20mbmam")).toBe("20 min before or after meal");
+    expect(parseFood("30 MBM")).toBe("30 min before meal");
+    expect(parseFood("20minbm")).toBe("20 min before meal");
+    expect(parseFood("1hrbm")).toBe("1 hr before meal");
+    expect(parseFood("1hram")).toBe("1 hr after meal");
+    expect(parseFood("1hrbmam")).toBe("1 hr before or after meal");
+    expect(parseFood("1HRBM")).toBe("1 hr before meal");
+    // the same as the shorter 1bm, so one instruction is written one way
+    expect(parseFood("1hrbm")).toBe(parseFood("1bm"));
+  });
+
+  it("minutes and hours: anything not exactly that stays as typed", () => {
+    for (const typed of ["mbm", "mam", "hrbm", "20m", "20mx", "1.5hrbm", "20 m bm x", "bm20m", "20mbm2", "20mm bm"]) {
+      expect(parseFood(typed), typed).toBe(typed);
+    }
   });
 
   it("is case-insensitive and ignores surrounding space", () => {
