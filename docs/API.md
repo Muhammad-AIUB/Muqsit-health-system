@@ -680,7 +680,8 @@ user.**
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/patient-notes/:patientId` | `{ note: { patientInfo, html, updatedAt } \| null }` — the CALLER's own note. |
+| GET | `/patient-notes/:patientId` | `{ note: { patientInfo, html, updatedAt } \| null, shared, others: [{ authorId, authorName, html, updatedAt }] }` — the CALLER's own note; `others` is non-empty only while the patient is `shared`. |
+| PUT | `/patient-notes/:patientId/sharing` | `{ shared: boolean }` → `{ shared }` — the "Make my personal note available for all doctor for this patient" tick (12/12/2026). Any user who reaches the patient may switch it; it is per PATIENT, not per note. Table `PatientNoteSharing`, `manual-patient-note-sharing.sql` (NOT yet applied). |
 | PUT | `/patient-notes/:patientId` | `SavePatientNoteDto { html (≤200k), patientInfo { name?, age?, sex?, address?, mobile? } }` — upsert. `patientInfo` is stored only when the note is first created; later saves change `html` only. |
 
 ⚠️ The note is keyed by `@CurrentUser().id`, **never** `@WorkstationDoctorId()`:

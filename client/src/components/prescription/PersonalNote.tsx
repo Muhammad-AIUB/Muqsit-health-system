@@ -22,7 +22,7 @@ import { effectVar } from "@/theme/palette";
 import { btnPrimary, btnSecondary, dialogTitle, scrim, btnDisabled, shadowDialog, btnClose } from "@/theme/styles";
 import { useMuqsit } from "@/context/MuqsitContext";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError, patientNotesApi, type PatientNoteInfo } from "@/lib/api";
+import { ApiError, patientNotesApi, type PatientNoteInfo, type PatientNotesBundle } from "@/lib/api";
 import { isBlankHtml, sanitizeHtml } from "@/lib/safeHtml";
 import { hasSensitive, sensitiveCss, stripSensitive } from "@/lib/sensitive";
 import RichTextEditor from "@/components/common/RichTextEditor";
@@ -83,6 +83,9 @@ function printHtml(html: string) {
   }, 150);
 }
 
+const noteKey = (userId: string | undefined, doctorId: string | undefined, patientId: string) =>
+  ["patient-note", userId ?? "", doctorId ?? "", patientId];
+
 /** Whose note is open, and the details the header showed when it was opened. */
 interface OpenNote { patientId: string; details: PatientNoteInfo }
 
@@ -103,6 +106,22 @@ export function PersonalNoteSection() {
   // editor then, and this section with it — the note closes, and words typed
   // and not saved are lost, as they always were (FUNCTIONAL-AUDIT.md).
   const [openFor, setOpenFor] = useState<OpenNote | null>(null);
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const { activeWorkstation } = useMuqsit();
+  // The same query the open note reads, so the tick and the note never disagree.
+  const bundleKey = noteKey(user?.id, activeWorkstation?.doctorId, currentPatientId ?? "");
+  const bundleQ = useQuery({ queryKey: bundleKey, queryFn: () => patientNotesApi.bundle(currentPatientId!), enabled: !!currentPatientId, staleTime: 0 });
+  const [shareError, setShareError] = useState("");
+  const share = useMutation({
+    mutationFn: ({ patientId, shared }: { patientId: string; shared: boolean }) => patientNotesApi.setSharing(patientId, shared),
+    onSuccess: (r, v) => {
+      setShareError("");
+      qc.setQueryData<PatientNotesBundle>(noteKey(user?.id, activeWorkstation?.doctorId, v.patientId), (old) => (old ? { ...old, shared: r.shared } : old));
+      qc.invalidateQueries({ queryKey: noteKey(user?.id, activeWorkstation?.doctorId, v.patientId) });
+    },
+    onError: () => setShareError("Not changed. Is the connection up?"),
+  });
   const open = () => {
     // Not while a note is open. This button stays in the page behind the note:
     // a mouse cannot reach it and Tab does not leave the note, but a screen
@@ -127,6 +146,19 @@ export function PersonalNoteSection() {
         <Icon name="lock" size={16} />
         <span style={{ flex: 1 }}>My Personal Note for This Patient</span>
       </button>
+      {currentPatientId && (
+        <label style={{ display: "flex", alignItems: "flex-start", gap: 8, marginTop: 8, fontSize: 12, color: C.n[700], fontFamily: font, cursor: "pointer" }}>
+          <input
+            type="checkbox"
+            checked={bundleQ.data?.shared === true}
+            disabled={!bundleQ.isSuccess || share.isPending}
+            onChange={(e) => share.mutate({ patientId: currentPatientId, shared: e.target.checked })}
+            style={{ marginTop: 2 }}
+          />
+          <span>Make my personal note available for all doctor for this patient.</span>
+        </label>
+      )}
+      {shareError && <div role="alert" style={{ fontSize: 12, color: C.danger[800], marginTop: 4 }}>{shareError}</div>}
       {openFor && <PersonalNoteBox {...openFor} onClose={() => setOpenFor(null)} />}
     </div>
   );
@@ -138,10 +170,11 @@ function PersonalNoteBox({ patientId, details, onClose }: OpenNote & { onClose: 
   const qc = useQueryClient();
   // Keyed by the signed-in user too, so switching account never serves another
   // person's note from cache.
-  const key = ["patient-note", user?.id ?? "", activeWorkstation?.doctorId ?? "", patientId];
-  const q = useQuery({ queryKey: key, queryFn: () => patientNotesApi.get(patientId), staleTime: 0 });
+  const key = noteKey(user?.id, activeWorkstation?.doctorId, patientId);
+  const q = useQuery({ queryKey: key, queryFn: () => patientNotesApi.bundle(patientId), staleTime: 0 });
 
-  const saved = q.data ?? null;
+  const saved = q.data?.note ?? null;
+  const others = q.data?.shared ? q.data.others : [];
   const info = saved?.patientInfo ?? details;
 
   // ⚕️ The note has ONE text: what has been typed since it was loaded or last
@@ -181,7 +214,7 @@ function PersonalNoteBox({ patientId, details, onClose }: OpenNote & { onClose: 
   const save = useMutation({
     mutationFn: (html: string) => patientNotesApi.save(patientId, { html, patientInfo: details }),
     onSuccess: (note, sent) => {
-      qc.setQueryData(key, note);
+      qc.setQueryData<PatientNotesBundle>(key, (old) => ({ shared: false, others: [], ...old, note }));
       setError("");
       // ⚕️ Only what was SENT has been saved. The box stays open for writing
       // while the request is on its way, and whatever was typed in that time
@@ -273,6 +306,18 @@ function PersonalNoteBox({ patientId, details, onClose }: OpenNote & { onClose: 
                 )}
               </div>
               {saved && <div style={{ fontSize: 11, color: C.n[500] }}>Last saved {stamp(saved.updatedAt)}</div>}
+              {others.length > 0 && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: C.n[600], textTransform: "uppercase", letterSpacing: 0.4 }}>Notes shared by other doctors</div>
+                  {others.map((o) => (
+                    <div key={o.authorId} style={{ border: `0.5px solid ${C.n[200]}`, borderRadius: 8, padding: "8px 12px" }}>
+                      <div style={{ fontSize: 12, color: C.n[600], marginBottom: 4 }}>{o.authorName} · {stamp(o.updatedAt)} · read only</div>
+                      {/* Text another doctor marked sensitive is left out of what is shown to others. */}
+                      <div className="pn-view" style={{ fontSize: 13.5, color: PAPER.color, background: PAPER.background, lineHeight: 1.5, borderRadius: 6, padding: "8px 10px", overflowWrap: "anywhere" }} dangerouslySetInnerHTML={{ __html: stripSensitive(o.html) }} />
+                    </div>
+                  ))}
+                </div>
+              )}
             </>
           )}
         </div>

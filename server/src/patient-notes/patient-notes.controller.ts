@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Put, UseGuards } from '@nestjs/common';
 import { PatientNotesService } from './patient-notes.service';
-import { SavePatientNoteDto } from './dto/patient-note.dto';
+import { SavePatientNoteDto, SetNoteSharingDto } from './dto/patient-note.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { WorkstationGuard } from '../workstations/workstation.guard';
 import { WorkstationDoctorId } from '../workstations/workstation.decorator';
@@ -18,7 +18,8 @@ import { CurrentUser, AuthenticatedUser } from '../auth/decorators/current-user.
 export class PatientNotesController {
   constructor(private readonly notes: PatientNotesService) {}
 
-  // GET /api/patient-notes/:patientId → { note } — the caller's own, or null.
+  // GET /api/patient-notes/:patientId → { note, shared, others } — the caller's own
+  // (or null); `others` is non-empty only while the patient's notes are shared.
   // Wrapped: a bare null is an empty 200 body, which the client cannot parse.
   @Get(':patientId')
   async get(
@@ -26,7 +27,7 @@ export class PatientNotesController {
     @WorkstationDoctorId() doctorId: string,
     @Param('patientId') patientId: string,
   ) {
-    return { note: await this.notes.get(user.id, doctorId, patientId) };
+    return this.notes.bundle(user.id, doctorId, patientId);
   }
 
   // PUT /api/patient-notes/:patientId { html, patientInfo }
@@ -38,5 +39,16 @@ export class PatientNotesController {
     @Body() dto: SavePatientNoteDto,
   ) {
     return this.notes.save(user.id, doctorId, patientId, dto);
+  }
+
+  // PUT /api/patient-notes/:patientId/sharing { shared } — the checkbox.
+  @Put(':patientId/sharing')
+  setSharing(
+    @CurrentUser() user: AuthenticatedUser,
+    @WorkstationDoctorId() doctorId: string,
+    @Param('patientId') patientId: string,
+    @Body() dto: SetNoteSharingDto,
+  ) {
+    return this.notes.setSharing(user.id, doctorId, patientId, dto.shared);
   }
 }

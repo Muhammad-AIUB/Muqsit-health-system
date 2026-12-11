@@ -336,6 +336,7 @@ These are per signed-in person or per practice and **never shared across doctors
 | `DoctorRxHabit` | unique `(doctorId, drugKey, signature)` | A doctor's repeated instruction block for a medicine **including strength**: `drugKey`, `searchKey`, `drugLabel`, `signature`, `algoVersion`, `dose`, `food`, `duration`, `contLines Json` (`[{dose, food, duration}]`), `patientCount`, `lastUsedAt`, `pinned`, `hidden` | Yes — rebuildable with `server/scripts/rebuild-rx-habits.js` |
 | `DoctorPhraseHabit` | unique `(doctorId, source, signature)` | Free-text sibling: `source` = `advice` \| `rxNote`, `signature`, `text`, `patientCount`, `lastUsedAt`, `hidden` | Yes — `rebuild-doctor-phrases.js` |
 | `DoctorDrugAdvice` | unique `(doctorId, scope, key)` | The doctor's own standing advice: `scope` = `medicine` \| `generic` \| `diagnosis`, `key`, `label`, `lines String[]` | No — typed by the doctor |
+| `PatientNoteSharing` | PK `patientId` | A row = that patient's personal notes are readable by every user who reaches the patient (physician, 12/12/2026); no row = private. `manual-patient-note-sharing.sql` | No |
 | `DoctorPatientNote` | unique `(userId, patientId)` | Private formatted note: `patientInfo Json` (name/age/sex/address/mobile, **frozen at first save**), `html` | No |
 | `DoctorRevisionNote` | `userId` unique | One notebook per user: `html`. No patient data. A save is accepted only over the copy it was written from (`updatedAt`) | No |
 

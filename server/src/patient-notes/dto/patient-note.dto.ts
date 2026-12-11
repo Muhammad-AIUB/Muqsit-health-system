@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsObject, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { IsBoolean, IsObject, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 
 // `main.ts` runs ValidationPipe({ whitelist: true }) — anything not declared
 // here is silently stripped.
@@ -17,4 +17,8 @@ export class SavePatientNoteDto {
 
   /** Used ONLY when the note is first created; a later save never rewrites it. */
   @IsObject() @ValidateNested() @Type(() => PatientInfoDto) patientInfo!: PatientInfoDto;
+}
+
+export class SetNoteSharingDto {
+  @IsBoolean() shared!: boolean;
 }

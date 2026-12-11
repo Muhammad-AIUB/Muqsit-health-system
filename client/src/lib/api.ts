@@ -502,9 +502,15 @@ export interface PatientNote {
   html: string;
   updatedAt: string;
 }
+/** Another doctor's note on the patient — present only while the patient's notes are shared. */
+export interface SharedPatientNote { authorId: string; authorName: string; html: string; updatedAt: string }
+export interface PatientNotesBundle { note: PatientNote | null; shared: boolean; others: SharedPatientNote[] }
 export const patientNotesApi = {
-  get: (patientId: string) =>
-    apiFetch<{ note: PatientNote | null }>(`/patient-notes/${encodeURIComponent(patientId)}`).then((r) => r.note),
+  /** The caller's own note, whether the patient's notes are shared, and (if so) the others' notes. */
+  bundle: (patientId: string) =>
+    apiFetch<PatientNotesBundle>(`/patient-notes/${encodeURIComponent(patientId)}`).then((r) => ({ note: r.note ?? null, shared: r.shared === true, others: Array.isArray(r.others) ? r.others : [] })),
+  setSharing: (patientId: string, shared: boolean) =>
+    apiFetch<{ shared: boolean }>(`/patient-notes/${encodeURIComponent(patientId)}/sharing`, { method: "PUT", body: JSON.stringify({ shared }) }),
   save: (patientId: string, input: { html: string; patientInfo: PatientNoteInfo }) =>
     apiFetch<PatientNote>(`/patient-notes/${encodeURIComponent(patientId)}`, { method: "PUT", body: JSON.stringify(input) }),
 };

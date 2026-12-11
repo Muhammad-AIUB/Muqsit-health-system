@@ -458,6 +458,7 @@ model Patient {
   chatMessages PatientChatMessage[]
   supervisors  PatientSupervisor[]
   supervisedDrafts SupervisedDraft[]
+  noteSharing PatientNoteSharing?
   personalNotes DoctorPatientNote[]
   drugSafety    PatientDrugSafety[]
   // Practices that opened this patient with the patient's own code.
@@ -931,6 +932,17 @@ model DoctorPatientNote {
   updatedAt DateTime @updatedAt
 
   @@unique([userId, patientId])
+}
+
+/// "Make my personal note available for all doctors for this patient"
+/// (physician, 12/12/2026). A row here = the patient's personal notes are open
+/// to every user who can reach the patient; no row = each note is private to
+/// its writer. `manual-patient-note-sharing.sql`.
+model PatientNoteSharing {
+  patientId       String   @id
+  patient         Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  enabledByUserId String
+  updatedAt       DateTime @default(now()) @updatedAt
 }
 
 /// "Revision Notes" (physician's sheet, 18/10/2026, item 4): ONE notebook per

@@ -44,7 +44,7 @@ vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof import("@/lib/api")>()),
   patientNotesApi: {
-    get: vi.fn(async (patientId: string) => app.notes[patientId] ?? null),
+    bundle: vi.fn(async (patientId: string) => ({ note: app.notes[patientId] ?? null, shared: false, others: [] })),
     // The server keeps the patient details of the FIRST save, and stores the
     // text as it was sent (server/src/patient-notes).
     save: vi.fn((patientId: string, input: { html: string; patientInfo: unknown }) => new Promise((resolve) => {

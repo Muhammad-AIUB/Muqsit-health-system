@@ -53,3 +53,52 @@ describe('PatientNotesService — privacy', () => {
     expect(arg.create.patientInfo).toMatchObject({ address: 'moved' }); // only used when creating
   });
 });
+
+describe('PatientNotesService — sharing', () => {
+  const build = (sharedRow: unknown, rows: unknown[] = []) => {
+    const prisma = {
+      doctorPatientNote: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue(rows) },
+      patientNoteSharing: { findUnique: jest.fn().mockResolvedValue(sharedRow), upsert: jest.fn(), deleteMany: jest.fn() },
+    };
+    const get = jest.fn(async () => ({ id: 'p1' }));
+    return { prisma, get, svc: new PatientNotesService(prisma as unknown as PrismaService, { get } as unknown as PatientsService) };
+  };
+
+  it('shows no other note while the patient is not shared, and never asks for them', async () => {
+    const { svc, prisma } = build(null);
+    const r = await svc.bundle('u1', 'd1', 'p1');
+    expect(r).toMatchObject({ shared: false, others: [] });
+    expect(prisma.doctorPatientNote.findMany).not.toHaveBeenCalled();
+  });
+
+  it("when shared, returns other users' notes but never the caller's own among them", async () => {
+    const row = { userId: 'u2', html: 'hi', updatedAt: new Date(), user: { name: 'Dr B', displayName: null } };
+    const { svc, prisma } = build({ patientId: 'p1' }, [row]);
+    const r = await svc.bundle('u1', 'd1', 'p1');
+    expect(r.shared).toBe(true);
+    expect(r.others).toEqual([expect.objectContaining({ authorId: 'u2', authorName: 'Dr B', html: 'hi' })]);
+    expect(prisma.doctorPatientNote.findMany.mock.calls[0][0].where).toMatchObject({ patientId: 'p1', userId: { not: 'u1' } });
+  });
+
+  it('reads as not shared, not as an error, when the sharing table is missing', async () => {
+    const { svc, prisma } = build(null);
+    prisma.patientNoteSharing.findUnique.mockRejectedValue(new Error('P2021'));
+    await expect(svc.bundle('u1', 'd1', 'p1')).resolves.toMatchObject({ shared: false, others: [] });
+  });
+
+  it('refuses to share or read a patient the caller cannot reach', async () => {
+    const { svc, prisma, get } = build(null);
+    get.mockRejectedValue(new NotFoundException('Patient not found'));
+    await expect(svc.setSharing('u1', 'd1', 'p9', true)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(svc.bundle('u1', 'd1', 'p9')).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.patientNoteSharing.upsert).not.toHaveBeenCalled();
+  });
+
+  it('switches sharing on (upsert) and off (delete)', async () => {
+    const { svc, prisma } = build(null);
+    await svc.setSharing('u1', 'd1', 'p1', true);
+    expect(prisma.patientNoteSharing.upsert).toHaveBeenCalled();
+    await svc.setSharing('u1', 'd1', 'p1', false);
+    expect(prisma.patientNoteSharing.deleteMany).toHaveBeenCalledWith({ where: { patientId: 'p1' } });
+  });
+});

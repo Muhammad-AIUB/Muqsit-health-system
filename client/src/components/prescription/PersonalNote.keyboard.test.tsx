@@ -25,10 +25,14 @@ vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof import("@/lib/api")>()),
   patientNotesApi: {
-    get: vi.fn(async () => (!note.exists ? null : {
-      html: note.html,
-      patientInfo: { name: "Test Patient Alpha", age: "45", sex: "Male", address: "", mobile: "01700000031" },
-      updatedAt: "2026-10-09T11:04:00.000Z",
+    bundle: vi.fn(async () => ({
+      note: !note.exists ? null : {
+        html: note.html,
+        patientInfo: { name: "Test Patient Alpha", age: "45", sex: "Male", address: "", mobile: "01700000031" },
+        updatedAt: "2026-10-09T11:04:00.000Z",
+      },
+      shared: false,
+      others: [],
     })),
     save: vi.fn(),
   },
