@@ -17,7 +17,7 @@ import type { RxItem } from "@/types";
 export type RxLang = "en" | "bn";
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
-const toBnDigits = (s: string) => s.replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
+export const toBnDigits = (s: string) => s.replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
 const toEnDigits = (s: string) => s.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
 
 const HAS_BANGLA = /[ঀ-৿]/;

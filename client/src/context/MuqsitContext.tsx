@@ -362,6 +362,8 @@ function useMuqsitStore() {
   const [followUpNum, setFollowUpNum] = useState("");
   const [followUpUnit, setFollowUpUnit] = useState("day");
   const [followUpMandatory, setFollowUpMandatory] = useState(false);
+  // Days the doctor pushed the follow-up date on (the +1 button). Editor-only: the date itself is worked out from the visit date and the number, so a reopened visit starts from the plain date.
+  const [followUpShift, setFollowUpShift] = useState(0);
 
   // Investigation popup
   const [showInvPopup, setShowInvPopup] = useState(false);
@@ -1050,7 +1052,7 @@ function useMuqsitStore() {
     setAssociatedIllness([]); setFinalDiagnosis([]); setFinalDiagnosisNotes([]);
     setRxItems([]); setAdvice([]); setAdviceTest([]); setRxAdviceOwned([]); setRxAdviceOff([]); setRxMirrorOwned(null);
     setRxPadHeld(null);
-    setFollowUpNum(""); setFollowUpUnit("day"); setFollowUpMandatory(false);
+    setFollowUpNum(""); setFollowUpUnit("day"); setFollowUpMandatory(false); setFollowUpShift(0);
     setInvImages({}); setOeData(initialOeData);
     setIgnoredAlerts(new Set());
     drugHistoryHydratedRef.current = null; // blank list — nothing to mirror onto yet
@@ -2359,7 +2361,7 @@ function useMuqsitStore() {
     rxItems, setRxItems, advice, setAdvice, adviceTest, setAdviceTest,
     rxAdviceOff, setRxAdviceOff, savedDrugAdvice, savedDrugAdviceReady,
     savedMsg, followUpNum, setFollowUpNum, followUpUnit, setFollowUpUnit,
-    followUpMandatory, setFollowUpMandatory,
+    followUpMandatory, setFollowUpMandatory, followUpShift, setFollowUpShift,
     showInvPopup, setShowInvPopup, invActiveCat, setInvActiveCat, invFormData, setInvFormData,
     calDate, setCalDate, showMonthPicker, setShowMonthPicker, invSearch, setInvSearch,
     invImages, setInvImages, beginInvBorrow, endInvBorrow,

@@ -48,6 +48,8 @@ export interface PrescriptionDoc {
   advice: string[];
   adviceTest: string[];
   followUp: string;
+  // The words before `followUp`; "Follow-up:" unless the text is already a full sentence (the dated line).
+  followUpLabel?: string;
   // OPD only: print a second "privacy" page after the full one. On that page the
   // patient's identity (name + mobile) is masked and the clinical assessment is
   // hidden, so it can be handed to a pharmacy/lab without exposing who/what.
@@ -281,6 +283,8 @@ export const MID_PX = 12;
 // least 16px of them, so a dose that fills its line still ends in visible dots
 // rather than running straight into the duration.
 export const LEAD_PX = 20;
+const fuLabel = (d: { followUpLabel?: string }) => (d.followUpLabel ?? "Follow-up: ");
+
 // The follow-up line and the signature. Kept level with the medicine name so
 // nothing on the ℞ side outranks it — at 14 they were the largest text on a
 // sheet whose medicines print at 13.
@@ -1107,7 +1111,7 @@ function buildSheet(d: PrescriptionDoc, privacyCopy: boolean): string {
       },
       {
         texts: [
-          ...(d.followUp ? [`Follow-up: ${d.followUp}`] : []),
+          ...(d.followUp ? [`${fuLabel(d)}${d.followUp}`] : []),
           d.doctorName || "Signature",
         ],
         px: FOOT_PX,
@@ -1177,7 +1181,7 @@ function buildSheet(d: PrescriptionDoc, privacyCopy: boolean): string {
         ${rxRows ? `<table>${rxCols}${rxRows}</table>` : `<p style="font-size:${SCALE_PX(14)};color:#999">No medicines added.</p>`}
         ${adviceBlock}
         ${listBlock("Advised tests / investigation", d.adviceTest)}
-        ${d.followUp ? `<div class="followup">Follow-up: <b>${esc(d.followUp)}</b></div>` : ""}
+        ${d.followUp ? `<div class="followup">${esc(fuLabel(d))}<b>${esc(d.followUp)}</b></div>` : ""}
       </div>
     </div>
     </div></td></tr></tbody>

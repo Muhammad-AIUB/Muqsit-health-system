@@ -13,6 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { buildPrescriptionHtml } from "@/lib/prescriptionDoc";
 import { getKbdLang } from "@/lib/kbdLang";
 import { rxForPrint } from "@/lib/rxLanguage";
+import { followUpDate, followUpLine } from "@/lib/followUpDate";
 import { sanitizeHtml } from "@/lib/safeHtml";
 import { uploadImage } from "@/lib/api";
 import { usePrescriptionLayout } from "@/hooks/usePrescriptionLayout";
@@ -175,8 +176,14 @@ export default function PrescriptionView({ mobile }: { mobile?: boolean }) {
   const buildHtml = (safetyLines: string[], hx: Record<HxKind, PatientHxEntry[]>) => {
     const rxMirrored = new Set(rxDrugHistoryEntries(m.rxItems, isoToDdmmyyyy(m.ptDate)));
     const printableDrugHistory = m.drugHistory.filter((e) => !rxMirrored.has(e));
-    const followUp =
-      m.followUpNum && Number(m.followUpNum) > 0
+    // ⚕️ The follow-up prints as the DATE the doctor sees on the pad (visit date
+    // + number, +1 shifts included), in Bangla when BAN is on; the plain
+    // "1 month" text only when no date can be worked out.
+    const fuDate = followUpDate(m.ptDate, m.followUpNum, m.followUpUnit, m.followUpShift);
+    const fuMandatory = m.followUpMandatory ? (getKbdLang() === "bn" ? " (বাধ্যতামূলক)" : " (mandatory)") : "";
+    const followUp = fuDate
+      ? followUpLine(fuDate, getKbdLang()) + fuMandatory
+      : m.followUpNum && Number(m.followUpNum) > 0
         ? `${m.followUpNum} ${m.followUpUnit}${Number(m.followUpNum) > 1 ? "s" : ""}${m.followUpMandatory ? " (mandatory)" : ""}`
         : "";
 
@@ -242,6 +249,7 @@ export default function PrescriptionView({ mobile }: { mobile?: boolean }) {
       advice: m.advice,
       adviceTest: m.adviceTest,
       followUp,
+      followUpLabel: fuDate ? "" : undefined,
       // OPD + "extra page" → append a masked privacy copy as a second page.
       extraPrivacyPage: layout?.rxType === "opd" && layout?.opdLayout === "extra",
       // Page size + margins from Prescription settings (falls back to A4).

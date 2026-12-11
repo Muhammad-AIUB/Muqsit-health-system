@@ -21,6 +21,7 @@ import { useRxAlertInput } from "@/hooks/useRxAlertInput";
 import type { RxItem } from "@/types";
 import { isInlineEditField } from "@/lib/inlineEditFields";
 import Icon from "@/components/common/Icon";
+import { followUpDate, followUpLine } from "@/lib/followUpDate";
 
 export default function RightColumn({ mobile }: { mobile?: boolean }) {
   // Assembled here, matched inside RxPadAlerts's error boundary. Shared with
@@ -29,9 +30,11 @@ export default function RightColumn({ mobile }: { mobile?: boolean }) {
   const {
     rxItems, setRxItems,
     advice, setAdvice, adviceTest, setAdviceTest, allFieldValues,
-    followUpNum, setFollowUpNum, followUpUnit, setFollowUpUnit, followUpMandatory, setFollowUpMandatory,
+    followUpNum, setFollowUpNum, followUpUnit, setFollowUpUnit, followUpMandatory, setFollowUpMandatory, followUpShift, setFollowUpShift, ptDate,
     can, savedDrugAdvice, activeWorkstationId, currentPatientId, rxPadHeld, setRxPadHeld, editorEpoch,
   } = useMuqsit();
+
+  const fuDate = followUpDate(ptDate, followUpNum, followUpUnit, followUpShift);
 
   // ••• special advice (physician's design, 2026-09-24): which medicine's box is open.
   const [adviceBox, setAdviceBox] = useState<{ drug: string; generic?: string } | null>(null);
@@ -221,14 +224,14 @@ export default function RightColumn({ mobile }: { mobile?: boolean }) {
         <div>
         <span style={{ fontSize: 12, fontWeight: 500, color: C.n[800] }}>Follow-up</span>
         <div style={{ display: "flex", gap: 10, marginTop: 6, alignItems: "center", flexWrap: "wrap" }}>
-          <input type="number" min="1" value={followUpNum} onChange={(e) => setFollowUpNum(e.target.value)}
+          <input type="number" min="1" value={followUpNum} onChange={(e) => { setFollowUpNum(e.target.value); setFollowUpShift(0); }}
             placeholder="No." style={{ width: 60, padding: "6px 8px", borderRadius: 6, fontSize: 12, border: "1px solid " + C.n[300], outline: "none", background: C.n[0], color: C.n[900], fontFamily: "inherit", textAlign: "center" }} />
           <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: followUpUnit === "day" ? C.pri[600] : C.n[600], cursor: "pointer" }}>
-            <input type="radio" name="fuUnit" checked={followUpUnit === "day"} onChange={() => setFollowUpUnit("day")} style={{ accentColor: C.pri[400] }} />
+            <input type="radio" name="fuUnit" checked={followUpUnit === "day"} onChange={() => { setFollowUpUnit("day"); setFollowUpShift(0); }} style={{ accentColor: C.pri[400] }} />
             Day
           </label>
           <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: followUpUnit === "month" ? C.pri[600] : C.n[600], cursor: "pointer" }}>
-            <input type="radio" name="fuUnit" checked={followUpUnit === "month"} onChange={() => setFollowUpUnit("month")} style={{ accentColor: C.pri[400] }} />
+            <input type="radio" name="fuUnit" checked={followUpUnit === "month"} onChange={() => { setFollowUpUnit("month"); setFollowUpShift(0); }} style={{ accentColor: C.pri[400] }} />
             Month
           </label>
           <div style={{ width: 1, height: 20, background: C.n[200], margin: "0 2px" }}></div>
@@ -237,6 +240,17 @@ export default function RightColumn({ mobile }: { mobile?: boolean }) {
             Mandatory
           </label>
         </div>
+        {fuDate && (
+          <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 12, color: C.n[800] }}>{followUpLine(fuDate, "en")}</span>
+            <button type="button" onClick={() => setFollowUpShift(followUpShift + 1)} aria-label="Move the follow-up date one day later"
+              style={{ padding: "2px 8px", borderRadius: 6, fontSize: 12, fontWeight: 500, border: "1px solid " + C.pri[400], background: C.n[0], color: C.pri[600], cursor: "pointer", fontFamily: "inherit" }}>+1</button>
+            {followUpShift > 0 && (
+              <button type="button" onClick={() => setFollowUpShift(0)}
+                style={{ padding: "2px 6px", border: "none", background: "transparent", fontSize: 11, color: C.n[600], cursor: "pointer", fontFamily: "inherit", textDecoration: "underline" }}>reset</button>
+            )}
+          </div>
+        )}
         {followUpMandatory && followUpNum && (
           <div style={{ marginTop: 5, fontSize: 10.5, color: C.warn[800], background: C.warn[50], padding: "4px 10px", borderRadius: 4, display: "inline-block" }}>
             Reminder will be sent 2 days before follow-up date
