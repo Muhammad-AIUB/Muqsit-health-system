@@ -14,6 +14,29 @@ export class FakeMailService {
     this.approvals.push({ email, name });
   }
 
+  readonly resetCodes: { email: string; code: string }[] = [];
+  readonly passwordChanged: string[] = [];
+
+  async sendPasswordResetOtp(email: string, code: string): Promise<void> {
+    this.resetCodes.push({ email, code });
+  }
+
+  async sendPasswordChanged(email: string): Promise<void> {
+    this.passwordChanged.push(email);
+  }
+
+  // The reset code is issued after the HTTP response; `after` skips the codes
+  // already read.
+  async waitForResetCode(email: string, after = 0, timeoutMs = 5000): Promise<string> {
+    const until = Date.now() + timeoutMs;
+    for (;;) {
+      const hits = this.resetCodes.filter((o) => o.email === email);
+      if (hits.length > after) return hits[hits.length - 1].code;
+      if (Date.now() > until) throw new Error(`no reset code captured for ${email}`);
+      await new Promise((r) => setTimeout(r, 25));
+    }
+  }
+
   lastOtp(email: string): string | undefined {
     const hits = this.otps.filter((o) => o.email.toLowerCase() === email.toLowerCase());
     return hits[hits.length - 1]?.code;
@@ -33,6 +56,8 @@ export class FakeMailService {
   clear(): void {
     this.otps.length = 0;
     this.approvals.length = 0;
+    this.resetCodes.length = 0;
+    this.passwordChanged.length = 0;
   }
 }
 

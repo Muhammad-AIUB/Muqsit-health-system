@@ -50,7 +50,8 @@ doctor-facing banner, so validation messages are written for a clinician.
 
 Global `ThrottlerGuard`: **100 requests / minute / IP**. Auth routes layer
 tighter limits on top — `register` 5/min, `verify-email` 10/min, `resend-otp`
-3/min, `login` 5/min, `refresh` 30/min.
+3/min, `login` 5/min, `refresh` 30/min, `forgot-password` 3/min,
+`reset-password` 10/min.
 
 ### Validation
 
@@ -92,6 +93,8 @@ share one cookie. Removing that window brings back "everyone logs out on reload"
 | POST | `/auth/register` | public | `RegisterDto` → creates a pending account and emails a 6-digit OTP. 409 if a verified account already owns the email (matched case-insensitively) or the mobile number |
 | POST | `/auth/verify-email` | public | `{ email, otp }` — email matched case-insensitively to the stored account; an attempt is claimed atomically (max 5 per code) |
 | POST | `/auth/resend-otp` | public | `{ email }` |
+| POST | `/auth/forgot-password` | public | `{ identifier }` (email or mobile) → `200 { message }`, the same answer whether or not an account matches. Emails a 6-digit code (not to admin, trashed or unverified accounts); at most one a minute and 5 an hour per account. 3/min |
+| POST | `/auth/reset-password` | public | `{ identifier, otp, password }` (password rule as at registration) → `200 { message }`; 5 tries per code; ends every session of the account. One 400 message for every failure. 10/min |
 | POST | `/auth/login` | public | `{ identifier, password, remember? }` → `200 { user }` + sets both cookies |
 | POST | `/auth/refresh` | refresh cookie | — → `200 { user }` + rotated cookies |
 | POST | `/auth/logout` | refresh cookie | — → `204`, cookies cleared |

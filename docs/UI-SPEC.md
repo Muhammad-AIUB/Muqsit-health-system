@@ -209,7 +209,7 @@ The printed sheet is a legal document. It is built as an HTML string and **must 
 | Item | State |
 |---|---|
 | Research companion | Tab disabled; `ResearchView.tsx` exists but is not rendered (Compare / Export CSV unwired) |
-| "Forgot password?" | Drawn, no action |
+| "Forgot password?" | Opens `/forgot-password`: email or phone → 6-digit code by email → new password |
 | "Synced" dot | Static |
 | Settings: Badges / Ranking; Supervisors and role models | Disabled ("Coming soon") |
 | Patient Settings: "Data security level" | Disabled |

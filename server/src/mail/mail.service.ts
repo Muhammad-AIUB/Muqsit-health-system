@@ -99,4 +99,42 @@ export class MailService {
       replyTo: this.replyTo,
     });
   }
+
+  async sendPasswordResetOtp(email: string, code: string, minutes: number): Promise<void> {
+    const subject = `${code} is your Muqsit Health System password reset code`;
+    const text =
+      `Your Muqsit Health System password reset code is ${code}. It expires in ${minutes} minutes.\n\n` +
+      `If you did not ask to reset your password, ignore this email — your password has not changed.\n\n` +
+      `— Muqsit Health System`;
+    const html = `
+      <div style="font-family:sans-serif;max-width:420px;margin:auto">
+        <h2 style="color:#0F6E56">Reset your password</h2>
+        <p>Use the code below to set a new password:</p>
+        <p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#1A1A1A">${code}</p>
+        <p style="color:#6B6B6B;font-size:13px">This code expires in ${minutes} minutes. If you did not ask for it, ignore this email — your password has not changed.</p>
+      </div>`;
+
+    if (!this.transporter) {
+      this.logger.log(`[DEV OTP] password reset ${email} -> ${code}`);
+      return;
+    }
+
+    await this.transporter.sendMail({ from: this.from, to: email, subject, text, html, replyTo: this.replyTo });
+  }
+
+  // Tells the owner of the address that the password was changed by a reset.
+  async sendPasswordChanged(email: string): Promise<void> {
+    const subject = 'Your Muqsit Health System password was changed';
+    const text =
+      'The password of your Muqsit Health System account was just changed, and every device was signed out.\n\n' +
+      'If you did not do this, reset your password again now and contact support.\n\n' +
+      '— Muqsit Health System';
+
+    if (!this.transporter) {
+      this.logger.log(`[DEV MAIL] password changed -> ${email}`);
+      return;
+    }
+
+    await this.transporter.sendMail({ from: this.from, to: email, subject, text, replyTo: this.replyTo });
+  }
 }

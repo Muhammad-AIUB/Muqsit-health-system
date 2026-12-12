@@ -6,6 +6,7 @@ import { C, font } from "@/theme";
 import { inputSm, btnPrimary, btnSecondary, btnDisabled } from "@/theme/styles";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, authApi, uploadImage, type Profession, type RegisterInput } from "@/lib/api";
+import { PASSWORD_RE } from "@/lib/passwordRule";
 import { verifyNidNumber, type NidMatch } from "@/lib/ocr";
 import { IMAGE_ACCEPT } from "@/lib/imageFormats";
 import Icon from "@/components/common/Icon";
@@ -49,8 +50,6 @@ const docLabel = (p: Profession | ""): string => {
       return "Document / certificate";
   }
 };
-
-const PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
 const labelStyle = { fontSize: 12, color: C.n[600], display: "block", marginBottom: 5 } as const;
 const fieldStyle = { ...inputSm, padding: "10px 14px", fontSize: 13 } as const;

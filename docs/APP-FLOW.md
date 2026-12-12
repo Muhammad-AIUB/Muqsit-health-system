@@ -61,7 +61,7 @@ If email is not configured on the server, the code is never sent. That is config
 2. **Sign in** → `/prescription`, or the address the user was trying to reach (kept as `mhs_post_login`).
 3. Wrong credentials: "Invalid email/phone or password"; the user stays on `/login`.
 4. A reload keeps the session (httpOnly cookie, `/auth/me`). The access cookie lasts 15 minutes and is renewed silently; only a definitive refusal ends the session.
-5. "Forgot password?" is drawn but has no action in the code.
+5. "Forgot password?" → `/forgot-password`: email or phone → the app emails a 6-digit code (10 minutes, 5 tries; the screen says the same whether or not an account matches) → new password and retype → every signed-in device is signed out → **Sign in**. Admin accounts are not reset this way.
 
 ### 2.3 Choose a practice (workstation)
 1. After sign-in the app picks the user's own practice, or the first practice they assist.

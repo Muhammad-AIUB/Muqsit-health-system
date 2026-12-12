@@ -24,9 +24,11 @@ const KNOWN_STALE_DOC: string[] = [];
 // way into the API without a session — it must be a decision, not an accident.
 const PUBLIC_ROUTES: string[] = [
   // Pre-session by nature.
+  'POST /api/auth/forgot-password',
   'POST /api/auth/login',
   'POST /api/auth/register',
   'POST /api/auth/resend-otp',
+  'POST /api/auth/reset-password',
   'POST /api/auth/verify-email',
   // Authenticated by the refresh cookie, not the access token.
   'POST /api/auth/logout',

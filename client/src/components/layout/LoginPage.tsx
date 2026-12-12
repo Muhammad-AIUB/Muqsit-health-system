@@ -117,7 +117,6 @@ export default function LoginPage() {
   const [remember, setRemember] = useState(true);
   const [focused, setFocused] = useState<"identifier" | "password" | null>(null);
   const [capsLock, setCapsLock] = useState(false);
-  const [showForgot, setShowForgot] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -381,7 +380,7 @@ export default function LoginPage() {
             </div>
 
             {/* Remember + forgot */}
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: showForgot ? 10 : 22 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 22 }}>
               <label style={{ fontSize: 12.5, color: C.n[700], display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
                 <input
                   type="checkbox"
@@ -391,40 +390,10 @@ export default function LoginPage() {
                 />
                 Remember me
               </label>
-              <button
-                type="button"
-                className="login-link"
-                onClick={() => setShowForgot((s) => !s)}
-                aria-expanded={showForgot}
-                style={{ fontSize: 12.5, color: C.pri[600], fontWeight: 600 }}
-              >
+              <Link href="/forgot-password" className="login-link" style={{ fontSize: 12.5, color: C.pri[600], fontWeight: 600 }}>
                 Forgot password?
-              </button>
+              </Link>
             </div>
-
-            {showForgot && (
-              <div
-                role="status"
-                style={{
-                  fontSize: 12,
-                  lineHeight: 1.5,
-                  color: C.n[700],
-                  background: C.n[50],
-                  border: `1px solid ${C.n[200]}`,
-                  borderRadius: 10,
-                  padding: "10px 12px",
-                  marginBottom: 18,
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 8,
-                }}
-              >
-                <Icon name="mail" size={15} style={{ color: C.n[500], flexShrink: 0, marginTop: 1 }} />
-                {/* No reset route exists (server has none, nor the admin app):
-                    say so plainly rather than offer a link that does nothing. */}
-                <span>Password reset is not available in the app yet.</span>
-              </div>
-            )}
 
             {error && (
               <div

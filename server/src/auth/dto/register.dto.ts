@@ -19,6 +19,11 @@ export const PROFESSIONS = [
 
 export type Profession = (typeof PROFESSIONS)[number];
 
+// Shared with the password reset, so a reset cannot set a weaker password.
+export const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+export const PASSWORD_MESSAGE =
+  'Password must be at least 8 characters and include uppercase, lowercase, a number and a special character';
+
 export class RegisterDto {
   @IsString()
   @MinLength(2)
@@ -57,13 +62,7 @@ export class RegisterDto {
   @IsString()
   institutionCode?: string;
 
-  @Matches(
-    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/,
-    {
-      message:
-        'Password must be at least 8 characters and include uppercase, lowercase, a number and a special character',
-    },
-  )
+  @Matches(PASSWORD_RULE, { message: PASSWORD_MESSAGE })
   password!: string;
 
   // Cloudinary URLs produced by POST /uploads/image on the client.

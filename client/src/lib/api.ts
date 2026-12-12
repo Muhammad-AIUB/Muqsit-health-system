@@ -218,6 +218,8 @@ const NO_REFRESH_PATHS = [
   "/auth/register",
   "/auth/verify-email",
   "/auth/resend-otp",
+  "/auth/forgot-password",
+  "/auth/reset-password",
 ];
 const skipRefresh = (path: string) => NO_REFRESH_PATHS.some((p) => path.startsWith(p));
 
@@ -311,6 +313,10 @@ export const authApi = {
     apiFetch<MessageResponse>("/auth/verify-email", { method: "POST", body: JSON.stringify({ email, otp }) }),
   resendOtp: (email: string) =>
     apiFetch<MessageResponse>("/auth/resend-otp", { method: "POST", body: JSON.stringify({ email }) }),
+  forgotPassword: (identifier: string) =>
+    apiFetch<MessageResponse>("/auth/forgot-password", { method: "POST", body: JSON.stringify({ identifier }) }),
+  resetPassword: (identifier: string, otp: string, password: string) =>
+    apiFetch<MessageResponse>("/auth/reset-password", { method: "POST", body: JSON.stringify({ identifier, otp, password }) }),
   logout: () => apiFetch<void>("/auth/logout", { method: "POST" }),
   me: () => apiFetch<AuthUser>("/auth/me"),
 };
