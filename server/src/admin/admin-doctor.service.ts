@@ -10,6 +10,7 @@ import { checkScores, POINT_CRITERIA, readStoredScores, type PointScores } from 
 export interface DoctorSettings {
   isolated: boolean;
   hideMhsLogo: boolean;
+  freeAccess: boolean;
 }
 
 export interface DoctorPointScores {
@@ -20,7 +21,8 @@ export interface DoctorPointScores {
 
 // What the admin console does for ONE doctor's account beyond registration
 // (physician's sheet, 16/11/2026): the doctor's patient numbers as the doctor
-// sees them, the two switches of Profile settings, and the Point system.
+// sees them, the two switches of Profile settings, the "Free" mark, and the Point
+// system.
 //
 // Every route that reaches here is `@Roles('admin')`. The doctor is taken from
 // the URL — here, and only here, that is right: the admin is not working inside a
@@ -39,16 +41,16 @@ export class AdminDoctorService {
   private async doctor(id: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },
-      select: { id: true, role: true, isolated: true, hideMhsLogo: true },
+      select: { id: true, role: true, isolated: true, hideMhsLogo: true, freeAccess: true },
     });
     if (!user || user.role !== 'professional') throw new NotFoundException('Registration not found');
     return user;
   }
 
-  // ── Profile settings: the two switches ───────────────────────────────
+  // ── Profile settings: the two switches and the "Free" mark ───────────
   async getSettings(id: string): Promise<DoctorSettings> {
     const u = await this.doctor(id);
-    return { isolated: u.isolated, hideMhsLogo: u.hideMhsLogo };
+    return { isolated: u.isolated, hideMhsLogo: u.hideMhsLogo, freeAccess: u.freeAccess };
   }
 
   async updateSettings(id: string, dto: DoctorSettingsDto, adminId: string): Promise<DoctorSettings> {
@@ -58,18 +60,19 @@ export class AdminDoctorService {
     const data: Partial<DoctorSettings> = {};
     if (typeof dto.isolated === 'boolean') data.isolated = dto.isolated;
     if (typeof dto.hideMhsLogo === 'boolean') data.hideMhsLogo = dto.hideMhsLogo;
+    if (typeof dto.freeAccess === 'boolean') data.freeAccess = dto.freeAccess;
     if (Object.keys(data).length === 0) {
-      throw new BadRequestException('Send isolated, hideMhsLogo, or both.');
+      throw new BadRequestException('Send isolated, hideMhsLogo or freeAccess.');
     }
     const u = await this.prisma.user.update({
       where: { id },
       data,
-      select: { isolated: true, hideMhsLogo: true },
+      select: { isolated: true, hideMhsLogo: true, freeAccess: true },
     });
-    // Who changed what, for whoever asks later: these two switches decide whose
-    // patients can be opened and what a prescription carries.
+    // Who changed what, for whoever asks later: these decide whose patients
+    // can be opened, what a prescription carries and who is asked to pay.
     this.log.log(`settings user=${id} by=${adminId} ${JSON.stringify(data)}`);
-    return { isolated: u.isolated, hideMhsLogo: u.hideMhsLogo };
+    return { isolated: u.isolated, hideMhsLogo: u.hideMhsLogo, freeAccess: u.freeAccess };
   }
 
   // ── Point system ─────────────────────────────────────────────────────

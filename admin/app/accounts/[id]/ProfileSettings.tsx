@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { adminApi, ApiError, type DoctorSettings, type PointScoresAnswer, type Registration } from "@/lib/api";
+import { freeQuestion } from "@/lib/freeAccess";
 import { buildScoresBody, draftsFrom, isChanged, POINT_MAX, POINT_MIN, SCORE_PROBLEM } from "@/lib/points";
 import { Dialog, type Question } from "../../Dialog";
 import { btnOff, btnPri, C, card, errBox, h2, note } from "./ui";
 import { useLoad } from "./useLoad";
 
-// Account → "Profile settings" (physician's sheet, 16/11/2026): two switches and
-// the Point system.
+// Account → "Profile settings" (physician's sheet, 16/11/2026): two switches, the
+// "Free" mark and the Point system.
 
 const two = (n: number) => String(n).padStart(2, "0");
 // dd/mm/yyyy, hh:mm — written out, never `toLocaleString()` (admin/CLAUDE.md).
@@ -26,7 +27,7 @@ export default function ProfileSettings({ reg, onSettings }: { reg: Registration
   );
 }
 
-// ── The two switches ───────────────────────────────────────────────────
+// ── The switches ───────────────────────────────────────────────────────
 // Each is saved the moment it is ticked, after asking, and the box shows what the
 // SERVER answered — never what was pressed. A switch that failed is the same box
 // with OK only, and stays as it was.
@@ -75,6 +76,15 @@ function Switches({ reg, onSettings }: { reg: Registration; onSettings: (s: Doct
           void change("hideMhsLogo", next, next
             ? { title: `Remove the MHS logo for ${who}?`, body: "It will be gone from this doctor's screens and from every prescription this doctor prints from now on. “By EXHORT” stays.", confirm: "Remove logo" }
             : { title: `Show the MHS logo again for ${who}?`, body: "It will be back on this doctor's screens and on printed prescriptions.", confirm: "Show logo" })}
+      />
+
+      <Switch
+        id="freeAccess"
+        checked={reg.freeAccess}
+        busy={busy === "freeAccess"}
+        title="Free"
+        text="Ticked: no monthly subscription is asked of this doctor, in whichever tier the account is. SMS are still bought."
+        onChange={(next) => void change("freeAccess", next, freeQuestion(who, next))}
       />
 
       {ask && <Dialog title={ask.title} body={ask.body} confirm={ask.confirm} danger={ask.danger} onAnswer={ask.answer} />}

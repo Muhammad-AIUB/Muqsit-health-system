@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Dialog, type Question } from "./Dialog";
+import { freeQuestion } from "@/lib/freeAccess";
 import {
   adminApi,
   ApiError,
@@ -346,7 +347,10 @@ function AccountsPage({ mode }: { mode: NavId }) {
                         </div>
                       )}
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontWeight: 600 }}>{r.name}</div>
+                        <div style={{ fontWeight: 600 }}>
+                          {r.name}
+                          {r.freeAccess && <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 999, background: C.okLight, color: C.okDark }}>Free</span>}
+                        </div>
                         <div style={tdSub}>{r.profession ? PROFESSION_LABELS[r.profession] ?? r.profession : "—"}</div>
                       </div>
                     </div>
@@ -359,6 +363,7 @@ function AccountsPage({ mode }: { mode: NavId }) {
                     <span style={{ fontSize: 11.5, fontWeight: 600, padding: "3px 10px", borderRadius: 999, background: badge.bg, color: badge.fg }}>
                       {r.approvalStatus}
                     </span>
+                    {!trash && <FreeTick reg={r} onChanged={load} />}
                   </td>
                   {trash && (
                     <td style={td}>
@@ -509,6 +514,42 @@ function RowActions({ reg, mode, onChanged }: { reg: Registration; mode: NavId; 
         <button onClick={() => void run(() => adminApi.hardDelete(reg.id), { title: `Permanently delete ${reg.name}?`, body: "This cannot be undone.", confirm: "Delete permanently", danger: true })} style={actOutline(C.dangerDark)} disabled={busy}>Delete permanently</button>
       )}
     </div>
+  );
+}
+
+// ── The "Free" mark ───────────────────────────────────────────
+// Ticked: no monthly subscription is asked of this doctor. It is not a tier —
+// the account stays in its list and keeps what that tier can do. Asked first,
+// and the box shows what the list reloaded from the server says.
+function FreeTick({ reg, onChanged }: { reg: Registration; onChanged: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState<(Question & { answer: (ok: boolean) => void }) | null>(null);
+  const [failed, setFailed] = useState("");
+
+  const change = async (next: boolean) => {
+    const ok = await new Promise<boolean>((answer) => setAsk({ ...freeQuestion(reg.name, next), answer }));
+    setAsk(null);
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await adminApi.updateSettings(reg.id, { freeAccess: next });
+      await onChanged();
+    } catch (e) {
+      setFailed(e instanceof ApiError ? e.message : "The change was not made. Check your internet connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6, fontSize: 12, color: C.n600, cursor: busy ? "wait" : "pointer", whiteSpace: "nowrap" }}>
+        <input type="checkbox" checked={reg.freeAccess} disabled={busy} onChange={(e) => void change(e.target.checked)} aria-label={`Free access for ${reg.name}`} style={{ accentColor: C.pri }} />
+        Free
+      </label>
+      {ask && <Dialog title={ask.title} body={ask.body} confirm={ask.confirm} onAnswer={ask.answer} />}
+      {failed && <Dialog title="That did not work" body={failed} onAnswer={() => setFailed("")} />}
+    </>
   );
 }
 

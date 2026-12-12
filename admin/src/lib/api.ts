@@ -45,6 +45,7 @@ export interface Registration {
   // Profile settings (16/11/2026): see `DoctorSettings`.
   isolated: boolean;
   hideMhsLogo: boolean;
+  freeAccess: boolean;
   createdAt: string;
   updatedAt: string;
   // Only populated by getRegistration(id) (the View-details print page).
@@ -137,13 +138,16 @@ export interface PaymentRequestRow {
   balance: number;
 }
 
-// Account → Profile settings (physician's sheet, 16/11/2026): the two switches.
+// Account → Profile settings (physician's sheet, 16/11/2026): the two switches,
+// and the "Free" mark (also ticked from the account list).
 export interface DoctorSettings {
   /** This practice works on its own patients only — no opening another doctor's
    *  patient with the patient's code, and none of its own opened that way. */
   isolated: boolean;
   /** The practice's screens and printed prescriptions leave the MHS mark off. */
   hideMhsLogo: boolean;
+  /** No monthly subscription is asked of this doctor, in whichever tier they are. */
+  freeAccess: boolean;
 }
 
 // Account → Profile settings → Point system: ten criteria, a whole number 1–10
@@ -193,7 +197,7 @@ export const adminApi = {
 
   // ── Account → Profile settings ──
   getSettings: (id: string) => apiFetch<DoctorSettings>(`/admin/users/${enc(id)}/settings`),
-  // Either switch or both; one that is not sent stays as it is.
+  // Any of them; one that is not sent stays as it is.
   updateSettings: (id: string, patch: Partial<DoctorSettings>) =>
     apiFetch<DoctorSettings>(`/admin/users/${enc(id)}/settings`, { method: "PATCH", body: JSON.stringify(patch) }),
   getPointScores: (id: string) => apiFetch<PointScoresAnswer>(`/admin/users/${enc(id)}/point-scores`),

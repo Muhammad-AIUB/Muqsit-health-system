@@ -111,7 +111,7 @@ for `computer_operator`), `nidNo`, `designation`, `specialty`, `institutionCode?
 **User object** returned by login / refresh / `/auth/me`:
 
 ```ts
-{ id, email, name, displayName, role, accountTier }
+{ id, email, name, displayName, role, accountTier, freeAccess }
 ```
 
 `accountTier` must keep being returned — the client's tier gates read it from the
@@ -237,8 +237,8 @@ admin app.
 | DELETE | `/admin/registrations/:id` | — | **soft** delete → Trash, recoverable |
 | DELETE | `/admin/registrations/:id/permanent` | — | permanent. Patients survive (`Patient.doctorId` → `SetNull`); that doctor's own prescriptions cascade. 409 while the account wrote messages in other doctors' patient chats (they would cascade away) |
 | POST | `/admin/users/:id/revoke-sessions` | — | force-logout; returns the number of refresh tokens revoked |
-| GET | `/admin/users/:id/settings` | — | **Profile settings** (physician's sheet 16/11/2026) → `{ isolated, hideMhsLogo }`, both default `false`. `:id` must be a professional account (an unknown id, or an admin, is 404). The same two fields ride on every registration (`/admin/registrations`, `/:id`) |
-| PATCH | `/admin/users/:id/settings` | `{ isolated?, hideMhsLogo? }` | either or both, booleans only; a field not sent is left as it is; neither sent → 400. Nothing else (role, tier, approval…) can be set through it: the `ValidationPipe` drops it. Logged with who changed what. `isolated`: this practice neither opens other practices' patients with the patient's code nor can have its own opened that way — and closes access already given (see `patients/reach.ts`). `hideMhsLogo`: the practice's screens and printed prescriptions leave the MHS mark off; "By EXHORT" stays |
+| GET | `/admin/users/:id/settings` | — | **Profile settings** (physician's sheet 16/11/2026) → `{ isolated, hideMhsLogo, freeAccess }`, all default `false`. `:id` must be a professional account (an unknown id, or an admin, is 404). The same fields ride on every registration (`/admin/registrations`, `/:id`) |
+| PATCH | `/admin/users/:id/settings` | `{ isolated?, hideMhsLogo?, freeAccess? }` | any of them, booleans only; a field not sent is left as it is; none sent → 400. `freeAccess` (12/12/2026): no monthly subscription is asked of this doctor — the doctor app leaves Renew off their Payment screen; the tier is unchanged and decides what the account can do. Nothing else (role, tier, approval…) can be set through it: the `ValidationPipe` drops it. Logged with who changed what. `isolated`: this practice neither opens other practices' patients with the patient's code nor can have its own opened that way — and closes access already given (see `patients/reach.ts`). `hideMhsLogo`: the practice's screens and printed prescriptions leave the MHS mark off; "By EXHORT" stays |
 | GET | `/admin/users/:id/point-scores` | — | **Point system** → `{ criteria: [{ key, label }] (the sheet's ten, in order), scores: { [key]: 1..10 } (only the ones scored), updatedAt \| null }`. Never returned by any doctor-facing route |
 | PUT | `/admin/users/:id/point-scores` | `{ scores: { [key]: 1..10 \| null } }` | the WHOLE set: a criterion sent as `null` or left out is cleared (never 0). Each value must be a whole number from 1 to 10 — 7.5, "7", 0, 11 are 400 naming the criterion, and one bad value refuses the lot; so does a key that is not one of the ten (`constructor` and `__proto__` included: 400, not a 500). `scores` is read raw from the body, not through a DTO class (`docs/rules/validation-and-dto.md`); a body without it, or with `null`, an array or a string, is a 400 too. Returns the saved set as `GET` does |
 | GET | `/admin/users/:id/statistics/chambers` | — | **Dr's patient data**: the doctor's live chambers for the dropdown, default first → `[{ id, name, isDefault }]`. READ ONLY — unlike the doctor's own `GET /chambers` it never makes the default chamber |

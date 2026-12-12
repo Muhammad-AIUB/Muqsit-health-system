@@ -10,7 +10,7 @@ Moved verbatim from the root `CLAUDE.md` on 2026-09-24 to keep that file short. 
 
 ### People and access → [`domain/people-and-patient.md`](domain/people-and-patient.md)
 
-- **Account tiers** — `primary`/`premium` own a practice ("workstation"); `secondary` can only work as someone's assistant. New signups start `secondary`; admin app promotes.
+- **Account tiers** — `primary`/`premium` own a practice ("workstation"); `secondary` can only work as someone's assistant. New signups start `secondary`; admin app promotes. **Free** (physician, 12/12/2026): a tick on the account, not a tier — whichever tier the admin keeps the doctor in, they use it without the monthly subscription (Renew is not offered; SMS are still bought). Nothing in the app blocks a doctor for not paying.
 - **Workstation** — The practice a request acts on: client sends `X-Workstation: <doctorId>`; server resolves owner/assistant + permissions.
 - **Assistant** — A user another doctor added (`Assistant` table) with granted permission keys; works inside that doctor's workstation.
 - **Ward / IPD team** — A Ward is a named group of admitted patients in one practice; its team (`IpdTeamMember`) has per-member `ipd.*` keys, managed owner-only. Not yet built: the team member's own login.

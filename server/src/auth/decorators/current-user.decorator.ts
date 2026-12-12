@@ -7,6 +7,7 @@ export interface AuthenticatedUser {
   displayName?: string | null;
   role: string;
   accountTier?: string;
+  freeAccess?: boolean;
 }
 
 export const CurrentUser = createParamDecorator(

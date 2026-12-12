@@ -22,6 +22,8 @@ export interface AuthUser {
   displayName?: string | null;
   role: string;
   accountTier?: string;
+  // The admin's "Free" mark: no monthly subscription is asked of this doctor.
+  freeAccess?: boolean;
 }
 
 export interface AuthResponse {

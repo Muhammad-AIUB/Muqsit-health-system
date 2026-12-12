@@ -254,7 +254,7 @@ Feature groups:
 ## 3. Admin (`admin/`)
 - `admin/app/page.tsx` — the console: `LoginForm`, `Dashboard` (the open list is kept in `?tab=`), `AccountsPage` (registrations by status + `RowActions`; "View details" is a `Link`), `PaymentsPage`. `admin/app/Dialog.tsx` — the page's own confirm / failure box.
 - `admin/app/accounts/[id]/` — one account's page (16/11/2026): `page.tsx` (Back, the three tabs, `ProfileRecord` — the print record), `PatientData.tsx` + `BarChart.tsx` (the doctor's Statistics), `ProfileSettings.tsx` (switches + Point system), `useLoad.ts` (keyed read), `ui.ts` (colours, shared styles).
-- `admin/src/lib/statistics.ts` (copy of the client's), `admin/src/lib/points.ts` (the typed score).
+- `admin/src/lib/statistics.ts` (copy of the client's), `admin/src/lib/points.ts` (the typed score), `admin/src/lib/freeAccess.ts` (the question asked before the "Free" tick).
 - `admin/app/layout.tsx`, `globals.css`, `icon.svg`.
 - `admin/src/lib/api.ts` — own `apiFetch` (cookie + refresh) and `adminApi` → `/admin/registrations…`, `/admin/users/:id/revoke-sessions`, `/admin/payment-requests…`.
 - `admin/next.config.mjs` — `reactStrictMode`, `images.unoptimized`, font caching. Scripts: `next dev/start -p 3001`.

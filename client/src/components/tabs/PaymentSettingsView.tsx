@@ -4,6 +4,7 @@ import { useState } from "react";
 import { C, font } from "@/theme";
 import { btnDisabled, btnPrimary, btnSecondary, fieldLabel, inputMd } from "@/theme/styles";
 import Icon from "@/components/common/Icon";
+import { useAuth } from "@/context/AuthContext";
 import { Loading, LoadError } from "@/components/common/ListState";
 import { useMuqsit } from "@/context/MuqsitContext";
 import { useCreatePaymentRequest, usePaymentRequests, useSmsLedger, useSmsWallet } from "@/hooks/useSms";
@@ -29,9 +30,12 @@ const wholeNumber = (text: string): number | null => (/^\d+$/.test(text.trim()) 
 // "Renew means monthly subscription fees" (physician, 01/11/2026): Renew asks to
 // renew the doctor's MONTHLY subscription. No price or package is set here — the
 // doctor types the number of SMS or months, and the amount.
+// A doctor the admin has marked "Free" (physician, 12/12/2026) owes no
+// subscription: Renew is not offered. SMS are still bought.
 export default function PaymentSettingsView({ onBack }: { onBack: () => void }) {
   const { isAssistantMode } = useMuqsit();
   const owner = !isAssistantMode;
+  const free = useAuth().user?.freeAccess === true;
   const wallet = useSmsWallet();
   const ledger = useSmsLedger(owner);
   const requests = usePaymentRequests(owner);
@@ -65,7 +69,7 @@ export default function PaymentSettingsView({ onBack }: { onBack: () => void }) 
           <Card>
             <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 10 }}>Choose an option</div>
             <div role="group" aria-label="Payment options" style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              {(["renew", "sms"] as const).map((o) => (
+              {(free ? (["sms"] as const) : (["renew", "sms"] as const)).map((o) => (
                 <button
                   key={o}
                   type="button"
@@ -77,9 +81,10 @@ export default function PaymentSettingsView({ onBack }: { onBack: () => void }) 
                 </button>
               ))}
             </div>
+            {free && <div style={{ fontSize: 12.5, color: C.ok[800], marginTop: 10 }}>Your account is free: there is no subscription to renew.</div>}
             {option && <RequestForm key={option} kind={option} onDone={() => setOption(null)} />}
             <div style={{ fontSize: 12, color: C.n[600], marginTop: 12 }}>
-              There is no online payment in the app. Your request goes to the Muqsit admin; after your payment has been received the admin adds the SMS to your balance (or renews your monthly subscription), and the request below shows Done.
+              There is no online payment in the app. Your request goes to the Muqsit admin; after your payment has been received the admin adds the SMS to your balance{free ? "" : " (or renews your monthly subscription)"}, and the request below shows Done.
             </div>
           </Card>
 

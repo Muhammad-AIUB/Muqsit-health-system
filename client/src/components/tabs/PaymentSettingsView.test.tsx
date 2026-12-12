@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const mocks = vi.hoisted(() => ({
   assistant: false,
+  free: false,
   wallet: vi.fn(),
   ledger: vi.fn(),
   paymentRequests: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   smsApi: { wallet: mocks.wallet, ledger: mocks.ledger, paymentRequests: mocks.paymentRequests, createPaymentRequest: mocks.createPaymentRequest },
 }));
 vi.mock("@/context/MuqsitContext", () => ({ useMuqsit: () => ({ isAssistantMode: mocks.assistant, setActiveTab: vi.fn() }) }));
+vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { freeAccess: mocks.free } }) }));
 vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
 // The other settings pages are not under test here.
 vi.mock("./ManageAssistantsView", () => ({ default: () => null }));
@@ -44,6 +46,7 @@ const page = () =>
 
 beforeEach(() => {
   mocks.assistant = false;
+  mocks.free = false;
   mocks.pathname = "/settings";
   mocks.wallet.mockReset().mockResolvedValue({ balance: 42 });
   mocks.ledger.mockReset().mockResolvedValue([
@@ -132,6 +135,15 @@ describe("Settings → Payment", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send Renew request" }));
     await screen.findByText(/Request sent to the admin/);
     expect(mocks.createPaymentRequest).toHaveBeenLastCalledWith({ kind: "renew", quantity: 3 });
+  });
+
+  it("a doctor marked Free is not offered Renew, and can still buy SMS", async () => {
+    mocks.free = true;
+    page();
+    const group = screen.getByRole("group", { name: "Payment options" });
+    expect(Array.from(group.querySelectorAll("button")).map((b) => b.textContent)).toEqual(["Buy SMS"]);
+    expect(screen.getByText("Your account is free: there is no subscription to renew.")).toBeTruthy();
+    expect(screen.queryByText(/renews your monthly subscription/)).toBeNull();
   });
 
   it("an assistant sees the balance and nothing else", async () => {

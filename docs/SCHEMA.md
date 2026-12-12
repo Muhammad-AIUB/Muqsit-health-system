@@ -90,6 +90,7 @@ Every login. Doctors, nurses, technologists, computer operators and back-office 
 | `investigationGroups` | Json, default `[]` | `[{ name, tests: string[] }]` — the user's own test groups |
 | `isolated` | Boolean, default `false` | set by the admin (Profile settings, 16/11/2026): this practice neither opens other practices' patients with the patient's code nor has its own opened that way; closes access already given (`manual-admin-settings-and-patient-access.sql`) |
 | `hideMhsLogo` | Boolean, default `false` | set by the admin: the practice's screens and printed prescriptions leave the MHS mark off; "By EXHORT" stays (same file) |
+| `freeAccess` | Boolean, default `false` | the admin's "Free" mark: no monthly subscription is asked of this doctor; independent of `accountTier` (`manual-free-access.sql`) |
 
 Indexes: `approvalStatus`, `deletedAt`.
 Relations: owns `Patient`, `Prescription`, `Chamber`, `OtherCertificate`, `PrescriptionTemplate`, `ActivityLog`, `Ward`, the learned/advice tables below, and has at most one `PrescriptionLayout`, `PrescriptionDraft` and `DoctorRevisionNote`. Also `Assistant` (both sides), `RefreshToken`, `PatientChatMessage` (as author), `PatientSupervisor` (as supervising doctor), `IpdTeamMember`, `SupervisedDraft`, `DoctorPointScore`, `PatientAccessGrant` / `PatientAccessCode` (as the practice that asks). The OPD-chamber, SMS and payment tables carry a `doctorId` with no relation to `User`.
@@ -498,6 +499,7 @@ Whether a file has been applied to the shared database is **not recorded in the 
 | File | What it adds |
 |---|---|
 | `manual-admin-settings-and-patient-access.sql` | `User.isolated`, `User.hideMhsLogo`; `DoctorPointScore`, `PatientAccessGrant`, `PatientAccessCode` tables (16/11/2026). **Apply BEFORE the release**: every read of a `User` asks for the two columns |
+| `manual-free-access.sql` | `User.freeAccess` (12/12/2026). Applied to the shared database on 12/12/2026 |
 | `manual-activity-imageurl.sql` | `ActivityLog.imageUrl` |
 | `manual-activity-log.sql` | `ActivityLog` table + `(doctorId, createdAt)` index |
 | `manual-doctor-patient-note.sql` | `DoctorPatientNote` table (private note per user and patient) |

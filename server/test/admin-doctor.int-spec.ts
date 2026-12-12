@@ -31,7 +31,7 @@ describe('admin → one doctor\'s account', () => {
   afterAll(async () => { await t.close(); });
 
   beforeEach(async () => {
-    await t.prisma.user.updateMany({ data: { isolated: false, hideMhsLogo: false } });
+    await t.prisma.user.updateMany({ data: { isolated: false, hideMhsLogo: false, freeAccess: false } });
     await t.prisma.doctorPointScore.deleteMany({});
     // The statistics tests count visits, chambers and patients: each starts from
     // none, or a number would be the sum of the tests before it. (Visits go before
@@ -71,19 +71,19 @@ describe('admin → one doctor\'s account', () => {
 
   describe('Profile settings — the two switches', () => {
     it('both are off for an account that was never touched', async () => {
-      expect((await settings()).body).toEqual({ isolated: false, hideMhsLogo: false });
+      expect((await settings()).body).toEqual({ isolated: false, hideMhsLogo: false, freeAccess: false });
     });
 
     it('each is set on its own, and the other is left as it was', async () => {
-      expect((await patch({ isolated: true })).body).toEqual({ isolated: true, hideMhsLogo: false });
-      expect((await patch({ hideMhsLogo: true })).body).toEqual({ isolated: true, hideMhsLogo: true });
-      expect((await patch({ isolated: false })).body).toEqual({ isolated: false, hideMhsLogo: true });
+      expect((await patch({ isolated: true })).body).toEqual({ isolated: true, hideMhsLogo: false, freeAccess: false });
+      expect((await patch({ hideMhsLogo: true })).body).toEqual({ isolated: true, hideMhsLogo: true, freeAccess: false });
+      expect((await patch({ isolated: false })).body).toEqual({ isolated: false, hideMhsLogo: true, freeAccess: false });
       const row = await t.prisma.user.findUnique({ where: { id: doctor.id } });
       expect([row?.isolated, row?.hideMhsLogo]).toEqual([false, true]);
     });
 
     it('both at once', async () => {
-      expect((await patch({ isolated: true, hideMhsLogo: true })).body).toEqual({ isolated: true, hideMhsLogo: true });
+      expect((await patch({ isolated: true, hideMhsLogo: true })).body).toEqual({ isolated: true, hideMhsLogo: true, freeAccess: false });
     });
 
     it('says the same thing twice without harm (setting what is already set)', async () => {
@@ -91,12 +91,12 @@ describe('admin → one doctor\'s account', () => {
       expect((await patch({ isolated: true })).body.isolated).toBe(true);
     });
 
-    it.each([[{}], [{ isolated: 'yes' }], [{ isolated: 1 }], [{ hideMhsLogo: null }], [{ isolated: [] }]])(
+    it.each([[{}], [{ isolated: 'yes' }], [{ isolated: 1 }], [{ hideMhsLogo: null }], [{ isolated: [] }], [{ freeAccess: 'yes' }], [{ freeAccess: null }]])(
       '%j is refused, and nothing is changed',
       async (body) => {
         const r = await patch(body);
         expect(r.status).toBe(400);
-        expect((await settings()).body).toEqual({ isolated: false, hideMhsLogo: false });
+        expect((await settings()).body).toEqual({ isolated: false, hideMhsLogo: false, freeAccess: false });
       },
     );
 
@@ -114,6 +114,15 @@ describe('admin → one doctor\'s account', () => {
       expect(one).toMatchObject({ isolated: false, hideMhsLogo: true });
       const list = (await adm.get('/api/admin/registrations')).body as Array<{ id: string; hideMhsLogo: boolean }>;
       expect(list.find((x) => x.id === doctor.id)?.hideMhsLogo).toBe(true);
+    });
+
+    it('the Free mark is set on its own, stays through a tier move, and reaches the doctor\'s own sign-in data', async () => {
+      expect((await patch({ freeAccess: true })).body).toEqual({ isolated: false, hideMhsLogo: false, freeAccess: true });
+      expect((await doc.get('/api/auth/me')).body.freeAccess).toBe(true);
+      for (const tier of ['secondary', 'premium', 'primary']) {
+        expect((await adm.patch(`/api/admin/registrations/${doctor.id}/tier`).send({ tier })).body.freeAccess).toBe(true);
+      }
+      expect((await patch({ freeAccess: false })).body.freeAccess).toBe(false);
     });
 
     it('the doctor\'s own screens see it, through the workstation listing', async () => {

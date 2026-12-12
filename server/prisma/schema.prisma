@@ -45,6 +45,9 @@ model User {
   approvalStatus  String  @default("pending") // pending | approved | suspended | rejected
   rejectionReason String?
   accountTier     String  @default("secondary") // secondary (new sign-ups) | primary (admin-promoted)
+  // Admin's "Free" mark: no monthly subscription is asked of this doctor. The
+  // tier still decides what the account can do.
+  freeAccess      Boolean @default(false)
   // Soft-delete: non-null → the account lives in Trash (recoverable). A
   // restorative admin action (approve / move tier) clears it back to null.
   deletedAt       DateTime?
