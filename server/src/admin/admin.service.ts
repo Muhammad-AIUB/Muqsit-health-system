@@ -102,11 +102,11 @@ export class AdminService {
     }
     // Moving an account to a tier is restorative for a normal account: pull it
     // out of Trash and, if it was only pending, approve it so it isn't stranded
-    // in a non-approved state (finding #30). But it must NOT silently lift a
-    // deliberate access denial — a suspended or rejected account keeps that
-    // status until an admin explicitly approves it.
-    const denied =
-      user.approvalStatus === 'suspended' || user.approvalStatus === 'rejected';
+    // in a non-approved state (finding #30).
+    // A suspension has no end date. It ends only when the admin removes it
+    // (approve) or moves the account to a tier (owner, 13/12/2026). A rejection
+    // is never lifted by a move.
+    const denied = user.approvalStatus === 'rejected';
     const updated = await this.users.update(id, {
       accountTier: tier,
       deletedAt: null,

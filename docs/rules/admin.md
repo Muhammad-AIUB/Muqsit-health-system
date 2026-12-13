@@ -7,6 +7,7 @@
 ## At a glance
 
 - Deleting a doctor must not delete their patients: `hardDelete` relies on `onDelete: SetNull`; orphans are unreachable; findability needs its own access design, never bolted onto a delete path.
+- Suspend has no end date: only Unsuspend (approve) or a move to a tier ends it; Trash and a second sign-up never do.
 
 - "View details" opens the account's own page in the SAME tab (Back + Profile / Dr's patient data / Profile settings), not a print-only new tab; Back returns to the list the account is in (`?tab=`).
 - Dr's patient data is the doctor's own Statistics, read only, through the same service and chamber rule (`chamber-scope.ts`); reading it never writes (no default chamber is made); the admin's copy of the helpers is held to the client's by `client/src/lib/adminCopies.test.ts`.
@@ -16,6 +17,16 @@
 ---
 
 # The rules, in full
+
+## Suspend has no end date (owner, 13/12/2026)
+
+The owner: "Date limit nai. Ami suspend korle jotokhon remove or move to primary or secondary na korle suspend ei thakbe." Asked the same day whether a move to Premium ends it too: yes.
+
+- Nothing ends a suspension by time.
+- It ends by the admin's hand only: **Unsuspend** (the approve route), or a move to **Primary**, **Secondary** or **Premium** (`admin.service.ts#setTier`). Until this date a move kept the suspension (finding #30); the owner's rule replaces that. A rejection is still never lifted by a move.
+- Restoring from Trash to a tier is such a move; moving to Trash is not.
+- Signing up again with the same email (possible while the email was never verified) keeps `suspended` (`auth.service.ts#register`); it used to reset the account to `pending`.
+- The confirm box of Suspend and of a move says which of these happens. Pinned by `server/test/admin-suspend.int-spec.ts`.
 
 ## Account page — Profile settings, Point system, Dr's patient data (physician's sheet, 16/11/2026)
 

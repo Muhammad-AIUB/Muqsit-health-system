@@ -96,7 +96,8 @@ export class AuthService {
       nidBackUrl: dto.nidBackUrl,
       profilePictureUrl: dto.profilePictureUrl ?? null,
       emailVerified: false,
-      approvalStatus: 'pending',
+      // Signing up again never ends a suspension: only the admin does that.
+      approvalStatus: existing?.approvalStatus === 'suspended' ? 'suspended' : 'pending',
       accountTier: 'secondary', // every new sign-up starts as secondary
     };
 

@@ -235,8 +235,8 @@ admin app.
 | GET | `/admin/registrations/:id` | — | |
 | PATCH | `/admin/registrations/:id/approve` | — | |
 | PATCH | `/admin/registrations/:id/reject` | `{ reason }` | reason is required |
-| PATCH | `/admin/registrations/:id/suspend` | — | |
-| PATCH | `/admin/registrations/:id/tier` | `{ tier: "primary" \| "secondary" \| "premium" }` | tier drives the workstation gate |
+| PATCH | `/admin/registrations/:id/suspend` | — | no end date: ends only by `…/approve`, or `…/tier` (any tier). Signing up again does not end it |
+| PATCH | `/admin/registrations/:id/tier` | `{ tier: "primary" \| "secondary" \| "premium" }` | tier drives the workstation gate. Any tier ends a suspension; a rejection is never lifted |
 | DELETE | `/admin/registrations/:id` | — | **soft** delete → Trash, recoverable |
 | DELETE | `/admin/registrations/:id/permanent` | — | permanent. Patients survive (`Patient.doctorId` → `SetNull`); that doctor's own prescriptions cascade. 409 while the account wrote messages in other doctors' patient chats (they would cascade away) |
 | POST | `/admin/users/:id/revoke-sessions` | — | force-logout; returns the number of refresh tokens revoked |

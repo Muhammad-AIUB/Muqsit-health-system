@@ -448,12 +448,16 @@ function RowActions({ reg, mode, onChanged }: { reg: Registration; mode: NavId; 
   // secondary locks the doctor out of their own practice — confirm both.
   const moveTo = (tier: Tier) => {
     const lockout = tier === "secondary" ? " Secondary accounts cannot open their own practice until they are upgraded again." : "";
+    // A move to any tier ends a suspension.
+    const suspension = reg.approvalStatus === "suspended" ? " This ends the suspension: they will be able to sign in again." : "";
     void run(
       () => adminApi.setTier(reg.id, tier),
       // Red only for the move that locks a doctor out of their own practice.
-      { title: `Move ${reg.name} to ${TIER_LABEL[tier]}?`, body: `They will be signed out on every device.${lockout}`, confirm: "Move", danger: tier === "secondary" },
+      { title: `Move ${reg.name} to ${TIER_LABEL[tier]}?`, body: `They will be signed out on every device.${suspension}${lockout}`, confirm: "Move", danger: tier === "secondary" },
     );
   };
+
+  const approveLabel = isLive && reg.approvalStatus === "suspended" ? "Unsuspend" : "Approve";
 
   const moveSelect = (
     <select
@@ -479,8 +483,8 @@ function RowActions({ reg, mode, onChanged }: { reg: Registration; mode: NavId; 
       {failed && <Dialog title="That did not work" body={failed} onAnswer={() => setFailed("")} />}
       {view}
 
-      {/* Any not-yet-approved live account (pending, or suspended — setTier
-          deliberately keeps a suspension) needs Approve to be reinstated. */}
+      {/* A live account that is not approved gets this button; on a suspended
+          one it is how the suspension is removed. */}
       {((isLive && reg.approvalStatus !== "approved") || mode === "trash") && (
         <button
           onClick={() => void run(
@@ -488,19 +492,19 @@ function RowActions({ reg, mode, onChanged }: { reg: Registration; mode: NavId; 
             // Approving restores from Trash and lifts a suspension/rejection:
             // the account can sign in and reach patient data at once.
             mode === "trash" || reg.approvalStatus === "suspended" || reg.approvalStatus === "rejected"
-              ? { title: `Approve ${reg.name}?`, body: `${mode === "trash" ? "This restores the account from Trash and they" : "They"} will be able to sign in right away.`, confirm: "Approve" }
+              ? { title: `${approveLabel} ${reg.name}?`, body: `${mode === "trash" ? "This restores the account from Trash and they" : "They"} will be able to sign in right away.`, confirm: approveLabel }
               : undefined,
           )}
           style={actBtn(C.pri, "#fff")}
           disabled={busy}
         >
-          Approve
+          {approveLabel}
         </button>
       )}
       {moveSelect}
       {isLive && reg.approvalStatus !== "suspended" && (
         <button
-          onClick={() => void run(() => adminApi.suspend(reg.id), { title: `Suspend ${reg.name}?`, body: "They will be signed out on every device right away.", confirm: "Suspend", danger: true })}
+          onClick={() => void run(() => adminApi.suspend(reg.id), { title: `Suspend ${reg.name}?`, body: "They will be signed out on every device right away. There is no end date: they stay suspended until you unsuspend them or move them to another tier.", confirm: "Suspend", danger: true })}
           style={actOutline("#854F0B")}
           disabled={busy}
         >
