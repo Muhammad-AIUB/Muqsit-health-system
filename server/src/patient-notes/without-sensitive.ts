@@ -2,10 +2,12 @@
 // SENSITIVE_HREF in client/src/lib/sensitive.ts — change one, change both.
 const MARK = /mhs-sensitive/i;
 
-// One comment or one tag, quoted attribute values included. Every branch may
+// One comment or one tag, quoted attribute values included. A quote opens a
+// value only after `=`, as in a browser: pasted markup holds stray ones, and
+// reading on from those lost words nobody had marked. Every branch may
 // also end at the end of the text, so a match never fails half-way: the scan
 // stays linear however broken the markup is.
-const TOKEN = /<!--[\s\S]*?(?:-->|$)|<\/?[a-z](?:[^"'>]|"[^"]*(?:"|$)|'[^']*(?:'|$))*(?:>|$)/gi;
+const TOKEN = /<!--[\s\S]*?(?:-->|$)|<\/?[a-z](?:=\s*"[^"]*(?:"|$)|=\s*'[^']*(?:'|$)|[^>])*(?:>|$)/gi;
 
 /**
  * ⚕️ A note as ANOTHER user may receive it: every run marked sensitive is taken

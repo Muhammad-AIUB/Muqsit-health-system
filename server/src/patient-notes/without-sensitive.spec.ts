@@ -36,8 +36,18 @@ describe('withoutSensitive', () => {
     expect(out).toContain('before');
   });
 
+  // How Chrome stores text pasted from a page with a stray quote in a tag: the
+  // quote is an attribute's NAME, and it opens nothing.
+  it('⚕️ loses no unmarked words to a stray quote in pasted markup', () => {
+    const font = (t: string) => `<font face="Arial" "="">${t}</font>`;
+    expect(withoutSensitive(`<p>${S(`${font('SECRET')} SECRET`)}</p><p>Allergic to penicillin</p>`)).toBe('<p></p><p>Allergic to penicillin</p>');
+    expect(withoutSensitive(`<p>${font('Allergic to penicillin')}</p><p>${S('SECRET')}</p><p>Next visit</p>`)).toBe(
+      `<p>${font('Allergic to penicillin')}</p><p></p><p>Next visit</p>`,
+    );
+  });
+
   it('sends nothing when a mark could not be read', () => {
-    expect(withoutSensitive('ok <b "><a href="mhs-sensitive:1">SECRET</a>')).toBe('');
+    expect(withoutSensitive('ok <b title="><a href="mhs-sensitive:1">SECRET</a>')).toBe('');
   });
 
   it('reads the longest note allowed without stalling', () => {
