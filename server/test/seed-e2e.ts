@@ -3,8 +3,8 @@
 //   TEST_DB_NAME=muqsit_e2e_test npx ts-node --transpile-only test/seed-e2e.ts
 //
 // `./support/env` MUST stay the first import: it points DATABASE_URL at the
-// test container before Prisma is loaded, and refuses anything else. The dev
-// DATABASE_URL in server/.env is production.
+// test container before Prisma is loaded, and refuses anything else. The
+// DATABASE_URL in server/.env is not a test database.
 import './support/env';
 import { PrismaClient } from '@prisma/client';
 import { mkdirSync, writeFileSync } from 'fs';

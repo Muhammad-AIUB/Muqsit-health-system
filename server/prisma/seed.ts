@@ -2,7 +2,8 @@ import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
 // Creates (or updates) the first admin user from env vars.
-// Run with: npm run seed
+// Run with: npm run seed. It works on the database server/.env names (local in
+// development, where `npm run dev:db` already makes an admin).
 const prisma = new PrismaClient();
 
 async function main() {

@@ -6,7 +6,9 @@
 
 ## At a glance
 
-- Prisma Migrate is never run (`migrate dev` offers to reset this database). Edit `schema.prisma`, write an idempotent additive `server/prisma/manual-<name>.sql`, apply with `db execute`, regenerate.
+- Development has its own local database (`127.0.0.1:5546`, `npm run dev:db`); `localhost:5432` is the tunnel to the LIVE one, and `server/.env` never names it.
+- The live database is reached from this PC only by `npm run production -- …`, which shows its target and waits for a typed confirmation.
+- Prisma Migrate is never run (`migrate dev` offers to reset the database). Edit `schema.prisma`, write an idempotent additive `server/prisma/manual-<name>.sql`, apply it LOCALLY with `db execute`, regenerate, then to production before the release that reads it.
 - `prisma generate` is never run with the API up: kill the :4000 process first — Windows locks the query-engine DLL (EPERM).
 - A `manual-*.sql` file is never assumed applied: check the DB (`manual-opd-token-unique.sql` / `manual-ipd-bed-unique.sql` may still be unapplied).
 - A table created as `postgres` is never left with that owner: run `ALTER TABLE "X" OWNER TO exhort_user;` — otherwise the app gets `42501 permission denied`.
@@ -23,6 +25,35 @@
 ---
 
 # The rules, in full
+
+## Two databases: local for development, live on the VPS (2026-12-23)
+
+Until 2026-12-23 `server/.env` pointed at production through the SSH tunnel: every save, seed and script run while developing landed in real records (274 images with a localhost address did, `uploads.md`). The owner asked for the two to be separated. Entries below, and in other files, that say "shared database" or "the dev database is production" were written before that; their rules stand, because the tunnel still reaches production from this PC.
+
+| | Local | Live |
+|---|---|---|
+| Where | Docker container `muqsit-devdb`, `127.0.0.1:5546/muqsit_dev`, volume `muqsit_dev_pgdata` | the VPS; `localhost:5432` on this PC while the tunnel is up |
+| Address kept in | `server/.env` | `server/.env.production-tunnel.local` (gitignored; no app loads it) |
+| Data | made up; never copied from production | real patients |
+| Reached by | the API, `db execute`, `npm run seed`, the scripts | `npm run production -- …`; `scripts/schema-drift.js` (reads the schema only) |
+
+**`npm run dev:db`** (from `server/`) starts the container, adds what `schema.prisma` has and the database lacks, and makes one doctor and one admin account (their password is in `scripts/dev-db.js`). It never deletes: it applies only statements that add, and prints the others. It does not use `db push`, which would want to drop `medicines` (not in the schema) on the second run; it reads `prisma migrate diff`, which only prints. Its address is fixed in the code, so it cannot be pointed elsewhere.
+
+**A migration, in order:**
+
+1. Edit `schema.prisma`; write the idempotent, additive `prisma/manual-<name>.sql`.
+2. Local first: `npx prisma db execute --file prisma/manual-<name>.sql --schema prisma/schema.prisma`. Do this before `npm run dev:db`, which would add the same columns from the schema and hide a mistake in the SQL.
+3. Stop the API, `npx prisma generate`, start it, test.
+4. With the owner's yes and the tunnel up, BEFORE the release that reads it: `npm run production -- sql prisma/manual-<name>.sql`. It prints the SQL and the target and waits for `<database>:<file>` to be typed (or given as `--confirm=`).
+
+The same command runs the scripts that repair live data: `npm run production -- script scripts/rebuild-rx-habits.js --dry-run`. Run plainly, those scripts and `npm run seed` now work on the local database. `backfill-image-thumbs.js` still runs on the VPS, where the files are.
+
+**The guard.** `npm run start:dev`, `start:watch` and `start:debug` run `scripts/dev-guard.js` first. It refuses to start unless both URLs name the local dev database or a test database; "it is on localhost" proves nothing, so host, port and name must all match. To run the development API on the live database on purpose, set the two URLs and `ALLOW_PRODUCTION_DB=i-know-this-is-production` in that one shell (in `.env` it is ignored), with `ALLOW_LOCALHOST_UPLOAD_URLS=false`.
+
+- It is not in `main.ts`. On the VPS the database is very probably on `localhost:5432` too, `NODE_ENV` there is not recorded in the repository, and a guard that guessed wrong would stop production. The live API starts with `node dist/main`, which never runs it, and a process under pm2 (`pm_id` is set) is let through in any case.
+- So `npm start` and `node dist/main` on this PC are NOT guarded. They read `server/.env`, which is local.
+
+**Known limits.** The local database is built from `schema.prisma`, like the test databases: what only a `manual-*.sql` makes (two partial unique indexes, the wallet's balance check) is there only once that file is run locally. `medicines` holds six made-up rows, not the catalogue. The mail and SMS keys in `server/.env` are real: a local sign-up code or patient SMS is really sent.
 
 ## Patterns We Do Not Use
 

@@ -75,10 +75,10 @@ clinic and is found again by mobile number, so deleting a doctor's account keeps
 patients and demographics (`onDelete: SetNull`) while cascading only that doctor's own
 prescriptions. → [`docs/SCHEMA.md`](docs/SCHEMA.md)
 
-**Migrations against a live shared database.** Prisma Migrate is not used. Every schema
+**Migrations against a live database.** Prisma Migrate is not used. Every schema
 change ships as a hand-written idempotent SQL file (`ADD COLUMN IF NOT EXISTS …`), applied
-through an SSH tunnel — 39 of them so far — because the same PostgreSQL instance serves
-development and production. Only additive changes are ever allowed.
+to the local database first and then, by a separate confirmed command, to the live one
+through an SSH tunnel. Only additive changes are ever allowed.
 → [`docs/rules/db-and-prisma.md`](docs/rules/db-and-prisma.md)
 
 ---
@@ -125,16 +125,18 @@ More: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (how it is built) ·
 
 ```bash
 npm run install:all      # install client, server and admin
+(cd server && npm run dev:db)   # local PostgreSQL in Docker, tables, sign-in accounts
 npm run dev              # api :4000 + web :3000 + admin :3001
 ```
 
-The server expects a PostgreSQL connection string in `server/.env`, and the client needs
+`server/.env` starts as a copy of `server/.env.example`, which names the local database, and the client needs
 `NEXT_PUBLIC_API_URL` in both `.env.local` and `.env.production`.
 
-> **The development database is the production database.** `server/.env` points, through
-> an SSH tunnel, at the one shared PostgreSQL: anything written while developing is written
-> to real records. Tests and visual work use a throwaway sandbox instead —
-> [`docs/testing/e2e.md`](docs/testing/e2e.md).
+> **`localhost:5432` on the developer's PC is the live database**, behind an SSH tunnel.
+> Development uses its own on `127.0.0.1:5546`, and `npm run dev` refuses to start on any
+> other. How to reach the live one on purpose:
+> [`docs/rules/db-and-prisma.md`](docs/rules/db-and-prisma.md). Tests use a third,
+> throwaway one — [`docs/testing/e2e.md`](docs/testing/e2e.md).
 
 Before any commit — typecheck in all three apps, both server suites, the client suite:
 

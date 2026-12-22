@@ -824,7 +824,7 @@ the file is served from the API's own disk at `/uploads/<name>`; hosted URLs are
 stored in the DB, never base64.
 
 **`503` when `PUBLIC_URL` is localhost** (2026-09-20). That URL is written into a
-patient's record verbatim and the database is shared with production, so an upload
+patient's record verbatim and development used the live database until 2026-12-23, so an upload
 from a developer's laptop used to put `http://localhost:4000/uploads/…` into
 doctors' real records — unopenable anywhere else, showing as "Did not load" with
 `ERR_CONNECTION_REFUSED` on the live site, and invisible to the developer who
@@ -839,7 +839,7 @@ Pinned in `src/uploads/upload.service.spec.ts`; repair tool:
 
 | Variable | Used for |
 |---|---|
-| `DATABASE_URL` | PostgreSQL (shared VPS DB, reached locally over an SSH tunnel) |
+| `DATABASE_URL` | PostgreSQL (development: the local container on `127.0.0.1:5546`) |
 | `JWT_SECRET` | access tokens — **must** be ≥32 random chars in production or boot fails |
 | `PORT` | default `4000` |
 | `NODE_ENV` | enables HSTS, secure cookies, and the JWT-secret check |
@@ -863,8 +863,8 @@ Pinned in `src/uploads/upload.service.spec.ts`; repair tool:
 4. Does it record clinical input? Write an `ActivityLog` (and, for IPD, an `IpdEvent`).
 5. New guarded module? Import `WorkstationsModule` — `npx tsc --noEmit` is green
    without it and the API then crash-loops at boot. **Start the server.**
-6. Schema change? An idempotent `server/prisma/manual-<name>.sql`, applied through
-   the tunnel. Prisma Migrate is not used, and the DB is shared with production.
+6. Schema change? An idempotent `server/prisma/manual-<name>.sql`, applied to the
+   local database, then to the live one with `npm run production -- sql …`. Prisma Migrate is not used.
 7. Update this file and the relevant `CLAUDE.md` in the same commit.
 
 ### Patient files — Permissions and Imaging DICOM (07/11/2026)

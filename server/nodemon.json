@@ -1,6 +1,6 @@
 {
   "watch": ["src", ".env", "prisma/schema.prisma"],
   "ext": "ts,json,env,prisma",
-  "exec": "nest start",
+  "exec": "node scripts/dev-guard.js && nest start",
   "delay": 500
 }

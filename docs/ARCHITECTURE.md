@@ -30,7 +30,7 @@ The repository root only orchestrates (`concurrently`). Each app has its own `pa
                      ▼                                         ▼
               ┌──────────────┐   Prisma + $queryRaw     ┌─────────────┐
               │ server :4000 │─────────────────────────►│ PostgreSQL  │
-              │ NestJS /api  │                          │  (shared)   │
+              │ NestJS /api  │                          │ live / dev  │
               └──────┬───────┘                          └─────────────┘
                      │ /uploads (disk), SSE /mirror/stream, SMTP (OTP mail)
 ```
@@ -75,7 +75,7 @@ These come from the project's `CLAUDE.md` files and [`docs/rules/`](rules/README
 4. **Print is a legal document.** It fits the page, never truncates, and shows exactly what was entered.
 5. **Derived features never fail a save.** Habit learning runs awaited, in a try/catch, *after* `prescription.create` returns.
 6. **A number is never read in part.** `parseFloat`/`parseInt` on typed text is only allowed after checking that all of it is the number (`lib/twoUnitValue.ts`, `lib/numericInvSeries.ts`).
-7. **Tests never use the production database.** `DATABASE_URL` in `server/.env` is production behind the tunnel; DB-backed tests use the container on `127.0.0.1:5544`, and `assertTestDatabase()` refuses anything else.
+7. **Tests never use the production database.** `DATABASE_URL` in `server/.env` is the local dev database (`127.0.0.1:5546`), and `localhost:5432` is production behind the tunnel; DB-backed tests use the container on `127.0.0.1:5544`, and `assertTestDatabase()` refuses anything else.
 8. **Docs move with code.** The `CLAUDE.md` files, `docs/rules/`, `docs/DOMAIN.md` (with `docs/domain/`) and `docs/API.md` are updated in the same commit as the change.
 
 ## 4. Server design
@@ -138,7 +138,7 @@ Sign-up: `register` (account created `pending`, tier `secondary`) → 6-digit OT
 - Accepted: JPEG, PNG, GIF, BMP, WEBP, AVIF, HEIC/HEIF, TIFF. SVG and PDF are refused.
 - The client converts HEIC and TIFF to JPEG first (`lib/decodeImage.ts`).
 - Stored on the API's disk under a random name; the DB holds the absolute URL built from `PUBLIC_URL`, never base64.
-- **A localhost `PUBLIC_URL` answers 503 before the file is written**, because the development database is production and a `localhost` URL in a patient record opens nowhere.
+- **A localhost `PUBLIC_URL` answers 503 before the file is written**, because a `localhost` URL in a real patient record opens nowhere (`ALLOW_LOCALHOST_UPLOAD_URLS=true` lifts it for a local database).
 
 ### 4.7 Device mirroring
 
@@ -226,7 +226,7 @@ Anything clickable that is not a `<button>` uses `pressable()` (`lib/a11y.ts`); 
 
 | Variable | Used for |
 |---|---|
-| `DATABASE_URL`, `DIRECT_URL` | PostgreSQL; locally through the SSH tunnel (`P1001` = tunnel down, ask the owner) |
+| `DATABASE_URL`, `DIRECT_URL` | PostgreSQL; in development the local container (`P1001` = it is down, `npm run dev:db`) |
 | `JWT_SECRET` | access tokens, ≥32 random chars in production |
 | `PORT` | default 4000 |
 | `NODE_ENV` | HSTS, secure cookies, secret check |
@@ -239,13 +239,13 @@ Anything clickable that is not a `<button>` uses `pressable()` (`lib/a11y.ts`); 
 | `NEXT_PUBLIC_API_URL` | client/admin → API base; needed in both `.env.local` and `.env.production` |
 | `NEXT_DIST_DIR` | alternate Next build folder (E2E, production-build timing) |
 
-**Development database = production.** Anything that writes, writes to real records. Browser verification of visual work uses the throwaway sandbox on `:3100`/`:4200`, never `:3000`.
+**Development and production are separate databases** (2026-12-23): [`rules/db-and-prisma.md`](rules/db-and-prisma.md), "Two databases". Browser verification of visual work uses the throwaway sandbox on `:3100`/`:4200`, never `:3000`.
 
 ## 8. Build, deploy, operations
 
 - **Branches:** exactly `main` and `dev`. Work on `dev`; releasing is fast-forwarding `main` to it. That push is the deploy.
 - **Pipeline:** push to `main` → `.github/workflows/deploy.yml` → the `test` job (`test.yml`: the gate) → only if it is green, the `deploy` job → SSH to the VPS → `git fetch` and `git merge --ff-only` of the tested commit → build API (`prisma generate` + `nest build`), then client, then admin (admin is non-fatal) → `pm2 restart all` → the `verify` job (a GitHub runner, no secrets; only if `deploy` succeeded): it asks the public URLs until they answer, up to about 100 s each (a few seconds when healthy) — the API with no cookie must give 401, the doctor app 2xx or 3xx, the admin app is only a warning. It detects a dead app; it does not roll back. About 2–3 minutes for the deploy itself, plus about 3 for the tests (6 min 16 s measured for the first gated release, run 44130628179). The gate (2026-11-17) was proven once by that green deploy; its red path (a failing test stopping the deploy) has not been exercised. Each build runs in a subshell so a failed one stops the script before the restart. The action is pinned to a commit SHA, not a tag, because it holds the VPS key.
-- **Migrations are manual** and never run by the deploy (see [SCHEMA.md](SCHEMA.md#migrations)). SQL a release reads must already be applied; whether a given `manual-*.sql` file has been applied is not recorded in the repository — check the database.
+- **Migrations are manual** and never run by the deploy (see [SCHEMA.md](SCHEMA.md#migrations)): local first, then `npm run production -- sql …`. SQL a release reads must already be applied; whether a given `manual-*.sql` file has been applied is not recorded in the repository — check the database.
 - **A red deploy is not a safe state.** `next build` and `nest build` empty their output folders first, so after a failed build the running app may already be missing files. Fix or revert at once. Building into a separate folder and swapping on success would close this and is **not done**.
 - **Never** instruct manual builds on the VPS. If a `package-lock.json` drift blocks `git pull`: SSH, `git checkout -- <app>/package-lock.json`, re-run the Action.
 - **After touching a `.ts` outside `server/src/`:** `cd server && rm -rf dist && npm run build && ls dist/main.js` (the build sets `rootDir` and fails with TS6059 instead of silently moving output).

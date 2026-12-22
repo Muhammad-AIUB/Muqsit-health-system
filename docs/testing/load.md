@@ -6,8 +6,8 @@ Load tests for the API. They run **only** against the throwaway test API on
 `http://localhost:4100`, which is backed by the Docker test Postgres
 (`muqsit-testdb`, database `muqsit_load_test`).
 
-> **Never point these at `:4000`.** The dev API uses `server/.env`, whose
-> `DATABASE_URL` is the production database of real patients. `lib.js` throws at
+> **Never point these at `:4000`.** The dev API uses `server/.env`: the dev
+> database now, and production until 2026-12-23. `lib.js` throws at
 > init unless `BASE_URL` is exactly `http://localhost:4100` or
 > `http://127.0.0.1:4100`, and every script imports it. Do not remove that guard.
 

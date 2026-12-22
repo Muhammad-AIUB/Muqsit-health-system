@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 
-// The ONLY database a test may touch. The dev DATABASE_URL reaches production
-// through an SSH tunnel that looks like `localhost:5432`, so "it is on
+// The ONLY database a test may touch. An SSH tunnel makes production look like
+// `localhost:5432`, so "it is on
 // localhost" proves nothing — the port, the name suffix and a marker table
 // that only setup-db.js creates are all required.
 export const TEST_DB_HOST = '127.0.0.1:5544';

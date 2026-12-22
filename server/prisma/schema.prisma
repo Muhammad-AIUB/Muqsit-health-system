@@ -1,5 +1,5 @@
-// Prisma schema — Muqsit backend (self-hosted Postgres on VPS,
-// reached locally via the SSH tunnel to localhost:5432)
+// Prisma schema — Muqsit backend. Development: the local Postgres of `npm run dev:db`.
+// Production: Postgres on the VPS, changed only by prisma/manual-*.sql.
 
 generator client {
   provider = "prisma-client-js"

@@ -9,10 +9,14 @@
 // inside a READ ONLY transaction — it cannot change production.
 //
 //   node scripts/schema-drift.js        (needs the SSH tunnel and the test DB)
-require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
+//
+// Production comes from .env.production-tunnel.local, never from .env: that one
+// names the local database, and comparing it here would call production clean
+// without having looked at it.
 const { PrismaClient } = require('@prisma/client');
+const { PRODUCTION_ENV_FILE, isLocalUrl } = require('./lib/db-target');
 
-const PROD = process.env.DATABASE_URL;
+const PROD = require('./lib/env-file')(PRODUCTION_ENV_FILE).DATABASE_URL;
 const TEST = 'postgresql://test:test@127.0.0.1:5544/muqsit_int_test?schema=public';
 const IGNORE = new Set(['__muqsit_test_marker', '_prisma_migrations']);
 
@@ -54,7 +58,7 @@ function diff(label, prod, test) {
 }
 
 (async () => {
-  if (!PROD) throw new Error('DATABASE_URL is not set in server/.env');
+  if (!PROD || isLocalUrl(PROD)) throw new Error(`No production DATABASE_URL in server/${PRODUCTION_ENV_FILE}`);
   const [prod, test] = await Promise.all([snapshot(PROD), snapshot(TEST)]);
   const col = (s) =>
     keyed(s.columns, (r) => `${r.table_name}.${r.column_name}`, (r) => `${r.udt_name}${r.is_nullable === 'YES' ? ' NULL' : ' NOT NULL'}`);

@@ -6,7 +6,7 @@ import { API_PORT, TEST_DB_NAME, WEB_URL } from './ports';
 //
 // 1. Empties the throwaway E2E database and creates the doctors the specs sign
 //    in as. The seed script itself refuses any database but the test container
-//    (server/test/support/test-db.ts) — the dev DATABASE_URL is production.
+//    (server/test/support/test-db.ts) — never the dev or the live one.
 // 2. Asks the dev server for the two routes every journey opens, so `next dev`
 //    compiles them here (a minute or more on a cold cache) instead of inside
 //    the first test's timeout.

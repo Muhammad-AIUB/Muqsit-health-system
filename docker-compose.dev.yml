@@ -1,0 +1,35 @@
+# The LOCAL development database. Its data is kept in the volume
+# muqsit_dev_pgdata and survives a restart of the container or the PC.
+#
+#   cd server && npm run dev:db      starts it, builds the tables, adds the accounts
+#
+# A compose project of its own (`name:`), so nothing done to the throwaway test
+# database (docker-compose.test.yml, 5544) touches it, and the other way round.
+# Loopback only. 5432 on this PC is the SSH tunnel to the LIVE database.
+#
+# ⚠️ `down` keeps the data; `down -v` deletes it.
+name: muqsit-dev
+
+services:
+  devdb:
+    image: postgres:16-alpine
+    container_name: muqsit-devdb
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dev
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: muqsit_dev
+    ports:
+      - "127.0.0.1:5546:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # -h: the first start runs a temporary server on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U dev -d muqsit_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:
+    name: muqsit_dev_pgdata

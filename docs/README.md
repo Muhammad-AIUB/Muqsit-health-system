@@ -30,7 +30,7 @@ client/src/lib/api.ts#apiFetch        cookies + X-Workstation (whose practice) +
 
 Three facts shape everything else:
 
-1. **The development database is the production database** (one shared PostgreSQL, reached through an SSH tunnel). Anything written in development is written to real records; tests and visual work use a throwaway sandbox instead ([`testing/e2e.md`](testing/e2e.md)).
+1. **There are three databases.** Development has a local one (`127.0.0.1:5546`); production is on the VPS and shows as `localhost:5432` on the developer's PC while the SSH tunnel is up ([`rules/db-and-prisma.md`](rules/db-and-prisma.md), "Two databases"); tests and visual work use a throwaway sandbox ([`testing/e2e.md`](testing/e2e.md)).
 2. **A push to `main` is a release.** GitHub Actions builds and restarts production in two to three minutes. Database changes are separate, manual, additive SQL files.
 3. **The rules have reasons.** Most rules in this repo were paid for by a defect that reached, or nearly reached, a doctor. They are kept with their reasons in [`rules/`](rules/README.md).
 

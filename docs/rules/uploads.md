@@ -6,7 +6,7 @@
 
 ## At a glance
 
-- Upload URLs minted on localhost are never stored (the dev DB is production); `upload.service.ts` refuses them.
+- Upload URLs minted on localhost are never stored in the live database; `upload.service.ts` refuses them unless `ALLOW_LOCALHOST_UPLOAD_URLS=true`, which `server/.env` sets only because its database is local.
 - `backfill-image-thumbs.js` only adds `imageThumbs` keys, runs on the machine holding the files, refuses a localhost `PUBLIC_URL`, installs sharp into `scripts/.tools/` (+N more).
 - `/uploads` is served `immutable, max-age=365d`, correct only because every upload gets a fresh UUID name; do not add an overwrite-in-place upload path without removing this first.
 - `uploadImage` refuses (503, before `writeFileSync`) a localhost `PUBLIC_URL` unless `ALLOW_LOCALHOST_UPLOAD_URLS=true` exactly; never inferred (+1 more: repair script).
@@ -30,6 +30,8 @@
 ---
 
 # The rules, in full
+
+> Since 2026-12-23 development has its own local database ([`db-and-prisma.md`](db-and-prisma.md), "Two databases"), and `server/.env` on the owner's PC sets `ALLOW_LOCALHOST_UPLOAD_URLS=true`. The refusal below stays for every other case, and `scripts/dev-guard.js` will not start the API on another database while that flag is on. `repair-localhost-image-urls.js` reaches the live database through `npm run production -- script …`.
 
 ## Patterns We Do Not Use
 

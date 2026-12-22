@@ -6,13 +6,13 @@
 
 ## At a glance
 
-- A test is never pointed at `DATABASE_URL` from `.env` (production behind the tunnel): DB-backed tests use the container on `127.0.0.1:5544`; `prisma db push` only inside `server/test/support/setup-db.js`.
+- A test is never pointed at `DATABASE_URL` from `.env` (the dev database; production until 2026-12-23): DB-backed tests use the container on `127.0.0.1:5544`; `prisma db push` only inside `server/test/support/setup-db.js`.
 - A flaky test is never retried: a test whose outcome varies is a defect — find the cause (clock, order, timeout) with `scripts/test-repeat.mjs`.
 - A test is never changed to make a real defect pass: it stays as `it.failing` / `it.fails` with a `DEFECT-` comment until the code is fixed.
 - A burst of requests is never sent to a test app that is not listening: `createTestApp` listens before it returns, because supertest's own listen-and-close resets the others on Linux (`read ECONNRESET`, CI run 48175876707).
 - A property that has passed is not a rule that is held: a sampled property is run ONCE at a hundred times its budget when written and when its rule changes; a red property is read (`FC_SEED`), not run again.
 - A rule is not tested by an assertion that would hold with the rule broken: a test that something does NOT happen starts from the state in which it would, and is checked once by breaking the code.
-- Code is never broken in the checkout the dev servers are watching (the dev database is production): tests are checked by breaking a COPY of the sources with `node_modules` linked in (unlink before deleting).
+- Code is never broken in the checkout the dev servers are watching (someone may be working on `:3000`): tests are checked by breaking a COPY of the sources with `node_modules` linked in (unlink before deleting).
 - One half of a change never lands in the watched checkout: where a component stops doing something because the store will, both halves are assembled and tested in a copy and copied in together, in one step.
 - A query is not called fast, nor a feature finished, on the six rows of a test table: a read that grows with a real table is run once against a table of that size (`muqsit_load_test`, never the tunnel).
 - `next dev` is not how fast a screen is, and one reading is not a measurement: time a production build in a directory of its own against the test API; each action several times, the median kept.
@@ -30,6 +30,8 @@
 ---
 
 # The rules, in full
+
+> Since 2026-12-23 development has its own local database ([`db-and-prisma.md`](db-and-prisma.md), "Two databases"). Where an entry below says the dev database is production, that was so when it was written. The rules stand: the tunnel still reaches production from this PC, and `:3000` may be in use.
 
 ## Patterns We Do Not Use
 

@@ -1,6 +1,6 @@
 # server/CLAUDE.md — NestJS API
 
-NestJS 10 modular monolith, global prefix `/api`, Prisma 5.22 → shared VPS PostgreSQL (see root CLAUDE.md for the tunnel/migration workflow). Express platform, `trust proxy 1`, JSON body limit 8 MB, uploads served from `/uploads`.
+NestJS 10 modular monolith, global prefix `/api`, Prisma 5.22 → PostgreSQL: a local one for development, the live one on the VPS (root CLAUDE.md, "DB"). Express platform, `trust proxy 1`, JSON body limit 8 MB, uploads served from `/uploads`.
 
 **Every route is catalogued in `docs/API.md`** — paths, DTO shapes, scoping and the
 permission keys each one enforces. Keep it in the same commit as a route change.
@@ -98,6 +98,6 @@ The server's rules — the access model, the derived tables, the queue, uploads,
   - Day SMS: never sent by itself, today/later only; chamber and time are the queue's; title from RECORDED sex, never guessed; charge only what the gateway took (+N more; SQL not applied).
   - `SmsService.send()` result must never be `void`-ed into a swallowed catch; HTTP 200 is not delivery proof; numbers go through `normaliseBdMobile()`, which refuses rather than guesses.
 - **Uploads** → [`docs/rules/uploads.md`](../docs/rules/uploads.md) — 20 entries. Named there: `client/src/lib/imageFormats.ts`, `client/src/lib/imageThumbs.ts`, `scripts/backfill-image-thumbs.js`, `scripts/repair-localhost-image-urls.js`, `uploads/multer-error.filter.ts`, `upload.service.ts#checkMagic`.
-  - Upload URLs minted on localhost are never stored (the dev DB is production); `upload.service.ts` refuses them.
+  - Upload URLs minted on localhost are never stored in the live database; `upload.service.ts` refuses them unless told the database is local.
   - `uploadImage` refuses (503, before `writeFileSync`) a localhost `PUBLIC_URL` unless `ALLOW_LOCALHOST_UPLOAD_URLS=true` exactly; never inferred (+1 more: repair script).
   - `upload.service.ts#sniff` is the one format gate, by BYTES; the stored extension comes from content, never filename; SVG and PDF stay refused; client copy: edit one, edit both (+N more).

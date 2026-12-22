@@ -20,7 +20,8 @@ Doctors in Bangladesh prescribe real medication through this. These rules beat e
 npm run install:all                       # root: install all three apps
 npm run dev                               # root: api + web + admin together
 npm run build                             # root: build server, client, admin
-cd server && npm run start:dev            # nodemon API on :4000
+cd server && npm run dev:db               # LOCAL dev database (Docker, 127.0.0.1:5546): start, tables, accounts; safe to repeat
+cd server && npm run start:dev            # nodemon API on :4000 (refuses any database that is not local)
 cd server && npm test                     # jest, *.spec.ts beside the code in src/
 docker compose -f docker-compose.test.yml up -d   # root: throwaway Postgres on 127.0.0.1:5544
 cd server && npm run test:db              # build the test databases (schema.prisma + medicines + marker)
@@ -33,7 +34,8 @@ cd server && npm run format               # prettier
 cd client && npm run dev                  # :3000 (admin: same, :3001)
 cd client && npm test                     # vitest run, *.test.ts(x) beside the code
 cd client && npx tsc --noEmit             # same in admin/
-npx prisma db execute --file prisma/manual-<name>.sql --schema prisma/schema.prisma   # from server/
+npx prisma db execute --file prisma/manual-<name>.sql --schema prisma/schema.prisma   # from server/: the LOCAL database
+npm run production -- sql prisma/manual-<name>.sql   # from server/: the LIVE database, through the tunnel; asks to confirm
 ```
 - `client`/`admin` `npm run lint` is `next lint` but no ESLint config exists there — TODO: verify before relying on it.
 - New `.ts` outside `server/src/` used to move the build output silently and 502 prod; since 2026-10-16 `server/tsconfig.build.json` sets `rootDir`, so it fails the build instead (TS6059, `server/CLAUDE.md`). After adding one, still run `cd server && rm -rf dist && npm run build && ls dist/main.js`.
@@ -42,7 +44,7 @@ npx prisma db execute --file prisma/manual-<name>.sql --schema prisma/schema.pri
 - **Server:** one Nest module per domain in `server/src/<domain>/` (`*.controller.ts`, `*.service.ts`, `*.module.ts`, `dto/`). `ValidationPipe({ whitelist: true })` drops any field not declared on the DTO.
 - **Client:** App Router pages are thin shells → `src/components/Muqsit.tsx` → `TabRouter.tsx`; editor state in one store, `src/context/MuqsitContext.tsx`; server state in `src/hooks/use*.ts` (React Query); pure clinical logic in `src/lib/*.ts` with a co-located `*.test.ts`.
 - **Clinical logic gets a unit test** (same-medicine matching, offered doses, which alert fires). A red test is a clinical regression — check the source before changing the expectation.
-- **DB:** one shared PostgreSQL on the VPS, reached through an SSH tunnel the user runs. `P1001` = tunnel down, ask the user; not a code bug. Applying a migration locally migrates production.
+- **DB:** two, since 2026-12-23. `server/.env` names the LOCAL one (Docker, `127.0.0.1:5546`, made-up data; `P1001` = container down, `npm run dev:db`). The LIVE one is on the VPS; when the user's SSH tunnel is up it answers on `localhost:5432` of this PC. Its address is only in `server/.env.production-tunnel.local`, and the only way to it is `npm run production` ([`docs/rules/db-and-prisma.md`](docs/rules/db-and-prisma.md), "Two databases").
 - **Deploy:** push to `main` → `.github/workflows/deploy.yml` runs `test.yml` first and deploys the tested commit only if it is green (the gate, 2026-11-17; proven by the green run 44130628179, and the red path by run 48175876707 on 2026-12-09: a failing server test, deploy and verify skipped, production left on the last good commit), then builds and `pm2 restart all` (~2–3 min, plus ~3 for the tests), then a `verify` job asks the public URLs whether the app answers (API without a cookie must give 401, doctor app 2xx/3xx, admin only a warning; up to ~100 s each; a few seconds when healthy). `verify` only DETECTS a dead app — it rolls nothing back — and a red `verify` is treated like a red deploy: look at once. The deploy does not run migrations. Since 2026-10-16 a failed server or client build stops it before the restart and the Action goes red; before that, a failed build was restarted into production and reported as a success. **A red deploy is NOT a safe state — fix it at once:** both builds empty their output folder before compiling (`next build` its `.next`, `nest build` its `dist`), so after a failed client build the running app may already be serving missing pages, and after a failed server build the next restart of the API (a crash, a reboot) finds no `dist/main.js` (independent review, 2026-10-17). Building into a separate folder and swapping it in on success would close this; not done yet. If a VPS `package-lock.json` drift blocks `git pull`: SSH in, `git checkout -- <app>/package-lock.json`, re-run the Action.
 - **Branches:** exactly two, `main` and `dev`, locally and on GitHub (product owner, 2026-10-13). Work on `dev`; release by fast-forwarding `main` to it — that push is the deploy. "Push to dev" means push `dev`, then fast-forward `main` and push it too (owner, 2026-11-29; `docs/rules/deploy-and-ops.md`). No feature, design, backup or `claude/*` branch is left standing: a safety copy is a stash, a patch file or a bundle under `.git/`.
 - **Dates:** stored/shown `dd/mm/yyyy`, `ptDate` is ISO; `ddmmyy` shorthand accepted.
@@ -59,7 +61,8 @@ One line per rule. The rule itself — with its reason, and usually the incident
 - A client field is never added without adding it to the DTO — otherwise it is "saved" and silently dropped.
 
 ### Database, manual SQL and Prisma → [`docs/rules/db-and-prisma.md`](docs/rules/db-and-prisma.md)
-- Prisma Migrate is never run (`migrate dev` offers to reset this database). Edit `schema.prisma`, write an idempotent additive `server/prisma/manual-<name>.sql`, apply with `db execute`, regenerate.
+- Prisma Migrate is never run (`migrate dev` offers to reset this database). Edit `schema.prisma`, write an idempotent additive `server/prisma/manual-<name>.sql`, apply it to the local database with `db execute`, regenerate; then to production with `npm run production -- sql …`, BEFORE the release that reads it.
+- `server/.env` is never pointed at `localhost:5432` (the live database), and nothing is run on production without the owner's yes for that run.
 - `prisma generate` is never run with the API up: kill the :4000 process first — Windows locks the query-engine DLL (EPERM).
 - A `manual-*.sql` file is never assumed applied: check the DB (`manual-opd-token-unique.sql` / `manual-ipd-bed-unique.sql` may still be unapplied).
 - A table created as `postgres` is never left with that owner: run `ALTER TABLE "X" OWNER TO exhort_user;` — otherwise the app gets `42501 permission denied`.
@@ -76,12 +79,12 @@ One line per rule. The rule itself — with its reason, and usually the incident
 - No font, script or stylesheet the UI needs is loaded from a third-party CDN: DM Sans is in `public/fonts` of both apps, and the E2E request guard allows no outside origin.
 
 ### Testing and verification → [`docs/rules/testing-and-verification.md`](docs/rules/testing-and-verification.md)
-- A test is never pointed at `DATABASE_URL` from `.env` (production behind the tunnel): DB-backed tests use the container on `127.0.0.1:5544`; `prisma db push` only inside `server/test/support/setup-db.js`.
+- A test is never pointed at `DATABASE_URL` from `.env` (the dev database; production until 2026-12-23): DB-backed tests use the container on `127.0.0.1:5544`; `prisma db push` only inside `server/test/support/setup-db.js`.
 - A flaky test is never retried: a test whose outcome varies is a defect — find the cause (clock, order, timeout) with `scripts/test-repeat.mjs`.
 - A test is never changed to make a real defect pass: it stays as `it.failing` / `it.fails` with a `DEFECT-` comment until the code is fixed.
 - A property that has passed is not a rule that is held: a sampled property is run ONCE at a hundred times its budget when written and when its rule changes; a red property is read (`FC_SEED`), not run again.
 - A rule is not tested by an assertion that would hold with the rule broken: a test that something does NOT happen starts from the state in which it would, and is checked once by breaking the code.
-- Code is never broken in the checkout the dev servers are watching (the dev database is production): tests are checked by breaking a COPY of the sources with `node_modules` linked in (unlink before deleting).
+- Code is never broken in the checkout the dev servers are watching (someone may be working on `:3000`): tests are checked by breaking a COPY of the sources with `node_modules` linked in (unlink before deleting).
 - One half of a change never lands in the watched checkout: where a component stops doing something because the store will, both halves are assembled and tested in a copy and copied in together, in one step.
 - A query is not called fast, nor a feature finished, on the six rows of a test table: a read that grows with a real table is run once against a table of that size (`muqsit_load_test`, never the tunnel).
 - `next dev` is not how fast a screen is, and one reading is not a measurement: time a production build in a directory of its own against the test API; each action several times, the median kept.

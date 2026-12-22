@@ -3,8 +3,8 @@
 > The suite itself is in [`e2e/`](../../e2e/); this page was the README of that folder until 2026-11-15. A path below that does not start from the repo root is relative to `e2e/`. The other test layers: [ARCHITECTURE.md §9](../ARCHITECTURE.md#9-testing-strategy); the rules behind them: [`rules/testing-and-verification.md`](../rules/testing-and-verification.md).
 
 Drives the real doctor app in Chromium against the real API, on a **throwaway
-database**. Nothing here may ever reach the developer's own servers: the dev
-`DATABASE_URL` in `server/.env` is the production database.
+database**. Nothing here may ever reach the developer's own servers: `server/.env`
+names the dev database, and production is one tunnel away (`localhost:5432`).
 
 ## What it talks to
 
@@ -56,8 +56,8 @@ use (global setup warms `/login` and `/prescription`).
 
 ## Opening the sandbox by hand (design / QA passes)
 
-To look at screens with made-up patients instead of the production data behind
-`:3000`: start the container and `npm run test:db` as above, seed it
+To look at screens with made-up patients apart from what is in the dev database
+behind `:3000`: start the container and `npm run test:db` as above, seed it
 (`cd server && TEST_DB_NAME=muqsit_e2e_test TEST_PORT=4200 npx ts-node --transpile-only test/seed-e2e.ts`),
 then start `api-e2e` and `web-e2e` from `.claude/launch.json` and sign in at
 `http://localhost:3100` as any doctor in `e2e/.seed.json`.

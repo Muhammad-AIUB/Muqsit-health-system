@@ -201,7 +201,7 @@ The repository defines no product metrics. These are **proposed for the owner to
 ## 8. Dependencies and assumptions
 
 - A physician is available to answer clinical questions; engineering will ask rather than guess.
-- One shared PostgreSQL on a VPS, reached through an SSH tunnel in development; the development database is production.
+- The live PostgreSQL is on a VPS; development uses a separate local one (2026-12-23).
 - A medicines table is loaded into the database and maintained outside the app.
 - Outgoing email (SMTP) is configured; without it OTPs do not send.
 - Images, permission scans and DICOM files are stored on the API server's disk.

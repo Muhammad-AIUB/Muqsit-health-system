@@ -85,12 +85,16 @@ Helper files beside services: `opd/dhaka-day.ts`, `opd/pad-stage.ts`, `opd/queue
   - Learned / notes: DoctorRxHabit, DoctorPhraseHabit, DoctorDrugAdvice, DoctorRevisionNote. Audit: ActivityLog.
   - SMS / billing: SmsWallet, SmsLedger, SmsSendJob, PaymentRequest.
   - `medicines` is NOT a model (raw table).
-- `manual-*.sql` (39) — hand-applied, idempotent (`IF NOT EXISTS`, all 39) additive DDL, run with `prisma db execute`; no Prisma Migrate.
+- `manual-*.sql` (39) — hand-applied, idempotent (`IF NOT EXISTS`, all 39) additive DDL, run with `prisma db execute` (local), then `npm run production -- sql …` (live); no Prisma Migrate.
 - `seed.ts` — upserts the first admin user from `ADMIN_SEED_*` env vars (`npm run seed`).
 
 ### `server/scripts/`
 | Script | Purpose |
 |---|---|
+| `dev-db.js` | `npm run dev:db`: the local development database |
+| `dev-guard.js` | runs before the development API; refuses a database that is not local |
+| `production.js` | `npm run production -- …`: a manual SQL file or a script on the LIVE database, after a typed confirmation |
+| `lib/db-target.js` | which database a URL names, and what may run on it (tested in `src/dev-db/`) |
 | `backfill-image-thumbs.js` | backfill `Patient.imageThumbs` (`--dry-run`) |
 | `insert_missing_medicines.js` | one-off: insert missing rows into `medicines` |
 | `parse_missing_medicines.py` | one-off: find trade names missing from `medicines` |
@@ -325,7 +329,7 @@ Feature groups:
 | Add a new server module | `server/src/<domain>/` + import in `server/src/app.module.ts` | new `xxxApi` in `client/src/lib/api.ts` |
 | Add a field to the patient | `model Patient` in `server/prisma/schema.prisma`; new `server/prisma/manual-<name>.sql`; `server/src/patients/dto/patient.dto.ts`; `patients.service.ts` | `Patient` in `client/src/lib/api.ts`; `client/src/lib/patientForm.ts`; `client/src/components/tabs/PatientSettingsView.tsx` |
 | Add a field to a request body | DTO in `server/src/<domain>/dto/` (whitelist drops undeclared; see `dto-whitelist`, `contract-dto` int-specs) | the call in `client/src/lib/api.ts` |
-| Add a manual SQL migration | `server/prisma/manual-<name>.sql` (`IF NOT EXISTS`), `schema.prisma`, then `prisma db execute` + `prisma generate` | — |
+| Add a manual SQL migration | `server/prisma/manual-<name>.sql` (`IF NOT EXISTS`), `schema.prisma`, then `prisma db execute` (local) + `prisma generate`, then `npm run production -- sql …` | — |
 | Add a tab | — | `TabId` in `client/src/types/index.ts`; `TABS` / `MOBILE_TABS` / `TAB_PATHS` in `client/src/components/layout/tabs.ts`; case in `client/src/components/TabRouter.tsx`; icon in `layout/TabIcon.tsx` |
 | Add a Settings page | — | slug in `SETTINGS_SECTION_SLUGS` (`layout/tabs.ts`); card + section branch in `client/src/components/tabs/SettingsView.tsx`; new `tabs/<Name>SettingsView.tsx` |
 | Change what the printed prescription shows | print settings: `server/src/prescription-layout/`, chamber layouts `server/src/chambers/` | `client/src/lib/prescriptionDoc.ts` (+ `lib/__snapshots__/prescriptionDoc.snap.test.ts.snap`); input assembled in `components/prescription/PrescriptionView.tsx`; shown by `PrintSheetModal.tsx`; settings UI `tabs/PrescriptionSettingsView.tsx`; the pad alignment test page `lib/padTestPage.ts` (shares `pageBox` / `bodyShares`) |

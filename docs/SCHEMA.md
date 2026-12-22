@@ -2,7 +2,7 @@
 
 Source of truth: [`server/prisma/schema.prisma`](../server/prisma/schema.prisma) (35 models) plus one raw table, `medicines`, that is deliberately not in the schema file. Checked against `server/prisma/schema.prisma` on 2026-11-15 (`dev` @ 9be6e72); the live database is whatever the `manual-*.sql` files have actually been applied to (see [Migrations](#migrations)).
 
-> ⚕️ The database is **one shared PostgreSQL on the VPS, reached through an SSH tunnel**, and the development database *is* production. Every change is additive and idempotent. Nothing here may be dropped, renamed or reshaped without the product owner (a physician) saying so.
+> ⚕️ The live database is **PostgreSQL on the VPS, reached from the owner's PC through an SSH tunnel**; development has its own local copy of the schema ([`rules/db-and-prisma.md`](rules/db-and-prisma.md), "Two databases"). "The shared database" below means the live one. Every change is additive and idempotent. Nothing here may be dropped, renamed or reshaped without the product owner (a physician) saying so.
 
 Related: [PRD.md](PRD.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DOMAIN.md](DOMAIN.md) (glossary; why each rule exists is in [`domain/`](domain/)) · [API.md](API.md) (how the tables are reached).
 
@@ -483,12 +483,12 @@ Clinical documents are never hard-deleted by a feature: analogue sheets use `rem
 1. Edit `server/prisma/schema.prisma`.
 2. Write an idempotent `server/prisma/manual-<name>.sql` (`ADD COLUMN IF NOT EXISTS`, `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`).
 3. Table created as `postgres`? `ALTER TABLE "X" OWNER TO exhort_user;` — otherwise the app gets `42501 permission denied`.
-4. Apply from `server/`:
+4. Apply to the LOCAL database, from `server/`:
    ```bash
    npx prisma db execute --file prisma/manual-<name>.sql --schema prisma/schema.prisma
    ```
 5. Stop the API on `:4000`, then `npx prisma generate` (Windows locks the query-engine DLL otherwise).
-6. Additive only. The next deploy does **not** run migrations; the SQL must be applied **before** the release that reads it.
+6. Additive only. The next deploy does **not** run migrations: with the owner's yes, `npm run production -- sql prisma/manual-<name>.sql` applies it to the live database, **before** the release that reads it.
 
 Do not assume a `manual-*.sql` file was applied — check the database. `manual-opd-token-unique.sql` and `manual-ipd-bed-unique.sql` are noted in the repo as possibly unapplied; this document did not verify that against the live database.
 
