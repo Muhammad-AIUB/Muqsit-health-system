@@ -80,6 +80,16 @@ describe('PatientNotesService — sharing', () => {
     expect(prisma.doctorPatientNote.findMany.mock.calls[0][0].where).toMatchObject({ patientId: 'p1', userId: { not: 'u1' } });
   });
 
+  it("never sends another user's sensitive text, and leaves the caller's own note whole", async () => {
+    const html = 'Seen <a href="mhs-sensitive:1">SECRET</a> today';
+    const row = { userId: 'u2', html, updatedAt: new Date(), user: { name: 'Dr B', displayName: null } };
+    const { svc, prisma } = build({ patientId: 'p1' }, [row]);
+    prisma.doctorPatientNote.findUnique.mockResolvedValue({ patientInfo: {}, html, updatedAt: new Date() });
+    const r = await svc.bundle('u1', 'd1', 'p1');
+    expect(r.others[0].html).toBe('Seen  today');
+    expect(r.note?.html).toBe(html);
+  });
+
   it('reads as not shared, not as an error, when the sharing table is missing', async () => {
     const { svc, prisma } = build(null);
     prisma.patientNoteSharing.findUnique.mockRejectedValue(new Error('P2021'));

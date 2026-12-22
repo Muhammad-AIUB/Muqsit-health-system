@@ -91,6 +91,7 @@ The server's rules — the access model, the derived tables, the queue, uploads,
   - New per-admission data is never sent through the IPD `clinical` PATCH (it replaces the whole column): give it its own route (see `/ipd/:id/analogue`).
 - **Patient chat, notes, activity feed** → [`docs/rules/chat-and-notes.md`](../docs/rules/chat-and-notes.md) — 7 entries. Named there: `ActivityService`, `DoctorPatientNote`, `PatientsService.get`, `WorkstationGuard`, `@CurrentUser().id`, `activity.service.spec.ts`.
   - `DoctorPatientNote` is read/written only under `@CurrentUser().id`; `@WorkstationDoctorId()` only proves reach — do not "fix" it to the workstation doctor, never log it to `activity`.
+  - ⚕️ A shared note leaves the server WITHOUT its sensitive text (`withoutSensitive`): what a user may not see is never sent for the browser to hide.
   - `ActivityService` takes an already-resolved `doctorId` and must never resolve a practice itself; `detail` capped at 400 chars — trim free text (+1 more: log clinical input).
 - **Settings → Statistics** → [`docs/rules/statistics.md`](../docs/rules/statistics.md) — 14 entries. Named there: `client/src/lib/opdPresence.ts#isCompleted`, `visit-stats.ts`, `/statistics/diseases`, `GET /statistics/visits/days|months|overall`, `queueDate`, `ChambersService.resolve`.
 - **SMS and payment** → [`docs/rules/sms-and-payment.md`](../docs/rules/sms-and-payment.md) — 2 entries. Named there: `sms/sms.service.ts`, `manual-sms-wallet.sql`, `sms-wallet.service.ts`, `POST /opd/sms/send`, `src/sms/`, `normaliseBdMobile()`.

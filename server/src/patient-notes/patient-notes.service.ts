@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PatientsService } from '../patients/patients.service';
 import { PatientInfoDto, SavePatientNoteDto } from './dto/patient-note.dto';
+import { withoutSensitive } from './without-sensitive';
 
 export interface PatientNoteView {
   patientInfo: PatientInfoDto;
@@ -68,7 +69,8 @@ export class PatientNotesService implements OnModuleInit {
 
   /**
    * The caller's own note PLUS, only while the patient is shared, every other
-   * user's note on that patient. Reaching the patient (`patients.get`) is the
+   * user's note on that patient, WITHOUT the text its author marked sensitive
+   * (`withoutSensitive`: it must not leave the server). Reaching the patient (`patients.get`) is the
    * only door — a note of a patient the caller cannot reach is never returned.
    * A missing sharing table must not break the private note: it reads as "not
    * shared" (the migration is applied by hand).
@@ -90,7 +92,7 @@ export class PatientNotesService implements OnModuleInit {
     return {
       note,
       shared: true,
-      others: rows.map((r) => ({ authorId: r.userId, authorName: r.user.displayName || r.user.name, html: r.html, updatedAt: r.updatedAt })),
+      others: rows.map((r) => ({ authorId: r.userId, authorName: r.user.displayName || r.user.name, html: withoutSensitive(r.html), updatedAt: r.updatedAt })),
     };
   }
 
