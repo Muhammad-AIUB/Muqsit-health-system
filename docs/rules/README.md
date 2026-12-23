@@ -47,7 +47,7 @@ An entry that an indexing line gets wrong is corrected in the line, never in the
 | [`ipd.md`](ipd.md) | 31 | 21 KB | IPD: ward sheet, order sheets, wards and their teams |
 | [`chat-and-notes.md`](chat-and-notes.md) | 7 | 16 KB | Patient chat, notes, activity feed |
 | [`statistics.md`](statistics.md) | 14 | 9 KB | Settings → Statistics |
-| [`sms-and-payment.md`](sms-and-payment.md) | 2 | 7 KB | SMS and payment |
+| [`sms-and-payment.md`](sms-and-payment.md) | 13 | 15 KB | SMS and payment |
 | [`settings.md`](settings.md) | 2 | 2 KB | Settings |
 | [`uploads.md`](uploads.md) | 20 | 23 KB | Uploads |
 | [`dates.md`](dates.md) | 15 | 10 KB | Dates |

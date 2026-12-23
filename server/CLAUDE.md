@@ -29,6 +29,7 @@ The server's rules — the access model, the derived tables, the queue, uploads,
 - Do not put `hmDrugDates` back in `RX_LIFECYCLE` without a permission key; `PATCH /patients/:id` is the only route accepting `UpdatePatientDto` — keep that one door.
 - ⚕️ Whose patient a practice can reach is ONE `where`, `patients/reach.ts#patientReachWhere` (own / supervising / opened with the patient's code, isolation read in the query); never a hand-written `OR: [{ doctorId }, { supervisors … }]` again.
 - ⚕️ Another practice's patient opens only by the patient's own code (`/patient-access`): never in an answer, kept as an HMAC, 10 min, 5 tries claimed atomically, refused when the SMS gateway is unconfigured; a grant is never a `PatientSupervisor` (it must not join the owner's chat).
+- ⚕️ `WorkstationGuard` also refuses (402 `SUBSCRIPTION_OFF`) a PRACTICE whose subscription ended more than 5 days ago; no end day, or Free, is never refused. `@OpenWhenOff()` only on what is needed to see that and pay ([`sms-and-payment.md`](../docs/rules/sms-and-payment.md)).
 
 ### Authentication and sessions → [`docs/rules/auth.md`](../docs/rules/auth.md)
 - Access `mhs_at` (15 min) + rotated refresh `mhs_rt` (path `/api/auth`), both httpOnly; `publicUser()` must keep returning `accountTier`.
@@ -94,7 +95,10 @@ The server's rules — the access model, the derived tables, the queue, uploads,
   - ⚕️ A shared note leaves the server WITHOUT its sensitive text (`withoutSensitive`): what a user may not see is never sent for the browser to hide.
   - `ActivityService` takes an already-resolved `doctorId` and must never resolve a practice itself; `detail` capped at 400 chars — trim free text (+1 more: log clinical input).
 - **Settings → Statistics** → [`docs/rules/statistics.md`](../docs/rules/statistics.md) — 14 entries. Named there: `client/src/lib/opdPresence.ts#isCompleted`, `visit-stats.ts`, `/statistics/diseases`, `GET /statistics/visits/days|months|overall`, `queueDate`, `ChambersService.resolve`.
-- **SMS and payment** → [`docs/rules/sms-and-payment.md`](../docs/rules/sms-and-payment.md) — 2 entries. Named there: `sms/sms.service.ts`, `manual-sms-wallet.sql`, `sms-wallet.service.ts`, `POST /opd/sms/send`, `src/sms/`, `normaliseBdMobile()`.
+- **SMS and payment** → [`docs/rules/sms-and-payment.md`](../docs/rules/sms-and-payment.md) — 13 entries. Named there: `src/payments/`, `payments.service.ts#settle`, `subscription.ts`, `eps.gateway.ts`, `manual-online-payment.sql`, `sms/sms.service.ts`, `manual-sms-wallet.sql`, `sms-wallet.service.ts`, `POST /opd/sms/send`, `src/sms/`, `normaliseBdMobile()`.
+  - ⚕️ "Paid" is believed only from the gateway's own server-to-server answer with the row's amount, never from the return URL; `settle` is the one door, under the Payment row's lock, so it is applied exactly once.
+  - A payment that is not `paid` is never final (EPS says "Cancel" of an unfinished one): it is asked about again. An unconfigured gateway is 503 and records nothing.
+  - The wallet counts SMS, not taka; the price is `SMS_PER_TAKA` alone.
   - Day SMS: never sent by itself, today/later only; chamber and time are the queue's; title from RECORDED sex, never guessed; charge only what the gateway took (+N more; SQL not applied).
   - `SmsService.send()` result must never be `void`-ed into a swallowed catch; HTTP 200 is not delivery proof; numbers go through `normaliseBdMobile()`, which refuses rather than guesses.
 - **Uploads** → [`docs/rules/uploads.md`](../docs/rules/uploads.md) — 20 entries. Named there: `client/src/lib/imageFormats.ts`, `client/src/lib/imageThumbs.ts`, `scripts/backfill-image-thumbs.js`, `scripts/repair-localhost-image-urls.js`, `uploads/multer-error.filter.ts`, `upload.service.ts#checkMagic`.

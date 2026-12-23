@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { adminApi, ApiError, type DoctorSettings, type PointScoresAnswer, type Registration } from "@/lib/api";
-import { freeQuestion } from "@/lib/freeAccess";
 import { buildScoresBody, draftsFrom, isChanged, POINT_MAX, POINT_MIN, SCORE_PROBLEM } from "@/lib/points";
 import { Dialog, type Question } from "../../Dialog";
+import { EndDate, FeeSelect } from "../../Subscription";
+import { GRACE_DAYS } from "@/lib/subscription";
 import { btnOff, btnPri, C, card, errBox, h2, note } from "./ui";
 import { useLoad } from "./useLoad";
 
 // Account → "Profile settings" (physician's sheet, 16/11/2026): two switches, the
-// "Free" mark and the Point system.
+// monthly subscription (the same controls as the account list) and the Point system.
 
 const two = (n: number) => String(n).padStart(2, "0");
 // dd/mm/yyyy, hh:mm — written out, never `toLocaleString()` (admin/CLAUDE.md).
@@ -27,16 +28,18 @@ export default function ProfileSettings({ reg, onSettings }: { reg: Registration
   );
 }
 
+type SwitchKey = "isolated" | "hideMhsLogo";
+
 // ── The switches ───────────────────────────────────────────────────────
 // Each is saved the moment it is ticked, after asking, and the box shows what the
 // SERVER answered — never what was pressed. A switch that failed is the same box
 // with OK only, and stays as it was.
 function Switches({ reg, onSettings }: { reg: Registration; onSettings: (s: DoctorSettings) => void }) {
-  const [busy, setBusy] = useState<keyof DoctorSettings | null>(null);
+  const [busy, setBusy] = useState<SwitchKey | null>(null);
   const [ask, setAsk] = useState<(Question & { answer: (ok: boolean) => void }) | null>(null);
   const [failed, setFailed] = useState("");
 
-  const change = async (key: keyof DoctorSettings, next: boolean, question: Question) => {
+  const change = async (key: SwitchKey, next: boolean, question: Question) => {
     const ok = await new Promise<boolean>((answer) => setAsk({ ...question, answer }));
     setAsk(null);
     if (!ok) return;
@@ -78,18 +81,28 @@ function Switches({ reg, onSettings }: { reg: Registration; onSettings: (s: Doct
             : { title: `Show the MHS logo again for ${who}?`, body: "It will be back on this doctor's screens and on printed prescriptions.", confirm: "Show logo" })}
       />
 
-      <Switch
-        id="freeAccess"
-        checked={reg.freeAccess}
-        busy={busy === "freeAccess"}
-        title="Free"
-        text="Ticked: no monthly subscription is asked of this doctor, in whichever tier the account is. SMS are still bought."
-        onChange={(next) => void change("freeAccess", next, freeQuestion(who, next))}
-      />
+      <Row title="Monthly subscription" text="What this doctor pays for one month, in taka. Free: no monthly subscription is asked, in whichever tier the account is. SMS are still bought.">
+        <FeeSelect reg={reg} onSettings={onSettings} />
+      </Row>
+      <Row title="Subscription ends" text={`The last day that is paid for. After it the doctor is warned every day for ${GRACE_DAYS} days, then the account is turned off until they pay. With no date, or a Free account, neither happens.`}>
+        <EndDate reg={reg} onSettings={onSettings} />
+      </Row>
 
       {ask && <Dialog title={ask.title} body={ask.body} confirm={ask.confirm} danger={ask.danger} onAnswer={ask.answer} />}
       {failed && <Dialog title="That did not work" body={failed} onAnswer={() => setFailed("")} />}
     </section>
+  );
+}
+
+function Row({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+  return (
+    <div style={{ display: "flex", gap: 16, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", padding: "14px 0", borderTop: `1px solid ${C.border}`, marginTop: 12 }}>
+      <div style={{ flex: "1 1 320px" }}>
+        <div style={{ fontSize: 13.5, fontWeight: 600, color: C.n900 }}>{title}</div>
+        <div style={{ ...note, marginTop: 2 }}>{text}</div>
+      </div>
+      <div style={{ fontSize: 13, color: C.n900 }}>{children}</div>
+    </div>
   );
 }
 

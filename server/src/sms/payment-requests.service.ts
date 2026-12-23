@@ -19,9 +19,9 @@ const ALREADY_HANDLED = 'This request has been handled already.';
 // Settings → Payment: "Renew" and "Buy SMS" (physician's sheet, 28/10/2026).
 // Renew is a renewal of the doctor's MONTHLY subscription (physician,
 // 01/11/2026); no fee was given, so the doctor types the months and the amount.
-// No payment gateway was named and none is built: a request is a note to the
-// admin, who credits the wallet after the payment has come in. Nothing here
-// sets a price or a package — the doctor types the number and the amount.
+// A request is a note to the admin, who credits the wallet after the payment has
+// come in. Since 23/12/2026 the doctor pays online instead (`src/payments/`) and
+// the screen makes no new requests; these stay for the ones still waiting.
 @Injectable()
 export class PaymentRequestsService {
   constructor(

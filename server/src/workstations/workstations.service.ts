@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
+import type { SubscriptionFacts } from '../payments/subscription';
 import { PrismaService } from '../prisma/prisma.service';
 
 // A "workstation" is a practice a user can work inside: their OWN account
@@ -20,6 +21,12 @@ export interface Workstation {
 export interface WorkstationListing extends Workstation {
   hideMhsLogo: boolean;
   isolated: boolean;
+}
+
+// A resolved workstation with what decides whether the PRACTICE is turned off for
+// an unpaid subscription (WorkstationGuard) — read in the same query.
+export interface ResolvedWorkstation extends Workstation {
+  subscription: SubscriptionFacts;
 }
 
 @Injectable()
@@ -79,17 +86,18 @@ export class WorkstationsService {
   async resolve(
     userId: string,
     requested?: string,
-  ): Promise<Workstation> {
+  ): Promise<ResolvedWorkstation> {
     if (!requested || requested === userId) {
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
-        select: { name: true, displayName: true },
+        select: { name: true, displayName: true, freeAccess: true, subscriptionEndsAt: true },
       });
       return {
         doctorId: userId,
         name: user?.displayName?.trim() || user?.name || 'My workspace',
         role: 'owner',
         permissions: [],
+        subscription: { freeAccess: user?.freeAccess, subscriptionEndsAt: user?.subscriptionEndsAt },
       };
     }
 
@@ -97,7 +105,7 @@ export class WorkstationsService {
       where: { assistantId: userId, doctorId: requested, status: 'active' },
       select: {
         permissions: true,
-        doctor: { select: { name: true, displayName: true } },
+        doctor: { select: { name: true, displayName: true, freeAccess: true, subscriptionEndsAt: true } },
       },
     });
     if (!link) {
@@ -108,6 +116,7 @@ export class WorkstationsService {
       name: link.doctor.displayName?.trim() || link.doctor.name,
       role: 'assistant',
       permissions: link.permissions,
+      subscription: link.doctor,
     };
   }
 }

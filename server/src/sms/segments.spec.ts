@@ -1,4 +1,4 @@
-import { SMS_COST_TAKA_PER_SEGMENT, smsSegments } from './segments';
+import { SMS_COST_PER_SEGMENT, SMS_PER_TAKA, smsSegments } from './segments';
 
 // The two screenshots of the provider's own counter (physician, 28/10/2026).
 const ENGLISH_SAMPLE =
@@ -81,8 +81,9 @@ describe('smsSegments', () => {
     expect(smsSegments('it’s').encoding).toBe('UCS-2');
   });
 
-  it('an empty text is no message; each message costs 1 taka', () => {
+  it('an empty text is no message; each message costs 1 SMS; a taka buys 2', () => {
     expect(smsSegments('').segments).toBe(0);
-    expect(SMS_COST_TAKA_PER_SEGMENT).toBe(1);
+    expect(SMS_COST_PER_SEGMENT).toBe(1);
+    expect(SMS_PER_TAKA).toBe(2);
   });
 });

@@ -24,7 +24,7 @@ import {
   bareDoctorName,
 } from './appointment-message';
 import {
-  SMS_COST_TAKA_PER_SEGMENT,
+  SMS_COST_PER_SEGMENT,
   SmsEncoding,
   smsSegments,
 } from './segments';
@@ -263,7 +263,7 @@ export class OpdSmsService {
 
     const sendable = planRows.filter((r) => r.message !== null);
     const segments = sendable.reduce((n, r) => n + r.segments, 0);
-    const cost = segments * SMS_COST_TAKA_PER_SEGMENT;
+    const cost = segments * SMS_COST_PER_SEGMENT;
     const balance = await this.wallet.balance(doctorId);
     const gatewayConfigured = this.sms.configured;
     const signature = createHash('sha256')
@@ -287,7 +287,7 @@ export class OpdSmsService {
       recipients: sendable.length,
       segments,
       cost,
-      costPerSegment: SMS_COST_TAKA_PER_SEGMENT,
+      costPerSegment: SMS_COST_PER_SEGMENT,
       balance,
       gatewayConfigured,
       canSend:
@@ -440,7 +440,7 @@ export class OpdSmsService {
           r.mobile as string,
           r.message as string,
         );
-        if (res.ok) charged += r.segments * SMS_COST_TAKA_PER_SEGMENT;
+        if (res.ok) charged += r.segments * SMS_COST_PER_SEGMENT;
         results.push({
           visitId: r.visitId,
           serial: r.serial,

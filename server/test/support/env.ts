@@ -28,5 +28,9 @@ process.env.SMTP_USER = '';
 process.env.SMTP_PASS = '';
 process.env.SMS_CUSTOMER_ID = '';
 process.env.SMS_API_KEY = '';
+// Nor open a real payment: a test that pays puts its own gateway in (app.ts).
+process.env.CLIENT_URL = webOrigin;
+for (const k of ['BASE_URL', 'USERNAME', 'PASSWORD', 'HASH_KEY', 'MERCHANT_ID', 'STORE_ID'])
+  process.env[`EPS_${k}`] = '';
 
 assertTestDbUrl(process.env.DATABASE_URL);

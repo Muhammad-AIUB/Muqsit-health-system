@@ -58,8 +58,8 @@ test('SMS to the day: Bangla or English, every message and its cost, no send wit
   );
   await expect(rows.nth(1)).toContainText('No mobile number.');
   await expect(rows.nth(2)).toContainText('6.20PM');
-  await expect(box.locator('[data-sms-total]')).toHaveText('2 patients · 2 SMS × 1 taka = 2 taka');
-  await expect(box.locator('[data-sms-balance]')).toHaveText('SMS balance: 0 taka');
+  await expect(box.locator('[data-sms-total]')).toHaveText('2 patients · 2 SMS');
+  await expect(box.locator('[data-sms-balance]')).toHaveText('SMS balance: 0 SMS');
   await expect(box.getByText('SMS gateway is not configured. No SMS can be sent and nothing will be charged.')).toBeVisible();
   await expect(box.getByText('Not enough SMS balance.')).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/sms-english.png` });
@@ -69,7 +69,7 @@ test('SMS to the day: Bangla or English, every message and its cost, no send wit
   await box.getByRole('button', { name: 'Change language' }).click();
   await box.getByRole('button', { name: /Bangla/ }).click();
   await expect(rows.nth(0)).toContainText('সন্ধ্যা ৬:০০');
-  await expect(box.locator('[data-sms-total]')).toHaveText('2 patients · 6 SMS × 1 taka = 6 taka');
+  await expect(box.locator('[data-sms-total]')).toHaveText('2 patients · 6 SMS');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/sms-bangla.png` });
 
   // Nothing was charged and nothing is on the ledger.
@@ -79,9 +79,14 @@ test('SMS to the day: Bangla or English, every message and its cost, no send wit
   await expect(page).toHaveURL(/\/settings\/payment$/);
   await expect(page.getByText('SMS balance', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Buy SMS' }).click();
-  await page.getByLabel('Number of SMS').fill('100');
-  await page.getByRole('button', { name: 'Send Buy SMS request' }).click();
-  await expect(page.getByText(/Request sent to the admin/)).toBeVisible();
-  await expect(page.locator('[data-payment-request="pending"]').first()).toContainText('Buy SMS · 100 SMS');
+  // Paid online since the owner's sheet of 11/12/2026: 1 SMS = 0.50 taka, so the
+  // amount buys twice as many SMS. This environment has no gateway keys: the
+  // press is refused in words and nothing is bought.
+  await expect(page.locator('[data-sms-wallet]')).toHaveText('0 SMS');
+  await page.getByLabel('Amount you pay (taka)').fill('100');
+  await expect(page.getByLabel('Number of SMS')).toHaveValue('200');
+  await page.getByRole('button', { name: 'Buy now' }).click();
+  await expect(page.getByText('Online payment is not set up yet. Please try again later.')).toBeVisible();
+  await expect(page.locator('[data-sms-wallet]')).toHaveText('0 SMS');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/payment.png`, fullPage: true });
 });

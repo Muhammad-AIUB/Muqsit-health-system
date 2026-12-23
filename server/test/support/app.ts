@@ -6,6 +6,7 @@ import * as request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { MailService } from '../../src/mail/mail.service';
+import { PAYMENT_GATEWAY, PaymentGateway } from '../../src/payments/payment-gateway';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { SmsService } from '../../src/sms/sms.service';
 import { FakeMailService, noThrottleStorage } from './doubles';
@@ -25,6 +26,7 @@ export interface TestApp {
 // limiter does not count.
 // `sms` replaces the SMS gateway (no message ever leaves a test): without it the
 // real SmsService runs unconfigured, logging instead of sending.
+// `gateway` replaces the payment gateway: without it EPS is unconfigured.
 // The app is LISTENING when this returns (on `port`, or a free one). supertest,
 // given a server that is not listening, makes the first request listen(0) and
 // close() it when that request ends: in a burst (`Promise.all` of requests) the
@@ -33,7 +35,7 @@ export interface TestApp {
 // failed CI run 48175876707 so; reproduced on node:22, about half the bursts).
 // A server already listening is used as it is and never closed by supertest.
 export async function createTestApp(
-  opts: { throttle?: boolean; sms?: Partial<SmsService>; port?: number } = {},
+  opts: { throttle?: boolean; sms?: Partial<SmsService>; gateway?: PaymentGateway; port?: number } = {},
 ): Promise<TestApp> {
   assertTestDbUrl(process.env.DATABASE_URL);
 
@@ -43,6 +45,9 @@ export async function createTestApp(
     .useValue(mail);
   if (opts.sms) {
     builder = builder.overrideProvider(SmsService).useValue(opts.sms);
+  }
+  if (opts.gateway) {
+    builder = builder.overrideProvider(PAYMENT_GATEWAY).useValue(opts.gateway);
   }
   if (!opts.throttle) {
     builder = builder.overrideProvider(ThrottlerStorage).useValue(noThrottleStorage);

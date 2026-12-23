@@ -4,6 +4,7 @@ import {
   authApi,
   medicinesApi,
   onAuthFailure,
+  onSubscriptionOff,
   patientsApi,
   revisionNotesApi,
   setActiveWorkstationId,
@@ -107,6 +108,35 @@ describe("apiFetch — ⚕️ X-Workstation scopes the request to a practice", (
     api.on("GET", "/patients", { status: 401 }).on("POST", "/auth/refresh", { status: 200 }).on("GET", "/patients", { json: [] });
     await patientsApi.list();
     expect(api.callsTo("GET", "/patients").map((c) => c.headers["X-Workstation"])).toEqual(["doctor-B", "doctor-B"]);
+  });
+});
+
+// The practice's subscription has ended (23/12/2026): any request can be the one told.
+describe("apiFetch — 402 SUBSCRIPTION_OFF", () => {
+  it("tells the listeners for WHICH practice the request was sent, and still fails", async () => {
+    const off = vi.fn();
+    const stop = onSubscriptionOff(off);
+    const refusal = { status: 402, json: { statusCode: 402, code: "SUBSCRIPTION_OFF", message: "This account is turned off." } };
+    api.on("GET", "/patients", refusal).on("GET", "/patients", refusal).on("GET", "/patients", refusal);
+    setActiveWorkstationId("doctor-B");
+    const sent = patientsApi.list();
+    setActiveWorkstationId(null); // switched while the answer was on its way
+    await expect(sent).rejects.toMatchObject({ status: 402, code: "SUBSCRIPTION_OFF" });
+    await expect(patientsApi.list()).rejects.toMatchObject({ status: 402 });
+    expect(off.mock.calls).toEqual([["doctor-B"], [null]]);
+    stop();
+    await expect(patientsApi.list()).rejects.toMatchObject({ status: 402 });
+    expect(off).toHaveBeenCalledTimes(2);
+  });
+
+  it("another 402, or the code on another status, is not that", async () => {
+    const off = vi.fn();
+    const stop = onSubscriptionOff(off);
+    api.on("GET", "/patients", { status: 402, json: { message: "x" } }).on("GET", "/patients", { status: 403, json: { code: "SUBSCRIPTION_OFF", message: "x" } });
+    await expect(patientsApi.list()).rejects.toBeInstanceOf(ApiError);
+    await expect(patientsApi.list()).rejects.toBeInstanceOf(ApiError);
+    expect(off).not.toHaveBeenCalled();
+    stop();
   });
 });
 

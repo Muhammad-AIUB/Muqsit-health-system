@@ -1870,7 +1870,13 @@ function useMuqsitStore() {
         }
         await restore(d);
       })
-      .catch((e) => console.warn("[draft] load failed — editor will not restore on reload:", e))
+      .catch((e) => {
+        // ⚕️ Refused because the account is turned off (402): the stored draft
+        // was not read, so it is HELD — once the account is on again, a blank
+        // gate must not be written over it before a reload can bring it back.
+        if (e instanceof ApiError && e.status === 402) draftHeldRef.current = true;
+        console.warn("[draft] load failed — editor will not restore on reload:", e);
+      })
       .finally(() => { if (!cancelled) draftReadyRef.current = true; });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps

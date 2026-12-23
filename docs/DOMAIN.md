@@ -10,7 +10,7 @@ Moved verbatim from the root `CLAUDE.md` on 2026-09-24 to keep that file short. 
 
 ### People and access → [`domain/people-and-patient.md`](domain/people-and-patient.md)
 
-- **Account tiers** — `primary`/`premium` own a practice ("workstation"); `secondary` can only work as someone's assistant. New signups start `secondary`; admin app promotes. **Free** (physician, 12/12/2026): a tick on the account, not a tier — whichever tier the admin keeps the doctor in, they use it without the monthly subscription (Renew is not offered; SMS are still bought). Nothing in the app blocks a doctor for not paying.
+- **Account tiers** — `primary`/`premium` own a practice ("workstation"); `secondary` can only work as someone's assistant. New signups start `secondary`; admin app promotes. **Free** (physician, 12/12/2026): a tick on the account, not a tier — whichever tier the admin keeps the doctor in, they use it without the monthly subscription (Renew is not offered; SMS are still bought). A practice whose subscription ended more than 5 days ago is turned off (**Subscription**, below).
 - **Workstation** — The practice a request acts on: client sends `X-Workstation: <doctorId>`; server resolves owner/assistant + permissions.
 - **Assistant** — A user another doctor added (`Assistant` table) with granted permission keys; works inside that doctor's workstation.
 - **Ward / IPD team** — A Ward is a named group of admitted patients in one practice; its team (`IpdTeamMember`) has per-member `ipd.*` keys, managed owner-only. Not yet built: the team member's own login.
@@ -76,7 +76,8 @@ Moved verbatim from the root `CLAUDE.md` on 2026-09-24 to keep that file short. 
 
 - **Statistics — Settings → Statistics** — Patient statistics (OPD queue: total serial vs seen, calendar averages; only queued patients count); Disease statistics (Final diagnosis by DIFFERENT patients; `DM` and `Diabetes mellitus` are two).
 - **OPD queue by day** — Queue booked per Dhaka calendar day (`OpdVisit.queueDate`); a passed day is locked (server refuses); serial times worked out, never stored; Print Queue; Presence / urgency / status marks (L25).
-- **SMS to a day's queue, the SMS wallet, Settings → Payment** — Appointment SMS built on the server; title from RECORDED sex, never a guess; 1 taka per message counted; the wallet is the PRACTICE's, whole taka, never negative, every change a ledger line.
+- **SMS to a day's queue, the SMS wallet, Settings → Payment** — Appointment SMS built on the server; title from RECORDED sex, never a guess; 1 SMS off the balance per message counted, 1 SMS = 0.50 taka; the wallet is the PRACTICE's, a whole number of SMS, never negative, every change a ledger line.
+- **Subscription — fee, end day, grace, off** — The admin sets a monthly fee (or Free) and can type the end day; paying online extends it. After the end day: 5 days of **grace** (works, with a daily warning), then **off** (402; sign-in and Payment stay open, nothing deleted). No end day recorded, or Free: never warned, never off.
 - **Chambers — "My Chamber"** — Chambers added in Settings → Chambers; a never-removable main chamber; each chamber has its own OPD list, tokens (each from `T-01`), day schedule and OPD print settings. IPD untouched.
 
 ### IPD → [`domain/opd-and-ipd.md`](domain/opd-and-ipd.md)

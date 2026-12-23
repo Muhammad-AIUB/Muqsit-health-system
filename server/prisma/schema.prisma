@@ -48,6 +48,13 @@ model User {
   // Admin's "Free" mark: no monthly subscription is asked of this doctor. The
   // tier still decides what the account can do.
   freeAccess      Boolean @default(false)
+  // The monthly subscription fee in taka the admin set; null = not set yet.
+  // Not read while `freeAccess` is true.
+  monthlyFee      Int?
+  // The day the subscription ends, as that Dhaka day's last instant; null = none
+  // recorded, and such an account is never warned and never turned off
+  // (src/payments/subscription.ts).
+  subscriptionEndsAt DateTime?
   // Soft-delete: non-null → the account lives in Trash (recoverable). A
   // restorative admin action (approve / move tier) clears it back to null.
   deletedAt       DateTime?
@@ -1037,9 +1044,10 @@ model PatientDrugSafety {
 
 // ── SMS wallet and payment requests (2026-11-01, manual-sms-wallet.sql) ──────
 // One wallet per PRACTICE doctor (the workstation's doctor, never an assistant):
-// a whole number of taka, never below 0. Every change is one SmsLedger row,
+// how many SMS it can still send, never below 0. Every change is one SmsLedger row,
 // written in the same transaction as the balance, under the wallet's row lock.
-// 1 SMS the provider counts = 1 taka (src/sms/segments.ts).
+// The unit was taka while 1 SMS was 1 taka; the old balances were doubled when it
+// became 0.50 taka (23/12/2026, manual-online-payment.sql; src/sms/segments.ts).
 model SmsWallet {
   id        String   @id @default(cuid())
   doctorId  String   @unique
@@ -1051,12 +1059,13 @@ model SmsWallet {
 model SmsLedger {
   id          String   @id @default(cuid())
   doctorId    String
-  // + credit, − debit, in taka.
+  // + credit, − debit, in SMS (taka until 23/12/2026, when 1 SMS was 1 taka).
   delta       Int
   // send (an SMS job's reservation) | refund (what of it did not go) |
-  // topup (an admin credited a payment request) | adjust (by hand)
+  // topup (an admin credited a payment request, or a Payment was paid) |
+  // adjust (by hand, and the doubling of 23/12/2026)
   reason      String
-  // The SmsSendJob or PaymentRequest behind it.
+  // The SmsSendJob, PaymentRequest or Payment behind it.
   ref         String?
   note        String?
   createdById String?
@@ -1087,26 +1096,60 @@ model SmsSendJob {
   @@index([doctorId, chamberId, day, language, createdAt])
 }
 
-// A doctor's request from Settings → Payment: SMS to buy, or a renewal. No
-// payment gateway is built — the request goes to the admin, who credits the
-// wallet (sms) or marks it handled (renew) after the payment is received.
+// A doctor's request to the admin: SMS to buy, or a renewal — how it was done
+// before the online payment of 23/12/2026 (`Payment`). The doctor's screen no
+// longer makes them; old ones may still be waiting for the admin, who credits the
+// wallet (sms) or marks it handled (renew).
 model PaymentRequest {
   id          String    @id @default(cuid())
   doctorId    String
   kind        String // sms | renew
-  // sms: how many SMS (= taka). renew: unused.
+  // sms: how many SMS. renew: the months, optional.
   quantity    Int?
   // What the doctor says they will pay or have paid, in taka, as typed.
   amount      Int?
   note        String?
   status      String    @default("pending") // pending | credited | rejected
-  // What the admin credited (sms), in taka.
+  // How many SMS the admin credited (sms).
   credited    Int?
   adminNote   String?
   handledAt   DateTime?
   handledById String?
   createdById String?
   createdAt   DateTime  @default(now())
+
+  @@index([doctorId, createdAt])
+  @@index([status, createdAt])
+}
+
+// One online payment through the gateway (owner, 11/12/2026 sheet): the monthly
+// subscription or SMS. Applied exactly once, under this row's lock, when the
+// gateway itself says it was paid (src/payments/payments.service.ts).
+model Payment {
+  id            String    @id @default(cuid())
+  // The PRACTICE doctor.
+  doctorId      String
+  kind          String // renew | sms
+  months        Int? // renew
+  monthlyFee    Int? // renew: the fee it was worked out from
+  sms           Int? // sms: how many it buys
+  amount        Int // taka
+  // pending | paid | failed | cancelled. Only `paid` is final: any other is asked
+  // about again.
+  status        String    @default("pending")
+  gateway       String // eps
+  // Ours, sent to the gateway; a new one for every attempt.
+  merchantTxnId String    @unique
+  gatewayTxnId  String?
+  // The gateway's last answer about it, as it came.
+  gatewayRaw    Json?
+  failReason    String?
+  // renew: the subscription's end before and after.
+  endsAtBefore  DateTime?
+  endsAtAfter   DateTime?
+  createdById   String
+  createdAt     DateTime  @default(now())
+  paidAt        DateTime?
 
   @@index([doctorId, createdAt])
   @@index([status, createdAt])

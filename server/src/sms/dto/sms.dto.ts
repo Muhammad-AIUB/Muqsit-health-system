@@ -40,7 +40,7 @@ export class CreatePaymentRequestDto {
   @IsIn(['sms', 'renew'], { message: 'Choose Buy SMS or Renew.' })
   kind!: 'sms' | 'renew';
 
-  // Buy SMS: how many SMS (1 SMS = 1 taka) — required, checked in the service.
+  // Buy SMS: how many SMS — required, checked in the service.
   // Renew: how many MONTHS of the monthly subscription (physician, 01/11/2026:
   // "Renew means monthly subscription fees") — optional.
   @IsOptional()
@@ -66,11 +66,11 @@ export class CreatePaymentRequestDto {
 }
 
 export class CreditPaymentRequestDto {
-  // Taka put into the wallet (= SMS). Required to credit a Buy SMS request.
+  // SMS put into the wallet. Required to credit a Buy SMS request.
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Credit must be a whole number of taka.' })
-  @Min(1, { message: 'Credit must be at least 1 taka.' })
+  @IsInt({ message: 'Credit must be a whole number of SMS.' })
+  @Min(1, { message: 'Credit must be at least 1 SMS.' })
   @Max(MAX_SMS_PER_REQUEST)
   credit?: number;
 

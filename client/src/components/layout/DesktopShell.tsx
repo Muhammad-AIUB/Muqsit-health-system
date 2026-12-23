@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { C, font } from "@/theme";
 import { shadowCard, tabInk, tabOn } from "@/theme/styles";
 import { useMuqsit } from "@/context/MuqsitContext";
@@ -21,7 +21,8 @@ import TabRouter from "@/components/TabRouter";
 import InvestigationPopup from "@/components/investigation/InvestigationPopup";
 import OePopup from "@/components/examination/OePopup";
 
-export default function DesktopShell() {
+// `notice` = a line for every screen (the subscription warning), under the header.
+export default function DesktopShell({ notice }: { notice?: ReactNode }) {
   const { activeTab, setActiveTab } = useMuqsit();
   const showHeader = HEADER_TABS.includes(activeTab);
 
@@ -71,6 +72,7 @@ export default function DesktopShell() {
           </nav>
         </div>
       </div>
+      {notice}
       <div style={{ padding: 20 }}>
         {showHeader && <PatientHeader />}
         {activeTab === "prescription" ? <PrescriptionView /> : <TabRouter />}

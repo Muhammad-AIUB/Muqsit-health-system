@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { C } from "@/theme";
 import { tabInk, tabOn } from "@/theme/styles";
 import { useMuqsit } from "@/context/MuqsitContext";
@@ -20,7 +20,9 @@ import OePopup from "@/components/examination/OePopup";
 // `preview` = rendered as a 375px phone mock on a desktop (the manual "Mobile"
 // toggle). On a real phone the shell fills the viewport instead — no bezel, no
 // fake status bar — so this mobile layout IS the device layout.
-export default function MobileShell({ preview = false }: { preview?: boolean }) {
+// `notice` = a line for every screen (the subscription warning): under the header
+// and outside the part that scrolls, so the bottom bar keeps its place.
+export default function MobileShell({ preview = false, notice }: { preview?: boolean; notice?: ReactNode }) {
   const { activeTab, setActiveTab } = useMuqsit();
   const showHeader = HEADER_TABS.includes(activeTab);
   // The three patient views are not tabs of their own, so they are named here.
@@ -58,6 +60,7 @@ export default function MobileShell({ preview = false }: { preview?: boolean }) 
             <AccountMenu size={30} />
           </div>
         </div>
+        {notice}
         <div style={{ flex: 1, overflowY: "auto", padding: 12 }}>
           {showHeader && <PatientHeader mobile />}
           {activeTab === "prescription" ? <PrescriptionView mobile /> : <TabRouter mobile />}

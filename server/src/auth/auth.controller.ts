@@ -109,7 +109,9 @@ export class AuthController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   me(@CurrentUser() user: AuthenticatedUser) {
-    return user;
+    // The same shape as login and refresh; the subscription is /payments/summary's.
+    const { subscriptionEndsAt: _omit, ...me } = user;
+    return me;
   }
 
   // ── Cookie helpers ────────────────────────────────────────

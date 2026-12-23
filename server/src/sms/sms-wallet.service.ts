@@ -7,7 +7,7 @@ export type LedgerReason = 'send' | 'refund' | 'topup' | 'adjust';
 
 export const NOT_ENOUGH_BALANCE = 'Not enough SMS balance.';
 
-// ⚕️ The practice's SMS wallet. Rules that are safety, not style:
+// ⚕️ The practice's SMS wallet: how many SMS it can still send. Rules that are safety, not style:
 // - `doctorId` is the PRACTICE doctor, as `@WorkstationDoctorId()` resolved it —
 //   an assistant spends and sees the practice's wallet, never one of their own.
 // - The balance changes only inside a transaction that holds the wallet's row
@@ -72,7 +72,7 @@ export class SmsWalletService {
     },
   ): Promise<number> {
     if (!Number.isInteger(delta))
-      throw new BadRequestException('An SMS balance changes by whole taka.');
+      throw new BadRequestException('An SMS balance changes by whole SMS.');
     const before = await this.lock(tx, doctorId);
     const after = before + delta;
     if (after < 0)

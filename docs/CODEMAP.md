@@ -24,14 +24,14 @@ Per-route throttles: `@Throttle` on `auth.controller.ts` (register / verify / re
 |---|---|---|
 | `JwtAuthGuard` | `server/src/auth/guards/jwt-auth.guard.ts` | `AuthGuard('jwt')` |
 | JWT strategy | `server/src/auth/strategies/jwt.strategy.ts` | token read from the httpOnly access cookie (Bearer fallback) |
-| `RolesGuard` + `@Roles()` | `server/src/auth/guards/roles.guard.ts`, `server/src/auth/decorators/roles.decorator.ts` | used as `@Roles('admin')` on `admin` and `admin/payment-requests` |
+| `RolesGuard` + `@Roles()` | `server/src/auth/guards/roles.guard.ts`, `server/src/auth/decorators/roles.decorator.ts` | used as `@Roles('admin')` on `admin`, `admin/payment-requests` and `admin/payments` |
 | `@CurrentUser()` | `server/src/auth/decorators/current-user.decorator.ts` | `AuthenticatedUser` from `req.user` |
-| `WorkstationGuard` | `server/src/workstations/workstation.guard.ts` | reads `X-Workstation`; resolves via `WorkstationsService.resolve`; listed after `JwtAuthGuard` |
+| `WorkstationGuard` | `server/src/workstations/workstation.guard.ts` | reads `X-Workstation`; resolves via `WorkstationsService.resolve`; listed after `JwtAuthGuard`. Answers 402 `SUBSCRIPTION_OFF` for a practice turned off, except on `@OpenWhenOff()` routes (`open-when-off.decorator.ts`) |
 | `@WorkstationDoctorId()`, `@ActiveWorkstation()` | `server/src/workstations/workstation.decorator.ts` | practice doctorId / full workstation (role + permission keys) |
 | `@ChamberHeader()` | `server/src/chambers/chamber.decorator.ts` | raw `X-Chamber` header |
 | `MulterErrorFilter` | `server/src/uploads/multer-error.filter.ts` | multer errors → 4xx on `POST /uploads/image` |
 | `PrismaService` / `PrismaModule` | `server/src/prisma/prisma.service.ts`, `prisma.module.ts` | single Prisma client |
-| `ROW_LOCK_TX` | `server/src/prisma/row-lock.ts` | `{ maxWait: 10s, timeout: 30s }` for row-lock transactions (used in chambers, ipd, opd, patient-drug-safety, patients, prescriptions, sms) |
+| `ROW_LOCK_TX` | `server/src/prisma/row-lock.ts` | `{ maxWait: 10s, timeout: 30s }` for row-lock transactions (used in chambers, ipd, opd, patient-drug-safety, patients, payments, prescriptions, sms) |
 
 No interceptors are defined. Assistant permission checks are inline in controllers (`ws.permissions.includes(...)`: `prescriptions`, `drug-advice`, `patient-drug-safety`, `patient-files`, `patients`).
 
@@ -42,7 +42,7 @@ Guards: J = `JwtAuthGuard`, W = `WorkstationGuard`, R = `RolesGuard`.
 | Module | `@Controller` prefix(es) | Guards | Models / tables | Purpose |
 |---|---|---|---|---|
 | `activity` | `activity` | J W | ActivityLog | practice activity feed: list and log entries |
-| `admin` | `admin` | J R(admin) | User (via UsersService/AuthService), DoctorPointScore, OpdChamber (read) | registrations: approve, reject, suspend, tier, delete, revoke sessions; per doctor (`/admin/users/:id/…`): Profile settings (`isolated`, `hideMhsLogo`), Point system, the doctor's Statistics read only |
+| `admin` | `admin` | J R(admin) | User (via UsersService/AuthService), DoctorPointScore, OpdChamber (read) | registrations: approve, reject, suspend, tier, delete, revoke sessions; per doctor (`/admin/users/:id/…`): Profile settings (`isolated`, `hideMhsLogo`, Free, the monthly fee, the subscription's end day), Point system, the doctor's Statistics read only |
 | `patient-access` | `patient-access` | J W | PatientAccessGrant, PatientAccessCode, Patient, User | another practice's patient opened with the patient's own code: search by number, SMS a code, verify (physician's sheet 16/11/2026) |
 | `assistants` | `assistants` | J | Assistant, User | a doctor's assistants, their permissions and defaults |
 | `auth` | `auth` | `me`: J; rest public + throttled | EmailOtp, RefreshToken (User via UsersService) | register, email OTP, login, refresh, logout, me |
@@ -59,6 +59,7 @@ Guards: J = `JwtAuthGuard`, W = `WorkstationGuard`, R = `RolesGuard`.
 | `patient-files` | `patients/:id/files` | J W | PatientFile, ActivityLog | permission documents and DICOM files, soft removal |
 | `patient-notes` | `patient-notes` | J W | DoctorPatientNote | doctor's personal note per patient |
 | `patients` | `patients` | J W | Patient, Prescription, SupervisedDraft, User | patient CRUD, lookup, link, drug-history append/edit, on-examination |
+| `payments` | `payments`, `payments/return`, `admin/payments` | J W; `payments/return`: public; admin: J R(admin) | Payment, User, SmsWallet, SmsLedger | online payment (EPS): renew the subscription, buy SMS; `subscription.ts` (active / grace / off), `payment-gateway.ts` (the interface), `eps.gateway.ts` |
 | `prescription-draft` | `prescription-draft` | J | PrescriptionDraft | the user's one-slot editor draft |
 | `prescription-layout` | `prescription-layout` | J | PrescriptionLayout | doctor's print settings |
 | `prescriptions` | `prescriptions` | J W | Prescription (+ items), Patient | save, list, get prescriptions; repeat-save detection (`repeat.ts`) |
@@ -77,13 +78,13 @@ Guards: J = `JwtAuthGuard`, W = `WorkstationGuard`, R = `RolesGuard`.
 Helper files beside services: `opd/dhaka-day.ts`, `opd/pad-stage.ts`, `opd/queue-order.ts`, `opd/schedule.ts`; `patients/drug-history-edit.ts`, `patients/on-examination.ts`, `patients/reach.ts` (the ONE definition of whose patient a practice can reach); `admin/point-system.ts`, `admin/admin-doctor.service.ts`; `patient-access/code.ts`; `statistics/chamber-scope.ts`; `rx-habits/normalise.ts`, `rx-habits/rxLanguage.ts`; `doctor-phrases/normalise.ts`; `drug-advice/keys.ts`; `medicines/catalogue.ts`; `patient-drug-safety/lines.ts`; `sms/segments.ts`, `sms/appointment-message.ts`; `statistics/visit-stats.ts`. Unit specs `*.spec.ts` sit beside them.
 
 ### `server/prisma/`
-- `schema.prisma` — 35 models:
+- `schema.prisma` — 40 models:
   - Accounts: User, RefreshToken, EmailOtp, OtherCertificate, Assistant.
   - Practice settings: Chamber, PrescriptionLayout, PrescriptionTemplate, PrescriptionDraft, OpdChamber, OpdChamberLayout, OpdDaySetting.
   - Patient: Patient, PatientChatMessage, PatientSupervisor, SupervisedDraft, PatientDrugSafety, PatientFile, DoctorPatientNote.
   - Visits: OpdVisit, Prescription, PrescriptionItem, IpdAdmission, IpdEvent, Ward, IpdTeamMember.
   - Learned / notes: DoctorRxHabit, DoctorPhraseHabit, DoctorDrugAdvice, DoctorRevisionNote. Audit: ActivityLog.
-  - SMS / billing: SmsWallet, SmsLedger, SmsSendJob, PaymentRequest.
+  - SMS / billing: SmsWallet, SmsLedger, SmsSendJob, PaymentRequest, Payment.
   - `medicines` is NOT a model (raw table).
 - `manual-*.sql` (39) — hand-applied, idempotent (`IF NOT EXISTS`, all 39) additive DDL, run with `prisma db execute` (local), then `npm run production -- sql …` (live); no Prisma Migrate.
 - `seed.ts` — upserts the first admin user from `ADMIN_SEED_*` env vars (`npm run seed`).
@@ -129,6 +130,7 @@ Helper files beside services: `opd/dhaka-day.ts`, `opd/pad-stage.ts`, `opd/queue
 | `rx-habits-all.int-spec.ts` | `GET /rx-habits/all` (bulk list) |
 | `rx-habits-bangla.int-spec.ts` | BAN and EN instruction are one habit |
 | `smoke.int-spec.ts` | test harness refuses non-test DB |
+| `payments.int-spec.ts` | online payment (fake gateway): applied once, amounts, the return, the account turned off, the SQL that doubled the balances |
 | `sms-wallet.int-spec.ts` | day SMS and SMS wallet (fake gateway) |
 | `statistics.int-spec.ts` | Settings → Statistics figures |
 | `patient-access.int-spec.ts` | another practice's patient opened with the patient's own code: search, the SMS, tries, isolation, what the practice can then do |
@@ -179,13 +181,13 @@ Settings sections (`SettingsView.tsx`): `profile` → `ProfileSettingsView`, `pa
 ### `client/src/components/<folder>/` (103 `.tsx` excluding tests)
 | Folder | Purpose | Key components |
 |---|---|---|
-| (root) | shell entry | `Muqsit.tsx`, `TabRouter.tsx` |
+| (root) | shell entry | `Muqsit.tsx` (also the subscription warning / "turned off" screen over the app; `Muqsit.subscription.test.tsx`), `TabRouter.tsx` |
 | `auth/` | route guards | `guards.tsx` (`RequireAuth`, `RedirectIfAuthed`) |
 | `common/` | shared UI | `Icon.tsx` (chrome icons, imported by 45 files), `ListState.tsx` (incl. `LoadError`), `AddCircleButton.tsx`, `DateField.tsx`, `EmptyState.tsx`, `DialogHost.tsx`, `RichTextEditor.tsx`, `ImageGallery.tsx`, `ImageLightbox.tsx`, `Lock.tsx`, `Pill.tsx`, `ExpandableField.tsx`, `HideToggle.tsx`, `CollapseToggle.tsx` |
 | `examination/` | On-examination popup | `OePopup.tsx` |
 | `investigation/` | Investigation popup + catalog | `InvestigationPopup.tsx`, `InvestigationFindingsField.tsx`, `InvestigationDirectory.tsx`, `InvestigationGroups.tsx`, `CalcRenderer.tsx` (calculators), `ReportViewerPane.tsx` |
 | `ipd/` | IPD sheet | `IpdDetailView.tsx`, `AnalogueSheetPanel.tsx`, `CriticalAlert.tsx` |
-| `layout/` | shells, header, auth pages | `DesktopShell.tsx`, `MobileShell.tsx`, `tabs.ts`, `PatientSearch.tsx`, `ChamberPicker.tsx`, `WorkstationSwitcher.tsx`, `DeviceMirror.tsx`, `MirrorToggle.tsx`, `BanglaTyping.tsx`, `ThemeToggle.tsx`, `AccountMenu.tsx`, `TabIcon.tsx`, `LoginPage.tsx`, `SignupPage.tsx` |
+| `layout/` | shells, header, auth pages | `DesktopShell.tsx`, `MobileShell.tsx`, `tabs.ts`, `PatientSearch.tsx`, `ChamberPicker.tsx`, `WorkstationSwitcher.tsx`, `DeviceMirror.tsx`, `SubscriptionNotice.tsx` (`SubscriptionBanner`, `SubscriptionOffScreen`), `MirrorToggle.tsx`, `BanglaTyping.tsx`, `ThemeToggle.tsx`, `AccountMenu.tsx`, `TabIcon.tsx`, `LoginPage.tsx`, `SignupPage.tsx` |
 | `opd/` | OPD queue parts | `OpdDayPicker.tsx`, `OpdScheduleBar.tsx`, `OpdSmsDialog.tsx`, `PatientAvatar.tsx` |
 | `prescription/` | the editor and patient records | `PrescriptionView.tsx` (entry), `LeftColumn.tsx`, `RightColumn.tsx`, `MedicinePad.tsx` (℞ pad), `PrintSheetModal.tsx`, `PatientGate.tsx`, `PatientHeader.tsx`, `PatientMobileLookup.tsx`, `DrugHistoryField.tsx`, `DrugHistoryTable.tsx`, `DrugSafetyField.tsx`, `BulkMedicineModal.tsx`, `RxAlerts.tsx` / `RxPadAlerts.tsx` / `RxAlertBanner.tsx`, `SaveNoticeLine.tsx`, `PersonalNote.tsx`, `PatientChat.tsx`, `PatientRecordsView.tsx`, `RecordsHistorySections.tsx`, `TotalSummary.tsx`, `DicomSection.tsx`, `PermissionsSection.tsx`, `MonthlyCost.tsx` |
 | `providers/` | React Query + global providers | `Providers.tsx` |
@@ -205,7 +207,7 @@ Settings sections (`SettingsView.tsx`): `profile` → `ProfileSettingsView`, `pa
 | OPD / IPD | `useOpd` → `opdApi` (`/opd`, schedule, presence, move); `useChambers` → `chambersApi`; `useIpd` → `ipdApi`; `useWards` → `wardsApi` |
 | Team | `useAssistants` → `assistantsApi`; `useWorkstations` → `workstationsApi`; `useChat` → `patientChatApi`; `useActivity` → `activityApi` |
 | Account prefs | `useFieldRecents`, `useInvestigationPrefs` → `usersApi.me/update` (`/users/me`) |
-| Other | `useSms` → `smsApi`; `useStatistics` → `statisticsApi`; `useResearch` → `researchApi`; `useImageUpload` → `uploadImage` (`/uploads/image`); `useMigrateLocalData` → `lib/migrateLocalData.ts` |
+| Other | `usePayments` → `paymentsApi` (`/payments/summary`, `/checkout`, `/:id`; `useSubscriptionNotice`); `OpdSmsDialog` → `smsApi`; `useStatistics` → `statisticsApi`; `useResearch` → `researchApi`; `useImageUpload` → `uploadImage` (`/uploads/image`); `useMigrateLocalData` → `lib/migrateLocalData.ts` |
 
 ### `client/src/lib/` (275 tracked files: 174 source, 101 tests)
 Central files:
@@ -256,11 +258,11 @@ Feature groups:
 - Env files: `client/.env.production` (tracked), `client/.env.local` (untracked); `admin/.env.production` (tracked); `server/.env.example` (tracked), `server/.env` (untracked). Values not read.
 
 ## 3. Admin (`admin/`)
-- `admin/app/page.tsx` — the console: `LoginForm`, `Dashboard` (the open list is kept in `?tab=`), `AccountsPage` (registrations by status + `RowActions`; "View details" is a `Link`), `PaymentsPage`. `admin/app/Dialog.tsx` — the page's own confirm / failure box.
+- `admin/app/page.tsx` — the console: `LoginForm`, `Dashboard` (the open list is kept in `?tab=`), `AccountsPage` (registrations by status + `RowActions`; "View details" is a `Link`), `PaymentsPage`. `admin/app/Subscription.tsx` — the fee dropdown (Free / 500 / 1000 / Other) and the subscription's end day, for the list and the account page. `admin/app/OnlinePayments.tsx` — the payments made through the gateway, with Check again. `admin/app/Dialog.tsx` — the page's own confirm / failure box.
 - `admin/app/accounts/[id]/` — one account's page (16/11/2026): `page.tsx` (Back, the three tabs, `ProfileRecord` — the print record), `PatientData.tsx` + `BarChart.tsx` (the doctor's Statistics), `ProfileSettings.tsx` (switches + Point system), `useLoad.ts` (keyed read), `ui.ts` (colours, shared styles).
-- `admin/src/lib/statistics.ts` (copy of the client's), `admin/src/lib/points.ts` (the typed score), `admin/src/lib/freeAccess.ts` (the question asked before the "Free" tick).
+- `admin/src/lib/statistics.ts` (copy of the client's), `admin/src/lib/points.ts` (the typed score), `admin/src/lib/freeAccess.ts` (the question asked before Free is set), `admin/src/lib/subscription.ts` (the fee choices, the end day and the questions asked; holds a copy of the server's `GRACE_DAYS`), `admin/src/lib/dateInput.ts` (copy of the client's typed-date reader); the last two are tested by `client/src/lib/adminPayment.test.ts`.
 - `admin/app/layout.tsx`, `globals.css`, `icon.svg`.
-- `admin/src/lib/api.ts` — own `apiFetch` (cookie + refresh) and `adminApi` → `/admin/registrations…`, `/admin/users/:id/revoke-sessions`, `/admin/payment-requests…`.
+- `admin/src/lib/api.ts` — own `apiFetch` (cookie + refresh) and `adminApi` → `/admin/registrations…`, `/admin/users/:id/revoke-sessions`, `/admin/users/:id/settings`, `/admin/payment-requests…`, `/admin/payments` and `/admin/payments/:id/recheck`.
 - `admin/next.config.mjs` — `reactStrictMode`, `images.unoptimized`, font caching. Scripts: `next dev/start -p 3001`.
 
 ## 4. Tests and tooling
@@ -345,7 +347,7 @@ Feature groups:
 | Change learned "Your usual" lines | `server/src/rx-habits/`, `server/scripts/rebuild-rx-habits.js` | `hooks/useRxHabits.ts`, `lib/rxSuggest.ts`, `lib/rxHabitRows.ts` |
 | Add a colour | — | `client/src/theme/palette.ts` + `theme/index.ts` (`C`); `rawColours.test.ts` fails on literals |
 | Add an upload kind | `server/src/uploads/upload.controller.ts` (multer options, magic-byte check), `upload.service.ts` | `lib/imageFormats.ts`, `lib/api.ts#uploadImage`, `hooks/useImageUpload.ts` |
-| Add an SMS / wallet feature | `server/src/sms/` | `hooks/useSms.ts`, `components/opd/OpdSmsDialog.tsx`, `tabs/PaymentSettingsView.tsx` |
+| Add an SMS / wallet feature | `server/src/sms/` | `hooks/usePayments.ts`, `lib/payment.ts`, `components/opd/OpdSmsDialog.tsx`, `tabs/PaymentSettingsView.tsx` |
 | Add an admin action | `server/src/admin/admin.controller.ts` (`@Roles('admin')`) | `admin/src/lib/api.ts` `adminApi`, `admin/app/page.tsx` |
 | Add an integration test | `server/test/<name>.int-spec.ts` using `server/test/support/app.ts`, `fixtures.ts` | — |
 | Add a browser journey | — | `e2e/tests/<name>.spec.ts` using `e2e/tests/helpers.ts` |

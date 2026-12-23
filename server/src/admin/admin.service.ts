@@ -6,12 +6,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { User } from '@prisma/client';
+import { endsOnKey } from '../payments/subscription';
 import { UsersService } from '../users/users.service';
 import { MailService } from '../mail/mail.service';
 import { AuthService } from '../auth/auth.service';
 
-// Public-safe shape of a registration (no password hash).
-export type Registration = Omit<User, 'passwordHash'>;
+// Public-safe shape of a registration: no password hash, and the subscription's
+// end as the day it is (`yyyy-mm-dd`), not the instant that stores it.
+export type Registration = Omit<User, 'passwordHash' | 'subscriptionEndsAt'> & {
+  subscriptionEndsOn: string | null;
+};
 
 @Injectable()
 export class AdminService {
@@ -23,9 +27,9 @@ export class AdminService {
     private readonly auth: AuthService,
   ) {}
 
-  private strip(user: User): Registration {
-    const { passwordHash, ...rest } = user;
-    return rest;
+  private strip<T extends User>(user: T) {
+    const { passwordHash, subscriptionEndsAt, ...rest } = user;
+    return { ...rest, subscriptionEndsOn: endsOnKey(subscriptionEndsAt) };
   }
 
   async listRegistrations(status?: string): Promise<Registration[]> {
@@ -40,8 +44,7 @@ export class AdminService {
     if (!user || user.role !== 'professional') {
       throw new NotFoundException('Registration not found');
     }
-    const { passwordHash, ...rest } = user;
-    return rest;
+    return this.strip(user);
   }
 
   async approve(id: string): Promise<Registration> {

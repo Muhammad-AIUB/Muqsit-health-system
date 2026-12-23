@@ -188,6 +188,17 @@ export const onAuthFailure = (fn: AuthFailureListener): (() => void) => {
   return () => authFailureListeners.delete(fn);
 };
 
+// ── The practice is turned off (its monthly subscription ended, 23/12/2026) ──
+// Any request can be the one that is told so: 402 SUBSCRIPTION_OFF. The practice
+// handed on is the one the REQUEST was sent for (null = the user's own account),
+// not the one on screen when the answer lands.
+type SubscriptionOffListener = (practiceId: string | null) => void;
+const subscriptionOffListeners = new Set<SubscriptionOffListener>();
+export const onSubscriptionOff = (fn: SubscriptionOffListener): (() => void) => {
+  subscriptionOffListeners.add(fn);
+  return () => { subscriptionOffListeners.delete(fn); };
+};
+
 // ── Active workstation ──────────────────────────────────────
 // When the user is working inside a doctor they assist, every request carries
 // that doctor's id (X-Workstation) so the API scopes data to that practice.
@@ -292,6 +303,10 @@ async function apiFetch<T>(path: string, options: RequestInit = {}, retried = fa
       if (typeof body?.code === "string") code = body.code;
     } catch {
       /* non-JSON error body */
+    }
+    if (res.status === 402 && code === "SUBSCRIPTION_OFF") {
+      const practiceId = headers["X-Workstation"] ?? null;
+      subscriptionOffListeners.forEach((fn) => fn(practiceId));
     }
     throw new ApiError(res.status, message, code);
   }
@@ -1111,9 +1126,10 @@ export const opdApi = {
     apiFetch<OpdVisit>("/opd/rx-status", { method: "POST", body: JSON.stringify(input) }),
 };
 
-// ── SMS to a day's queue, the SMS wallet, payment requests (2026-11-01) ────
+// ── SMS to a day's queue (2026-11-01) ───────────────────────
 // The message is built on the SERVER, from the physician's samples; the client
-// only shows it. 1 taka per message the provider counts.
+// only shows it. `cost`, `costPerSegment`, `charged` and `balance` are numbers of
+// SMS, not taka (owner, 11/12/2026 sheet).
 export type SmsLanguage = "en" | "bn";
 
 export interface SmsPlanRow {
@@ -1173,35 +1189,6 @@ export interface SmsSendAnswer {
   balance: number;
 }
 
-export interface SmsLedgerRow {
-  id: string;
-  delta: number;
-  reason: "send" | "refund" | "topup" | "adjust" | string;
-  ref: string | null;
-  note: string | null;
-  createdAt: string;
-}
-
-export interface PaymentRequest {
-  id: string;
-  kind: "sms" | "renew" | string;
-  quantity: number | null;
-  amount: number | null;
-  note: string | null;
-  status: "pending" | "credited" | "rejected" | string;
-  credited: number | null;
-  adminNote: string | null;
-  handledAt: string | null;
-  createdAt: string;
-}
-
-export interface PaymentRequestInput {
-  kind: "sms" | "renew";
-  quantity?: number;
-  amount?: number;
-  note?: string;
-}
-
 export const smsApi = {
   // Sends nothing and charges nothing.
   // The chamber is the one chosen on the OPD screen, sent as X-Chamber by apiFetch.
@@ -1209,11 +1196,60 @@ export const smsApi = {
     apiFetch<SmsPlan>("/opd/sms/preview", { method: "POST", body: JSON.stringify(input) }),
   send: (input: { date: string; language: SmsLanguage; previewSignature: string; confirmRepeat?: boolean }) =>
     apiFetch<SmsSendAnswer>("/opd/sms/send", { method: "POST", body: JSON.stringify(input) }),
-  wallet: () => apiFetch<{ balance: number }>("/sms/wallet"),
-  ledger: () => apiFetch<SmsLedgerRow[]>("/sms/ledger"),
-  paymentRequests: () => apiFetch<PaymentRequest[]>("/sms/payment-requests"),
-  createPaymentRequest: (input: PaymentRequestInput) =>
-    apiFetch<PaymentRequest>("/sms/payment-requests", { method: "POST", body: JSON.stringify(input) }),
+};
+
+// ── Online payment and the monthly subscription (owner, 11/12/2026 sheet; 23/12/2026) ──
+// Prices, dates and what a payment adds are the SERVER's; the client shows them.
+// Money is whole taka.
+export type SubscriptionStateName = "free" | "none" | "active" | "grace" | "off";
+
+export interface PaymentSummary {
+  gatewayConfigured: boolean;
+  isOwner: boolean;
+  freeAccess: boolean;
+  /** Taka a month; null = the admin has not set it. */
+  monthlyFee: number | null;
+  subscription: {
+    state: SubscriptionStateName;
+    /** The last day of the subscription, yyyy-mm-dd; null = none recorded. */
+    endsOn: string | null;
+    daysPast: number;
+    graceDaysLeft: number;
+  };
+  smsBalance: number;
+  smsPerTaka: number;
+  graceDays: number;
+}
+
+export type PaymentCheckoutInput =
+  | { kind: "renew"; months: number }
+  | { kind: "sms"; amount: number };
+
+export interface PaymentCheckoutAnswer {
+  id: string;
+  /** The gateway's own page: the browser is sent there. */
+  redirectUrl: string;
+}
+
+export interface PaymentAnswer {
+  id: string;
+  kind: "renew" | "sms";
+  months: number | null;
+  sms: number | null;
+  amount: number;
+  status: "pending" | "paid" | "failed" | "cancelled";
+  failReason: string | null;
+  paidAt: string | null;
+  endsOn: string | null;
+}
+
+export const paymentsApi = {
+  // Answered for an assistant too, and while the account is off.
+  summary: () => apiFetch<PaymentSummary>("/payments/summary"),
+  checkout: (input: PaymentCheckoutInput) =>
+    apiFetch<PaymentCheckoutAnswer>("/payments/checkout", { method: "POST", body: JSON.stringify(input) }),
+  // A payment still pending is asked about at the gateway before this answers.
+  get: (id: string) => apiFetch<PaymentAnswer>(`/payments/${encodeURIComponent(id)}`),
 };
 
 // ── Statistics (Settings → Statistics, physician's sheet 11/11/2026) ──

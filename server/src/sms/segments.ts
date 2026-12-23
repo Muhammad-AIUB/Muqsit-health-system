@@ -11,10 +11,14 @@
 // A character is never split across two parts, so a part may hold one place
 // fewer than its size.
 //
-// What a message COSTS is `segments × SMS_COST_TAKA_PER_SEGMENT`.
+// What a message COSTS is `segments × SMS_COST_PER_SEGMENT`, in the wallet's
+// unit: SMS. It was called taka while 1 SMS was 1 taka (until 23/12/2026).
 
-/** 1 taka for each SMS the provider counts (physician: "Proti sms er 1 taka kore katbe"). */
-export const SMS_COST_TAKA_PER_SEGMENT = 1;
+/** One SMS off the balance for each message part the provider counts. */
+export const SMS_COST_PER_SEGMENT = 1;
+
+/** The price, and the one place it is written: 1 SMS = 0.50 taka (owner, 11/12/2026 sheet). */
+export const SMS_PER_TAKA = 2;
 
 const GSM_BASIC =
   '@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞ\u001bÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?' +

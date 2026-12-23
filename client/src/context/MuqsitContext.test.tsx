@@ -549,6 +549,23 @@ describe("a draft that arrives after the doctor opened a patient (G6)", () => {
   });
 });
 
+// ⚕️ 23/12/2026: a page loaded while the account is turned off cannot read the
+// stored draft (402). Turned on again without a reload, the blank gate must not
+// be what is stored in the draft's place.
+describe("a page loaded while the account is turned off", () => {
+  it("does not write a blank gate over the draft it could not read", async () => {
+    api.draftGet.mockRejectedValue(new ApiError(402, "This account is turned off.", "SUBSCRIPTION_OFF"));
+    const { result } = await setup();
+    act(() => result.current.setPtPhone("0171234"));
+    act(() => result.current.setPtPhone(""));
+    await tick(3000);
+    expect(api.draftSave).not.toHaveBeenCalled();
+    act(() => result.current.loadPatient(patient({ id: "Y", name: "Patient Y", drugHistory: [] })));
+    await tick(3000);
+    expect(api.draftSave).toHaveBeenCalledWith(expect.objectContaining({ currentPatientId: "Y" }));
+  });
+});
+
 // ⚕️ Independent review of ab18cf1 (19/10/2026), older than that change: G6
 // dropped a late draft only when the editor had been RESET while it was on its
 // way. Another device's state arriving through the mirror moves the editor on

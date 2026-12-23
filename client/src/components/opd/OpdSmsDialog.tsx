@@ -9,7 +9,7 @@ import { ApiError, smsApi, type SmsLanguage, type SmsPlan, type SmsSendAnswer } 
 import { clockText } from "@/lib/opdSchedule";
 import { dayLabel } from "@/lib/opdDay";
 import { Loading } from "@/components/common/ListState";
-import { useInvalidateSms } from "@/hooks/useSms";
+import { useInvalidatePayments } from "@/hooks/usePayments";
 
 interface Props {
   /** The day on show, yyyy-mm-dd — today or a later day (the button is off for a past one). */
@@ -35,16 +35,17 @@ const LANGUAGE_WORD: Record<SmsLanguage, string> = { bn: "Bangla", en: "English"
 const serverWords = (e: unknown) =>
   e instanceof ApiError && [400, 403, 409, 503].includes(e.status) ? e.message : null;
 
-const taka = (n: number) => `${n} taka`;
+// The wallet is kept in SMS, not taka (owner, 11/12/2026 sheet).
+const sms = (n: number) => `${n} SMS`;
 
 // ⚕️ "Send SMS to all patients" of a day's queue (physician's sheet, 28/10/2026).
 // It asks Bangla or English first, then shows what the SERVER would send — every
 // patient, their number, the exact message, how many SMS each counts as — with
-// the total, the balance, and Send. Nothing is sent before Send is pressed, and
+// the total, the balance (both in SMS), and Send. Nothing is sent before Send is pressed, and
 // nothing is sent again by itself: a send whose answer is lost may have gone.
 export default function OpdSmsDialog({ day, onClose, onBuy }: Props) {
-  // A send moves the balance and the ledger (Settings → Payment).
-  const invalidateSms = useInvalidateSms();
+  // A send moves the balance (Settings → Payment).
+  const invalidatePayments = useInvalidatePayments();
   const [step, setStep] = useState<Step>({ kind: "language" });
   const sending = useRef(false);
   // While the messages are going the box stays: closed, the results would be lost.
@@ -81,7 +82,7 @@ export default function OpdSmsDialog({ day, onClose, onBuy }: Props) {
     }
     if (answer) {
       setStep({ kind: "done", answer });
-      void invalidateSms();
+      void invalidatePayments();
       return;
     }
     const code = error instanceof ApiError ? error.code : undefined;
@@ -129,7 +130,7 @@ export default function OpdSmsDialog({ day, onClose, onBuy }: Props) {
               <button type="button" onClick={() => load("en")} style={btnPrimary("md")}>English</button>
             </div>
             <div style={{ fontSize: 12, color: C.n[600], marginTop: 10 }}>
-              Nothing is sent yet. You will see every message and its cost first.
+              Nothing is sent yet. You will see every message and how many SMS it counts as first.
             </div>
           </div>
         )}
@@ -162,7 +163,7 @@ export default function OpdSmsDialog({ day, onClose, onBuy }: Props) {
           <div>
             <div role="alert" style={{ fontSize: 13, color: C.danger[800], marginBottom: 10 }}>
               The answer from the server did not arrive. Some or all of the SMS may have been sent.
-              Check the SMS balance and its history in Settings → Payment before sending again — sent again, patients would get them twice.
+              Check the SMS balance in Settings → Payment before sending again — sent again, patients would get them twice.
             </div>
             <div style={{ display: "flex", gap: 10 }}>
               <button type="button" onClick={onBuy} style={btnSecondary("md")}>Open Settings → Payment</button>
@@ -224,9 +225,9 @@ function PlanView({ plan, sending, onBack, onSend, onBuy }: {
 
       <div style={{ marginTop: 12, fontSize: 13, color: C.n[900], fontVariantNumeric: "tabular-nums" }}>
         <div data-sms-total>
-          {plan.recipients} patient{plan.recipients === 1 ? "" : "s"} · {plan.segments} SMS × {taka(plan.costPerSegment)} = <b>{taka(plan.cost)}</b>
+          {plan.recipients} patient{plan.recipients === 1 ? "" : "s"} · <b>{sms(plan.cost)}</b>
         </div>
-        <div data-sms-balance style={{ color: C.n[700], marginTop: 2 }}>SMS balance: {taka(plan.balance)}</div>
+        <div data-sms-balance style={{ color: C.n[700], marginTop: 2 }}>SMS balance: {sms(plan.balance)}</div>
         {plan.language === "bn" && <div style={{ fontSize: 11.5, color: C.n[600], marginTop: 2 }}>A Bangla message counts as more SMS than the same message in English.</div>}
       </div>
 
@@ -244,7 +245,7 @@ function PlanView({ plan, sending, onBack, onSend, onBuy }: {
             disabled={!plan.canSend || sending}
             style={plan.canSend && !sending ? btnPrimary("md") : { ...btnPrimary("md"), ...btnDisabled }}
           >
-            {sending ? "Sending…" : `Send ${plan.segments} SMS (${taka(plan.cost)})`}
+            {sending ? "Sending…" : `Send ${sms(plan.segments)}`}
           </button>
         )}
         <button type="button" onClick={onBack} disabled={sending} style={sending ? { ...btnSecondary("md"), ...btnDisabled } : btnSecondary("md")}>Change language</button>
@@ -263,7 +264,7 @@ function ResultView({ answer, onClose }: { answer: SmsSendAnswer; onClose: () =>
         {answer.sent} sent · {answer.failed} failed · {answer.skipped} not sent
       </div>
       <div style={{ fontSize: 12.5, color: C.n[700], marginBottom: 10, fontVariantNumeric: "tabular-nums" }}>
-        Charged {taka(answer.charged)} (only for SMS that were sent) · SMS balance now {taka(answer.balance)}
+        Used {sms(answer.charged)} (only for SMS that were sent) · SMS balance now {sms(answer.balance)}
       </div>
       <ol aria-label="Results" style={{ listStyle: "none", margin: 0, padding: 0, border: `0.5px solid ${C.n[200]}`, borderRadius: 8, maxHeight: 300, overflowY: "auto" }}>
         {answer.results.map((r) => (

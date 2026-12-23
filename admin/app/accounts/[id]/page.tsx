@@ -89,7 +89,7 @@ export default function AccountPage({ params }: { params: { id: string } }) {
         <div role="tabpanel" id="acct-panel" aria-labelledby={`acct-tab-${tab}`}>
           {tab === "profile" && <ProfileRecord reg={reg} />}
           {tab === "data" && <PatientData id={reg.id} name={reg.name} />}
-          {tab === "settings" && <ProfileSettings reg={reg} onSettings={(s) => setReg({ ...reg, ...s })} />}
+          {tab === "settings" && <ProfileSettings reg={reg} onSettings={(s) => setReg((r) => r && { ...r, ...s })} />}
         </div>
       </div>
     </>

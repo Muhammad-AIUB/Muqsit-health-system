@@ -34,7 +34,7 @@ The threads themselves are in [`docs/audit/<area>.md`](audit/), moved there **wo
 | IPD | · | · | 4 | 1 | [`audit/ipd.md`](audit/ipd.md) |
 | Patient chat, notes, activity feed | · | 1 | · | 2 | [`audit/chat-and-notes.md`](audit/chat-and-notes.md) |
 | Settings → Statistics | 4 | · | · | 4 | [`audit/statistics.md`](audit/statistics.md) |
-| SMS and payment | 6 | 2 | 1 | 3 | [`audit/sms-and-payment.md`](audit/sms-and-payment.md) |
+| SMS and payment | 6 | 4 | 3 | 5 | [`audit/sms-and-payment.md`](audit/sms-and-payment.md) |
 | Settings | 1 | 1 | · | 1 | [`audit/settings.md`](audit/settings.md) |
 | Research companion | · | 1 | · | · | [`audit/research.md`](audit/research.md) |
 | Uploads | 1 | 1 | · | 1 | [`audit/uploads.md`](audit/uploads.md) |
@@ -177,7 +177,7 @@ The threads themselves are in [`docs/audit/<area>.md`](audit/), moved there **wo
 - The count
 - Assistants can send
 - Sending again
-- Payment: no gateway, no prices
+- Online payment: the builder's decisions
 
 **Settings** — [`audit/settings.md`](audit/settings.md)
 
@@ -245,6 +245,8 @@ The threads themselves are in [`docs/audit/<area>.md`](audit/), moved there **wo
 
 **SMS and payment** — [`audit/sms-and-payment.md`](audit/sms-and-payment.md)
 
+- No EPS payment has been completed (sandbox called 23/12/2026: token, page, status)
+- A paid payment nobody comes back to waits
 - No real SMS has been sent
 - SMS per chamber is not built
 

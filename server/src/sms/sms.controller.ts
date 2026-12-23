@@ -16,6 +16,7 @@ import {
   AuthenticatedUser,
   CurrentUser,
 } from '../auth/decorators/current-user.decorator';
+import { OpenWhenOff } from '../workstations/open-when-off.decorator';
 import { WorkstationGuard } from '../workstations/workstation.guard';
 import {
   ActiveWorkstation,
@@ -102,6 +103,7 @@ export class SmsWalletController {
 
   // The balance: anyone at the workstation (the OPD send box shows it).
   @Get('wallet')
+  @OpenWhenOff()
   async getWallet(@WorkstationDoctorId() doctorId: string) {
     return { balance: await this.wallet.balance(doctorId) };
   }

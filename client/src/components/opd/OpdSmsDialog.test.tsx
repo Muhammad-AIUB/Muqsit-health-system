@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // "Send SMS to all patients" (physician's sheet, 28/10/2026): asks Bangla or
-// English, shows what the server would send and what it costs, and sends only
+// English, shows what the server would send and how many SMS it uses, and sends only
 // on Send. The server is mocked — no SMS leaves a test.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -80,17 +80,17 @@ describe("Send SMS to all patients", () => {
     await choose("English");
     expect(screen.getAllByText(/your appointment time/)).toHaveLength(2);
     expect(screen.getByText("No mobile number.")).toBeTruthy();
-    expect(document.querySelector("[data-sms-total]")?.textContent).toBe("2 patients · 2 SMS × 1 taka = 2 taka");
-    expect(document.querySelector("[data-sms-balance]")?.textContent).toBe("SMS balance: 10 taka");
+    expect(document.querySelector("[data-sms-total]")?.textContent).toBe("2 patients · 2 SMS");
+    expect(document.querySelector("[data-sms-balance]")?.textContent).toBe("SMS balance: 10 SMS");
     expect(mocks.send).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Send 2 SMS (2 taka)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send 2 SMS" }));
     await screen.findByRole("list", { name: "Results" });
     expect(mocks.send).toHaveBeenCalledTimes(1);
     expect(mocks.send).toHaveBeenCalledWith({ date: DAY, language: "en", previewSignature: "sig" });
     expect(document.querySelector("[data-sms-summary]")?.textContent).toBe("1 sent · 1 failed · 1 not sent");
     expect(screen.getByText("Gateway rejected the message: error")).toBeTruthy();
-    expect(screen.getByText(/Charged 1 taka \(only for SMS that were sent\)/)).toBeTruthy();
+    expect(screen.getByText("Used 1 SMS (only for SMS that were sent) · SMS balance now 9 SMS")).toBeTruthy();
     expect(document.querySelector('[data-sms-result="failed"]')?.textContent).toContain("Failed");
   });
 
@@ -127,7 +127,7 @@ describe("Send SMS to all patients", () => {
     await choose("English");
     expect(screen.getByText("Ibn Sina, Kalabagan")).toBeTruthy();
     expect(mocks.preview).toHaveBeenCalledWith({ date: DAY, language: "en" });
-    fireEvent.click(screen.getByRole("button", { name: "Send 2 SMS (2 taka)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send 2 SMS" }));
     await screen.findByRole("list", { name: "Results" });
     expect(mocks.send).toHaveBeenCalledWith({ date: DAY, language: "en", previewSignature: "sig" });
   });
@@ -136,7 +136,7 @@ describe("Send SMS to all patients", () => {
     mocks.send.mockRejectedValueOnce(new ApiError(409, "2 of these patients were sent this same SMS 3 minutes ago. Sent again, they will get it twice.", "SMS_REPEAT"));
     open();
     await choose("English");
-    fireEvent.click(screen.getByRole("button", { name: "Send 2 SMS (2 taka)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send 2 SMS" }));
     await screen.findByRole("list", { name: "Results" });
     expect(mocks.confirmAction).toHaveBeenCalledWith(expect.objectContaining({ title: "Send these SMS again?", confirmLabel: "Send again", danger: true }));
     expect(mocks.send).toHaveBeenCalledTimes(2);
@@ -148,9 +148,9 @@ describe("Send SMS to all patients", () => {
     mocks.confirmAction.mockResolvedValue(false);
     open();
     await choose("English");
-    fireEvent.click(screen.getByRole("button", { name: "Send 2 SMS (2 taka)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send 2 SMS" }));
     await waitFor(() => expect(mocks.confirmAction).toHaveBeenCalled());
-    await screen.findByRole("button", { name: "Send 2 SMS (2 taka)" });
+    await screen.findByRole("button", { name: "Send 2 SMS" });
     expect(mocks.send).toHaveBeenCalledTimes(1);
   });
 
@@ -158,7 +158,7 @@ describe("Send SMS to all patients", () => {
     mocks.send.mockRejectedValueOnce(new ApiError(400, "Not enough SMS balance.", "SMS_BALANCE"));
     open();
     await choose("English");
-    fireEvent.click(screen.getByRole("button", { name: "Send 2 SMS (2 taka)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send 2 SMS" }));
     await waitFor(() => expect(mocks.tell).toHaveBeenCalledWith({ title: "SMS not sent", body: "Not enough SMS balance.", tone: "danger" }));
     await waitFor(() => expect(mocks.preview).toHaveBeenCalledTimes(2));
   });
@@ -167,7 +167,7 @@ describe("Send SMS to all patients", () => {
     mocks.send.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     open();
     await choose("English");
-    fireEvent.click(screen.getByRole("button", { name: "Send 2 SMS (2 taka)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send 2 SMS" }));
     await screen.findByText(/may have been sent/);
     expect(mocks.send).toHaveBeenCalledTimes(1);
     expect(mocks.tell).not.toHaveBeenCalled();
@@ -178,7 +178,7 @@ describe("Send SMS to all patients", () => {
     mocks.send.mockReturnValue(new Promise((r) => { finish = r; }));
     open();
     await choose("English");
-    const button = screen.getByRole("button", { name: "Send 2 SMS (2 taka)" });
+    const button = screen.getByRole("button", { name: "Send 2 SMS" });
     fireEvent.click(button);
     fireEvent.click(button);
     expect(mocks.send).toHaveBeenCalledTimes(1);
@@ -190,7 +190,7 @@ describe("Send SMS to all patients", () => {
     mocks.send.mockReturnValue(new Promise(() => {}));
     const { onClose } = open();
     await choose("English");
-    fireEvent.click(screen.getByRole("button", { name: "Send 2 SMS (2 taka)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send 2 SMS" }));
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(onClose).not.toHaveBeenCalled();

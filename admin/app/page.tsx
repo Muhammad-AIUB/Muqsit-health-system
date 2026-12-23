@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Dialog, type Question } from "./Dialog";
-import { freeQuestion } from "@/lib/freeAccess";
+import { OnlinePayments } from "./OnlinePayments";
+import { EndDate, FeeSelect } from "./Subscription";
 import {
   adminApi,
   ApiError,
   onAuthFailure,
   PROFESSION_LABELS,
   type AuthUser,
+  type DoctorSettings,
   type PaymentRequestRow,
   type Registration,
 } from "@/lib/api";
@@ -271,6 +273,10 @@ function AccountsPage({ mode }: { mode: NavId }) {
 
   useEffect(() => { void load(); }, [load]);
 
+  // The row shows the settings the server answered, without fetching the whole list again.
+  const settingsSaved = (id: string, s: DoctorSettings) =>
+    setRows((all) => all.map((r) => (r.id === id ? { ...r, ...s } : r)));
+
   // Trash = soft-deleted accounts (both tiers, hence the Tier column there).
   // Primary/Secondary = live accounts of that tier.
   const visible = rows.filter((r) =>
@@ -323,15 +329,16 @@ function AccountsPage({ mode }: { mode: NavId }) {
               <th style={th}>Status</th>
               {trash && <th style={th}>Tier</th>}
               <th style={th}>Signed up</th>
+              <th style={th}>Subscription ends</th>
               <th style={th}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading && (
-              <tr><td style={{ ...td, color: C.n600, padding: "22px 14px" }} colSpan={trash ? 6 : 5}><span role="status" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><span className="spinner" aria-hidden />Loading accounts…</span></td></tr>
+              <tr><td style={{ ...td, color: C.n600, padding: "22px 14px" }} colSpan={trash ? 7 : 6}><span role="status" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><span className="spinner" aria-hidden />Loading accounts…</span></td></tr>
             )}
             {!loading && filtered.length === 0 && (
-              <tr><td style={{ ...td, color: C.n600, textAlign: "center", padding: "30px 14px" }} colSpan={trash ? 6 : 5}>{q ? "No accounts match your search." : trash ? "Trash is empty." : `No ${mode} accounts yet.`}</td></tr>
+              <tr><td style={{ ...td, color: C.n600, textAlign: "center", padding: "30px 14px" }} colSpan={trash ? 7 : 6}>{q ? "No accounts match your search." : trash ? "Trash is empty." : `No ${mode} accounts yet.`}</td></tr>
             )}
             {!loading && filtered.map((r) => {
               const badge = STATUS_BADGE[r.approvalStatus] ?? STATUS_BADGE.pending;
@@ -363,7 +370,7 @@ function AccountsPage({ mode }: { mode: NavId }) {
                     <span style={{ fontSize: 11.5, fontWeight: 600, padding: "3px 10px", borderRadius: 999, background: badge.bg, color: badge.fg }}>
                       {r.approvalStatus}
                     </span>
-                    {!trash && <FreeTick reg={r} onChanged={load} />}
+                    {!trash && <div style={{ marginTop: 6 }}><FeeSelect reg={r} onSettings={(s) => settingsSaved(r.id, s)} /></div>}
                   </td>
                   {trash && (
                     <td style={td}>
@@ -380,6 +387,7 @@ function AccountsPage({ mode }: { mode: NavId }) {
                     </td>
                   )}
                   <td style={{ ...td, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{ddmmyyyy(r.createdAt)}</td>
+                  <td style={td}><EndDate reg={r} onSettings={(s) => settingsSaved(r.id, s)} readOnly={trash} /></td>
                   <td style={{ ...td, width: "1%" }}>
                     <RowActions reg={r} mode={mode} onChanged={load} />
                   </td>
@@ -521,51 +529,16 @@ function RowActions({ reg, mode, onChanged }: { reg: Registration; mode: NavId; 
   );
 }
 
-// ── The "Free" mark ───────────────────────────────────────────
-// Ticked: no monthly subscription is asked of this doctor. It is not a tier —
-// the account stays in its list and keeps what that tier can do. Asked first,
-// and the box shows what the list reloaded from the server says.
-function FreeTick({ reg, onChanged }: { reg: Registration; onChanged: () => Promise<void> }) {
-  const [busy, setBusy] = useState(false);
-  const [ask, setAsk] = useState<(Question & { answer: (ok: boolean) => void }) | null>(null);
-  const [failed, setFailed] = useState("");
-
-  const change = async (next: boolean) => {
-    const ok = await new Promise<boolean>((answer) => setAsk({ ...freeQuestion(reg.name, next), answer }));
-    setAsk(null);
-    if (!ok) return;
-    setBusy(true);
-    try {
-      await adminApi.updateSettings(reg.id, { freeAccess: next });
-      await onChanged();
-    } catch (e) {
-      setFailed(e instanceof ApiError ? e.message : "The change was not made. Check your internet connection and try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <>
-      <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6, fontSize: 12, color: C.n600, cursor: busy ? "wait" : "pointer", whiteSpace: "nowrap" }}>
-        <input type="checkbox" checked={reg.freeAccess} disabled={busy} onChange={(e) => void change(e.target.checked)} aria-label={`Free access for ${reg.name}`} style={{ accentColor: C.pri }} />
-        Free
-      </label>
-      {ask && <Dialog title={ask.title} body={ask.body} confirm={ask.confirm} onAnswer={ask.answer} />}
-      {failed && <Dialog title="That did not work" body={failed} onAnswer={() => setFailed("")} />}
-    </>
-  );
-}
-
 // ── "Are you sure?" and "that did not work" ───────────────────
 // `confirm` given: a question — Cancel holds the focus, so a stray Enter keeps
 // what was there; Escape and a click on the backdrop mean no. Without it: a
 // message, which stays until OK and is not dismissed by a click beside it.
 // ── SMS payments (Settings → Payment in the doctor app, 2026-11-01) ────────
-// A doctor asks for SMS (or a renewal); no payment gateway exists, so the admin
-// credits the wallet here once the payment has come in. Credit is one
-// transaction on the server (wallet + ledger + request) and a request pressed
-// twice is credited once (409). 1 SMS = 1 taka.
+// Two lists. Online payments (23/12/2026): what came through the gateway, applied
+// by the server. Requests: made by hand before the gateway; the admin credits the
+// wallet once the payment has come in. Credit is one transaction on the server
+// (wallet + ledger + request) and a request pressed twice is credited once (409).
+// The wallet holds SMS; 1 SMS = 0.50 taka.
 function PaymentsPage() {
   const [rows, setRows] = useState<PaymentRequestRow[]>([]);
   const [status, setStatus] = useState<"pending" | "">("pending");
@@ -592,8 +565,8 @@ function PaymentsPage() {
     const who = r.doctor?.displayName || r.doctor?.name || "this doctor";
     const question: Question = kind === "credit"
       ? r.kind === "sms"
-        ? { title: `Add ${r.quantity ?? 0} SMS to ${who}'s balance?`, body: "Do this only after the payment has been received. 1 SMS = 1 taka.", confirm: "Add SMS" }
-        : { title: `Mark ${who}'s subscription renewal as done?`, body: "Renew is the doctor's monthly subscription. The app changes no subscription — this only records that the renewal was handled.", confirm: "Mark done" }
+        ? { title: `Add ${r.quantity ?? 0} SMS to ${who}'s balance?`, body: "Do this only after the payment has been received. The balance is a number of SMS; 1 SMS = 0.50 taka.", confirm: "Add SMS" }
+        : { title: `Mark ${who}'s subscription renewal as done?`, body: "Renew is the doctor's monthly subscription. This only records that the renewal was handled: it does not move the date the subscription ends. Set that date under “Subscription ends” in the account list.", confirm: "Mark done" }
       : { title: `Reject ${who}'s request?`, confirm: "Reject", danger: true };
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const ok = await new Promise<boolean>((answer) => setAsk({ ...question, answer }));
@@ -614,8 +587,10 @@ function PaymentsPage() {
 
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 18 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700, color: C.n900 }}>SMS payments</h1>
+      <h1 style={{ fontSize: 22, fontWeight: 700, color: C.n900, marginBottom: 18 }}>SMS payments</h1>
+      <OnlinePayments />
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 12 }}>
+        <h2 style={{ fontSize: 16, fontWeight: 600, color: C.n900 }}>Requests</h2>
         {!loading && <span style={{ fontSize: 13, color: C.n600, fontVariantNumeric: "tabular-nums" }}>{rows.length} {rows.length === 1 ? "request" : "requests"}</span>}
       </div>
       <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
@@ -643,7 +618,7 @@ function PaymentsPage() {
                 </td>
                 <td style={{ ...td, maxWidth: 240, overflowWrap: "anywhere" }}>{r.note ?? "—"}</td>
                 <td style={td}>{ddmmyyyy(r.createdAt)}</td>
-                <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{r.balance} taka</td>
+                <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{r.balance} SMS</td>
                 <td style={td}>{r.status === "credited" ? `Done${r.credited !== null ? ` · ${r.credited} SMS added` : ""}` : r.status === "rejected" ? "Rejected" : "Pending"}</td>
                 <td style={td}>
                   {r.status === "pending" && (

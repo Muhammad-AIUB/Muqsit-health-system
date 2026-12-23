@@ -40,7 +40,7 @@ Related: [PRD.md](PRD.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DOMAIN.md](D
    Keyed by doctorId with NO foreign key to User (plain columns):
      OpdChamber ··chamberId·· OpdChamberLayout (1:1)
      OpdChamber ··chamberId·· OpdVisit, OpdDaySetting, SmsSendJob   (NULL = the default chamber)
-     SmsWallet (1 per doctor) · SmsLedger · SmsSendJob · PaymentRequest
+     SmsWallet (1 per doctor) · SmsLedger · SmsSendJob · PaymentRequest · Payment
 
    medicines  — raw table, no relations, read-only for the app
 ```
@@ -52,7 +52,7 @@ The dotted `chamberId` links are plain columns, not Prisma relations.
 | Convention | Rule |
 |---|---|
 | Ids | `String @id @default(cuid())` everywhere except `OpdChamberLayout`, whose id is `chamberId` (`String @id`, no default) |
-| Timestamps | `createdAt @default(now())`, `updatedAt @updatedAt` on most models. `OpdVisit`, `IpdAdmission`, `IpdEvent`, `PatientChatMessage`, `ActivityLog`, `RefreshToken`, `PatientSupervisor`, `EmailOtp`, `SmsLedger`, `SmsSendJob`, `PaymentRequest`, `PatientFile` have `createdAt` only; `OpdChamberLayout` has `updatedAt` only |
+| Timestamps | `createdAt @default(now())`, `updatedAt @updatedAt` on most models. `OpdVisit`, `IpdAdmission`, `IpdEvent`, `PatientChatMessage`, `ActivityLog`, `RefreshToken`, `PatientSupervisor`, `EmailOtp`, `SmsLedger`, `SmsSendJob`, `PaymentRequest`, `Payment`, `PatientFile` have `createdAt` only; `OpdChamberLayout` has `updatedAt` only |
 | Clinical text | Stored as `String[]` (one line per entry) on `Prescription`, or as `Json` on `Patient` where a record outlives one visit |
 | Clinical dates in strings | `dd/mm/yyyy`. Never parse with `new Date(str)`; use `client/src/lib/dateInput.ts` |
 | Real dates | `DateTime` (`Patient.dob`, every `createdAt`) is ISO |
@@ -91,6 +91,8 @@ Every login. Doctors, nurses, technologists, computer operators and back-office 
 | `isolated` | Boolean, default `false` | set by the admin (Profile settings, 16/11/2026): this practice neither opens other practices' patients with the patient's code nor has its own opened that way; closes access already given (`manual-admin-settings-and-patient-access.sql`) |
 | `hideMhsLogo` | Boolean, default `false` | set by the admin: the practice's screens and printed prescriptions leave the MHS mark off; "By EXHORT" stays (same file) |
 | `freeAccess` | Boolean, default `false` | the admin's "Free" mark: no monthly subscription is asked of this doctor; independent of `accountTier` (`manual-free-access.sql`) |
+| `monthlyFee?` | Int | the monthly subscription fee in taka, set by the admin; null = not set. Not read while `freeAccess` (`manual-online-payment.sql`) |
+| `subscriptionEndsAt?` | DateTime | the day the subscription ends, stored as that Dhaka day's last instant; null = none recorded, and such an account is never warned and never turned off (same file; `src/payments/subscription.ts`) |
 
 Indexes: `approvalStatus`, `deletedAt`.
 Relations: owns `Patient`, `Prescription`, `Chamber`, `OtherCertificate`, `PrescriptionTemplate`, `ActivityLog`, `Ward`, the learned/advice tables below, and has at most one `PrescriptionLayout`, `PrescriptionDraft` and `DoctorRevisionNote`. Also `Assistant` (both sides), `RefreshToken`, `PatientChatMessage` (as author), `PatientSupervisor` (as supervising doctor), `IpdTeamMember`, `SupervisedDraft`, `DoctorPointScore`, `PatientAccessGrant` / `PatientAccessCode` (as the practice that asks). The OPD-chamber, SMS and payment tables carry a `doctorId` with no relation to `User`.
@@ -359,26 +361,26 @@ Rules that shape these tables (full reasoning in [`domain/prescribing.md`](domai
 | `OtherCertificate` | `userId`, `url`, `details?`, `order` | Index `userId` |
 | `ActivityLog` | `doctorId`, `actorName`, `patientId?`, `patientName?`, `section` (≤60), `detail` (≤400), `action` `added`\|`saved`, `imageUrl?`, `createdAt` | Index `(doctorId, createdAt)`. The audit trail behind "Notifications, Chats & Reports", shared per practice |
 
-### 3.7 SMS wallet and payment requests
+### 3.7 SMS wallet and payments
 
-`manual-sms-wallet.sql` (2026-11-01). None of these tables has a foreign key; `doctorId` is the PRACTICE doctor (the workstation's doctor, never an assistant). Rules: [`rules/sms-and-payment.md`](rules/sms-and-payment.md).
+`manual-sms-wallet.sql` (2026-11-01); `Payment` is `manual-online-payment.sql` (2026-12-23). None of these tables has a foreign key; `doctorId` is the PRACTICE doctor (the workstation's doctor, never an assistant). Rules: [`rules/sms-and-payment.md`](rules/sms-and-payment.md).
 
 #### `SmsWallet`
-One wallet per practice doctor: a whole number of taka, never below 0. 1 SMS the provider counts = 1 taka (`src/sms/segments.ts`). Every change is one `SmsLedger` row, written in the same transaction as the balance, under the wallet's row lock.
+One wallet per practice doctor: how many SMS it can still send, never below 0. The unit was taka while 1 SMS was 1 taka; it is now 0.50 taka and the old balances were doubled (`src/sms/segments.ts`). Every change is one `SmsLedger` row, written in the same transaction as the balance, under the wallet's row lock.
 
 | Field | Type | Notes |
 |---|---|---|
 | `doctorId` | String, **unique** | |
-| `balance` | Int, default 0 | taka; the SQL adds `CHECK ("balance" >= 0)`, which Prisma does not express |
+| `balance` | Int, default 0 | SMS; the SQL adds `CHECK ("balance" >= 0)`, which Prisma does not express |
 
 #### `SmsLedger`
 
 | Field | Type | Notes |
 |---|---|---|
 | `doctorId` | String | |
-| `delta` | Int | + credit, − debit, in taka |
-| `reason` | String | `send` (an SMS job's reservation) · `refund` (what of it did not go) · `topup` (an admin credited a payment request) · `adjust` (by hand) |
-| `ref?` | String | the `SmsSendJob` or `PaymentRequest` behind it |
+| `delta` | Int | + credit, − debit, in SMS |
+| `reason` | String | `send` (an SMS job's reservation) · `refund` (what of it did not go) · `topup` (an admin credited a payment request, or a `Payment` was paid) · `adjust` (by hand; the doubling of 23/12/2026, whose `ref` is `rate-2026-12-23`) |
+| `ref?` | String | the `SmsSendJob`, `PaymentRequest` or `Payment` behind it |
 | `note?` | String | purpose not documented |
 | `createdById?` | String | purpose not documented |
 | `createdAt` | DateTime | |
@@ -404,23 +406,45 @@ One send of the appointment SMS to a day's queue, in one language. Its cost is R
 Index `(doctorId, chamberId, day, language, createdAt)`. One job per (doctor, chamber, day, language), decided under an advisory lock, not by a unique index.
 
 #### `PaymentRequest`
-A doctor's request from Settings → Payment: SMS to buy, or a renewal. No payment gateway is built — the request goes to the admin, who credits the wallet (`sms`) or marks it handled (`renew`) after the payment is received.
+A doctor's request to the admin: SMS to buy, or a renewal. The doctor's screen makes none since the online payment (23/12/2026); old ones may still be waiting for the admin, who credits the wallet (`sms`) or marks it handled (`renew`) after the payment is received.
 
 | Field | Type | Notes |
 |---|---|---|
 | `doctorId` | String | |
 | `kind` | String | `sms` · `renew` |
-| `quantity?` | Int | `sms`: how many SMS (= taka), required. `renew`: the schema comment says "unused"; [`rules/sms-and-payment.md`](rules/sms-and-payment.md) says it is the months of the monthly subscription to renew, optional (physician, 01/11/2026) |
+| `quantity?` | Int | `sms`: how many SMS, required. `renew`: the months of the monthly subscription to renew, optional (physician, 01/11/2026) |
 | `amount?` | Int | what the doctor says they will pay or have paid, in taka, as typed |
 | `note?` | String | purpose not documented |
 | `status` | String, default `pending` | `pending` · `credited` · `rejected` |
-| `credited?` | Int | what the admin credited (`sms`), in taka |
+| `credited?` | Int | how many SMS the admin credited (`sms`) |
 | `adminNote?` | String | purpose not documented |
 | `handledAt?` | DateTime | purpose not documented |
 | `handledById?`, `createdById?` | String | purpose not documented |
 | `createdAt` | DateTime | |
 
 Indexes `(doctorId, createdAt)`, `(status, createdAt)`.
+
+#### `Payment`
+One online payment through the gateway: the monthly subscription, or SMS. Applied exactly once, under this row's lock, when the gateway itself says it was paid.
+
+| Field | Type | Notes |
+|---|---|---|
+| `doctorId` | String | |
+| `kind` | String | `renew` · `sms` |
+| `months?`, `monthlyFee?` | Int | `renew`: the months, and the fee it was worked out from |
+| `sms?` | Int | `sms`: how many it buys |
+| `amount` | Int | taka, decided by the server |
+| `status` | String, default `pending` | `pending` · `paid` · `failed` · `cancelled`. Only `paid` is final: any other is asked about again |
+| `gateway` | String | `eps` |
+| `merchantTxnId` | String, **unique** | ours, 25 digits, a new one for every attempt |
+| `gatewayTxnId?` | String | the gateway's own id |
+| `gatewayRaw?` | Json | the gateway's last answer about it, as it came |
+| `failReason?` | String | plain words, shown to the doctor |
+| `endsAtBefore?`, `endsAtAfter?` | DateTime | a paid `renew`: the subscription's end before and after |
+| `createdById` | String | |
+| `createdAt`, `paidAt?` | DateTime | |
+
+Indexes `(doctorId, createdAt)`, `(status, createdAt)`. The table's COMMENT, `rate-2026-12-23`, marks that the old balances were doubled: do not remove it.
 
 ### 3.8 The `medicines` table (raw)
 
@@ -470,7 +494,7 @@ JSON columns are unknown at every boundary. Readers coerce what they can, drop w
 | `Ward` | `IpdAdmission.wardId` | SetNull |
 | `IpdAdmission` | `IpdEvent` | Cascade |
 | `Prescription` | `PrescriptionItem` | Cascade |
-| — | `OpdDaySetting`, `OpdChamber`, `OpdChamberLayout`, `SmsWallet`, `SmsLedger`, `SmsSendJob`, `PaymentRequest`; `OpdVisit.chamberId` | No relation in `schema.prisma`: deleting a `User` or an `OpdChamber` deletes or nulls none of these. `PatientDrugSafety` has no FK to `User` on purpose; `PatientFile` has none either |
+| — | `OpdDaySetting`, `OpdChamber`, `OpdChamberLayout`, `SmsWallet`, `SmsLedger`, `SmsSendJob`, `PaymentRequest`, `Payment`; `OpdVisit.chamberId` | No relation in `schema.prisma`: deleting a `User` or an `OpdChamber` deletes or nulls none of these. `PatientDrugSafety` has no FK to `User` on purpose; `PatientFile` has none either |
 
 Deleting a **patient** is owner-only and answers 409 while another doctor (a supervisor) holds prescriptions for them, because those would cascade away unseen. A user "delete" from the admin app is first a soft delete (`deletedAt`); a hard delete is a separate admin action.
 
@@ -492,13 +516,14 @@ Clinical documents are never hard-deleted by a feature: analogue sheets use `rem
 
 Do not assume a `manual-*.sql` file was applied — check the database. `manual-opd-token-unique.sql` and `manual-ipd-bed-unique.sql` are noted in the repo as possibly unapplied; this document did not verify that against the live database.
 
-### The `manual-*.sql` files (40)
+### The `manual-*.sql` files (45)
 
 Whether a file has been applied to the shared database is **not recorded in the repository**; check it against the database before a release that depends on it ([`rules/db-and-prisma.md`](rules/db-and-prisma.md)). Said to be unapplied when written (in `docs/rules/` or `docs/audit/`): `manual-opd-token-unique.sql`, `manual-ipd-bed-unique.sql`, `manual-opd-queue-date.sql`, `manual-opd-presence.sql`, `manual-opd-chambers.sql`, `manual-sms-wallet.sql`, `manual-patient-drug-safety.sql`, `manual-patient-files.sql`, `manual-admin-settings-and-patient-access.sql`.
 
 | File | What it adds |
 |---|---|
 | `manual-admin-settings-and-patient-access.sql` | `User.isolated`, `User.hideMhsLogo`; `DoctorPointScore`, `PatientAccessGrant`, `PatientAccessCode` tables (16/11/2026). **Apply BEFORE the release**: every read of a `User` asks for the two columns |
+| `manual-online-payment.sql` | `User.monthlyFee`, `User.subscriptionEndsAt`; `Payment` table; the old SMS balances doubled, once (23/12/2026). **Apply BEFORE the release**: every read of a `User` asks for the columns. Applied to the local database on 23/12/2026, NOT to the live one |
 | `manual-free-access.sql` | `User.freeAccess` (12/12/2026). Applied to the shared database on 12/12/2026 |
 | `manual-activity-imageurl.sql` | `ActivityLog.imageUrl` |
 | `manual-activity-log.sql` | `ActivityLog` table + `(doctorId, createdAt)` index |

@@ -30,6 +30,9 @@ const PUBLIC_ROUTES: string[] = [
   'POST /api/auth/resend-otp',
   'POST /api/auth/reset-password',
   'POST /api/auth/verify-email',
+  // The payment gateway sends the doctor's browser here from its own site. Reads
+  // no query, shows nothing; the server asks the gateway itself (23/12/2026).
+  'GET /api/payments/return/:outcome/:id',
   // Authenticated by the refresh cookie, not the access token.
   'POST /api/auth/logout',
   'POST /api/auth/refresh',

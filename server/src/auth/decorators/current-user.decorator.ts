@@ -8,6 +8,8 @@ export interface AuthenticatedUser {
   role: string;
   accountTier?: string;
   freeAccess?: boolean;
+  // For WorkstationGuard only; `/auth/me` leaves it out.
+  subscriptionEndsAt?: Date | null;
 }
 
 export const CurrentUser = createParamDecorator(

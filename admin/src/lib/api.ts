@@ -46,6 +46,8 @@ export interface Registration {
   isolated: boolean;
   hideMhsLogo: boolean;
   freeAccess: boolean;
+  monthlyFee: number | null;
+  subscriptionEndsOn: string | null;
   createdAt: string;
   updatedAt: string;
   // Only populated by getRegistration(id) (the View-details print page).
@@ -120,8 +122,25 @@ async function apiFetch<T>(path: string, options: RequestInit = {}, retried = fa
   return res.json() as Promise<T>;
 }
 
-// A doctor's request from Settings → Payment (doctor app). No payment gateway
-// exists: the admin credits the doctor's SMS wallet after the payment has come in.
+// A payment through the gateway (EPS), newest first, at most 200. The server applies
+// a paid one by itself (SMS added, or the subscription extended).
+export interface OnlinePaymentRow {
+  id: string;
+  doctorId: string;
+  kind: "renew" | "sms" | string;
+  months: number | null;
+  sms: number | null;
+  /** Taka. */
+  amount: number;
+  status: "pending" | "paid" | "failed" | "cancelled" | string;
+  failReason: string | null;
+  createdAt: string;
+  paidAt: string | null;
+  doctor: { id: string; name: string; displayName: string | null; email: string; mobile: string | null } | null;
+}
+
+// A doctor's request made by hand, from before the gateway: the admin credits the
+// doctor's SMS wallet after the payment has come in. Doctors make no new ones.
 export interface PaymentRequestRow {
   id: string;
   doctorId: string;
@@ -135,11 +154,12 @@ export interface PaymentRequestRow {
   handledAt: string | null;
   createdAt: string;
   doctor: { id: string; name: string; displayName: string | null; email: string; mobile: string | null } | null;
+  /** The wallet: a number of SMS (it was taka until 23/12/2026). */
   balance: number;
 }
 
 // Account → Profile settings (physician's sheet, 16/11/2026): the two switches,
-// and the "Free" mark (also ticked from the account list).
+// and the monthly subscription (also set from the account list).
 export interface DoctorSettings {
   /** This practice works on its own patients only — no opening another doctor's
    *  patient with the patient's code, and none of its own opened that way. */
@@ -148,6 +168,10 @@ export interface DoctorSettings {
   hideMhsLogo: boolean;
   /** No monthly subscription is asked of this doctor, in whichever tier they are. */
   freeAccess: boolean;
+  /** Taka per month (1–1,000,000); null = not set. Kept, unused, while `freeAccess`. */
+  monthlyFee: number | null;
+  /** The last day paid for, `yyyy-mm-dd`; null = none recorded (never turned off). */
+  subscriptionEndsOn: string | null;
 }
 
 // Account → Profile settings → Point system: ten criteria, a whole number 1–10
@@ -187,6 +211,10 @@ export const adminApi = {
   // next silent refresh fails and they fall through to /login.
   revokeSessions: (id: string) =>
     apiFetch<{ revoked: number }>(`/admin/users/${id}/revoke-sessions`, { method: "POST" }),
+  onlinePayments: () => apiFetch<OnlinePaymentRow[]>("/admin/payments"),
+  // The server asks the gateway again and applies the payment if it was really paid.
+  recheckPayment: (id: string) =>
+    apiFetch<OnlinePaymentRow>(`/admin/payments/${enc(id)}/recheck`, { method: "POST" }),
   paymentRequests: (status?: string) =>
     apiFetch<PaymentRequestRow[]>(`/admin/payment-requests${status ? `?status=${encodeURIComponent(status)}` : ""}`),
   // One transaction on the server: wallet + ledger + request. Pressed twice → 409.

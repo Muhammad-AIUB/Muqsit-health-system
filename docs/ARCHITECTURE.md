@@ -84,7 +84,7 @@ These come from the project's `CLAUDE.md` files and [`docs/rules/`](rules/README
 
 Thirty-one modules, all imported by `AppModule` (`server/src/app.module.ts`):
 
-`auth` · `users` · `admin` · `assistants` · `wards` · `workstations` · `patients` · `patient-files` · `patient-drug-safety` · `prescriptions` · `prescription-draft` · `prescription-layout` · `templates` · `opd` · `chambers` · `ipd` · `patient-chat` (also `PatientSupervisor` and `/supervised`) · `activity` · `medicines` · `rx-habits` · `doctor-phrases` · `drug-advice` · `patient-notes` · `revision-notes` · `statistics` · `sms` · `mirror` · `uploads` · `mail` · `research` · `prisma`.
+`auth` · `users` · `admin` · `assistants` · `wards` · `workstations` · `patients` · `patient-files` · `patient-drug-safety` · `prescriptions` · `prescription-draft` · `prescription-layout` · `templates` · `opd` · `chambers` · `ipd` · `patient-chat` (also `PatientSupervisor` and `/supervised`) · `activity` · `medicines` · `rx-habits` · `doctor-phrases` · `drug-advice` · `patient-notes` · `revision-notes` · `statistics` · `sms` · `payments` · `mirror` · `uploads` · `mail` · `research` · `prisma`.
 
 What each one serves — route prefix, guards, tables, purpose — is the table in [CODEMAP.md](CODEMAP.md#modules).
 
@@ -235,6 +235,7 @@ Anything clickable that is not a `<button>` uses `pressable()` (`lib/a11y.ts`); 
 | `PUBLIC_URL`, `ALLOW_LOCALHOST_UPLOAD_URLS` | upload URL base and its localhost guard |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` | OTP mail; unset means OTPs silently do not send |
 | `SMS_*` | gateway config for the `sms` module (the appointment SMS to a day's OPD queue) |
+| `EPS_*`, `CLIENT_URL` | payment gateway and where the browser returns to; any one empty → online payment is off (`payments`) |
 | `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | `npm run seed` |
 | `NEXT_PUBLIC_API_URL` | client/admin → API base; needed in both `.env.local` and `.env.production` |
 | `NEXT_DIST_DIR` | alternate Next build folder (E2E, production-build timing) |

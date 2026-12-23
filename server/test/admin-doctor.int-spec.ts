@@ -12,6 +12,8 @@ import { resetDb } from './support/test-db';
 
 type Browser = ReturnType<TestApp['agent']>;
 const KEYS = POINT_CRITERIA.map((c) => c.key);
+// The subscription's two settings, as an account that was never touched has them.
+const UNSET = { monthlyFee: null, subscriptionEndsOn: null };
 const allScores = (v: number | null) => Object.fromEntries(KEYS.map((k) => [k, v]));
 
 describe('admin → one doctor\'s account', () => {
@@ -31,7 +33,7 @@ describe('admin → one doctor\'s account', () => {
   afterAll(async () => { await t.close(); });
 
   beforeEach(async () => {
-    await t.prisma.user.updateMany({ data: { isolated: false, hideMhsLogo: false, freeAccess: false } });
+    await t.prisma.user.updateMany({ data: { isolated: false, hideMhsLogo: false, freeAccess: false, monthlyFee: null, subscriptionEndsAt: null } });
     await t.prisma.doctorPointScore.deleteMany({});
     // The statistics tests count visits, chambers and patients: each starts from
     // none, or a number would be the sum of the tests before it. (Visits go before
@@ -71,19 +73,19 @@ describe('admin → one doctor\'s account', () => {
 
   describe('Profile settings — the two switches', () => {
     it('both are off for an account that was never touched', async () => {
-      expect((await settings()).body).toEqual({ isolated: false, hideMhsLogo: false, freeAccess: false });
+      expect((await settings()).body).toEqual({ ...UNSET, isolated: false, hideMhsLogo: false, freeAccess: false });
     });
 
     it('each is set on its own, and the other is left as it was', async () => {
-      expect((await patch({ isolated: true })).body).toEqual({ isolated: true, hideMhsLogo: false, freeAccess: false });
-      expect((await patch({ hideMhsLogo: true })).body).toEqual({ isolated: true, hideMhsLogo: true, freeAccess: false });
-      expect((await patch({ isolated: false })).body).toEqual({ isolated: false, hideMhsLogo: true, freeAccess: false });
+      expect((await patch({ isolated: true })).body).toEqual({ ...UNSET, isolated: true, hideMhsLogo: false, freeAccess: false });
+      expect((await patch({ hideMhsLogo: true })).body).toEqual({ ...UNSET, isolated: true, hideMhsLogo: true, freeAccess: false });
+      expect((await patch({ isolated: false })).body).toEqual({ ...UNSET, isolated: false, hideMhsLogo: true, freeAccess: false });
       const row = await t.prisma.user.findUnique({ where: { id: doctor.id } });
       expect([row?.isolated, row?.hideMhsLogo]).toEqual([false, true]);
     });
 
     it('both at once', async () => {
-      expect((await patch({ isolated: true, hideMhsLogo: true })).body).toEqual({ isolated: true, hideMhsLogo: true, freeAccess: false });
+      expect((await patch({ isolated: true, hideMhsLogo: true })).body).toEqual({ ...UNSET, isolated: true, hideMhsLogo: true, freeAccess: false });
     });
 
     it('says the same thing twice without harm (setting what is already set)', async () => {
@@ -91,21 +93,51 @@ describe('admin → one doctor\'s account', () => {
       expect((await patch({ isolated: true })).body.isolated).toBe(true);
     });
 
-    it.each([[{}], [{ isolated: 'yes' }], [{ isolated: 1 }], [{ hideMhsLogo: null }], [{ isolated: [] }], [{ freeAccess: 'yes' }], [{ freeAccess: null }]])(
+    it.each([[{}], [{ isolated: 'yes' }], [{ isolated: 1 }], [{ hideMhsLogo: null }], [{ isolated: [] }], [{ freeAccess: 'yes' }], [{ freeAccess: null }],
+      [{ monthlyFee: 0 }], [{ monthlyFee: -5 }], [{ monthlyFee: 500.5 }], [{ monthlyFee: '500' }], [{ monthlyFee: 1_000_001 }],
+      [{ subscriptionEndsOn: '' }], [{ subscriptionEndsOn: '2027-02-30' }], [{ subscriptionEndsOn: '31/01/2027' }],
+      [{ subscriptionEndsOn: '2027-01-31T00:00:00Z' }], [{ subscriptionEndsOn: 20270131 }],
+      [{ isolated: true, subscriptionEndsOn: 'soon' }], [{ freeAccess: true, monthlyFee: 0 }]])(
       '%j is refused, and nothing is changed',
       async (body) => {
         const r = await patch(body);
         expect(r.status).toBe(400);
-        expect((await settings()).body).toEqual({ isolated: false, hideMhsLogo: false, freeAccess: false });
+        expect((await settings()).body).toEqual({ ...UNSET, isolated: false, hideMhsLogo: false, freeAccess: false });
       },
     );
 
     it('⚕️ nothing else can be set through it: role, tier, approval and the like are dropped, not applied', async () => {
-      const r = await patch({ isolated: true, role: 'admin', accountTier: 'secondary', approvalStatus: 'rejected', email: 'x@x.invalid' });
+      const r = await patch({ isolated: true, role: 'admin', accountTier: 'secondary', approvalStatus: 'rejected', email: 'x@x.invalid', subscriptionEndsAt: '2020-01-01T00:00:00Z' });
       expect(r.status).toBe(200);
       const row = await t.prisma.user.findUnique({ where: { id: doctor.id } });
       expect(row).toMatchObject({ role: 'professional', accountTier: 'primary', approvalStatus: 'approved' });
       expect(row?.email).not.toBe('x@x.invalid');
+      expect(row?.subscriptionEndsAt).toBeNull();
+    });
+
+    it('the monthly fee is set, changed and cleared on its own; Free keeps what was stored', async () => {
+      expect((await patch({ freeAccess: false, monthlyFee: 500 })).body).toMatchObject({ freeAccess: false, monthlyFee: 500 });
+      expect((await patch({ freeAccess: true })).body).toMatchObject({ freeAccess: true, monthlyFee: 500 });
+      expect((await patch({ freeAccess: false, monthlyFee: 1250 })).body).toMatchObject({ freeAccess: false, monthlyFee: 1250 });
+      expect((await patch({ monthlyFee: null })).body.monthlyFee).toBeNull();
+    });
+
+    it('the end day is stored as the end of that Dhaka day, answered as the day, and can be cleared', async () => {
+      expect((await patch({ subscriptionEndsOn: '2027-01-31' })).body.subscriptionEndsOn).toBe('2027-01-31');
+      const row = await t.prisma.user.findUnique({ where: { id: doctor.id } });
+      expect(row?.subscriptionEndsAt?.toISOString()).toBe('2027-01-31T17:59:59.999Z');
+      expect((await patch({ isolated: true })).body.subscriptionEndsOn).toBe('2027-01-31');
+      expect((await patch({ subscriptionEndsOn: null })).body.subscriptionEndsOn).toBeNull();
+    });
+
+    it('every registration answer carries the fee and the end day', async () => {
+      await patch({ monthlyFee: 500, subscriptionEndsOn: '2027-01-31' });
+      const want = { monthlyFee: 500, subscriptionEndsOn: '2027-01-31' };
+      const url = `/api/admin/registrations/${doctor.id}`;
+      expect((await adm.get(url)).body).toMatchObject(want);
+      expect((await adm.patch(`${url}/tier`).send({ tier: 'primary' })).body).toMatchObject(want);
+      const list = (await adm.get('/api/admin/registrations')).body as Array<{ id: string }>;
+      expect(list.find((x) => x.id === doctor.id)).toMatchObject(want);
     });
 
     it('the registration the account page loads carries both switches', async () => {
@@ -117,7 +149,7 @@ describe('admin → one doctor\'s account', () => {
     });
 
     it('the Free mark is set on its own, stays through a tier move, and reaches the doctor\'s own sign-in data', async () => {
-      expect((await patch({ freeAccess: true })).body).toEqual({ isolated: false, hideMhsLogo: false, freeAccess: true });
+      expect((await patch({ freeAccess: true })).body).toEqual({ ...UNSET, isolated: false, hideMhsLogo: false, freeAccess: true });
       expect((await doc.get('/api/auth/me')).body.freeAccess).toBe(true);
       for (const tier of ['secondary', 'premium', 'primary']) {
         expect((await adm.patch(`/api/admin/registrations/${doctor.id}/tier`).send({ tier })).body.freeAccess).toBe(true);
