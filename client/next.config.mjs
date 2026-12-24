@@ -3,6 +3,11 @@ import path from 'node:path';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Linting is `npm run lint`, never part of `next build`. Once a config exists
+  // `next build` would lint too, and the build runs ON THE VPS after it has
+  // emptied `.next`: a style error would then leave the live app with no pages
+  // (docs/rules/deploy-and-ops.md). Type errors still stop the build.
+  eslint: { ignoreDuringBuilds: true },
   // `next dev` and `next build` share `.next`, and running the build while the
   // dev server is up kills it with `EPERM ... .next\trace`, leaving the dev
   // server serving a half-written tree (see client/CLAUDE.md). Setting

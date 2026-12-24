@@ -68,7 +68,6 @@ function Card({ children }: { children: ReactNode }) {
 // whole. Its white card is part of the image, so it reads the same at night.
 function PayWithEps() {
   return (
-    // eslint-disable-next-line @next/next/no-img-element
     <img
       src="/payments/pay-with-eps.png"
       alt="Pay with EPS (Easy Payment System): Visa, Mastercard, American Express, bKash, Nagad, Rocket and others"

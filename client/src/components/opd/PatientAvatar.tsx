@@ -23,7 +23,6 @@ export default function PatientAvatar({ url, sex, name, size = 34 }: {
       }}>
       {showPicture
         ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img src={url as string} alt="" loading="lazy" decoding="async" onError={() => setBroken(url as string)}
             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         )

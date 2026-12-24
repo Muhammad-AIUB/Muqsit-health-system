@@ -380,6 +380,8 @@ export default function RevisionNotesView() {
 
   // ── Pages ────────────────────────────────────────────────
   const paperRef = useRef<HTMLDivElement>(null);
+  // The writing surface is drawn once the notebook has arrived.
+  const waiting = saved === undefined;
   const [surfaceBox, setSurfaceBox] = useState({ top: 0, height: 0 });
   useEffect(() => {
     const el = paperRef.current?.querySelector<HTMLElement>(".rte-surface");
@@ -396,7 +398,7 @@ export default function RevisionNotesView() {
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [saved === undefined]);
+  }, [waiting]);
   const pages = pageCount(surfaceBox.height);
 
   // ── Search (Ctrl+F) ──────────────────────────────────────
@@ -409,7 +411,7 @@ export default function RevisionNotesView() {
     return findMatches(textNodes(el).map(({ node }) => node.data).join(""), q);
     // `text` is what the surface holds; a change to it is a change to the matches.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, text, saved === undefined]);
+  }, [q, text, waiting]);
   const at = matches.length ? Math.min(current, matches.length - 1) : 0;
 
   useEffect(() => {

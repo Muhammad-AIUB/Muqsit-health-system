@@ -84,7 +84,6 @@ const RichTextEditor = forwardRef<
       el.innerHTML = value || "";
     }
     setEmpty(isBlank(el.innerHTML));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
   const sync = () => {
@@ -299,6 +298,7 @@ const RichTextEditor = forwardRef<
 
   // Alignment is applied to the content (not a container style) so it works
   // on an empty editor and keeps focus — fixes typed text being invisible.
+  // Made again at every draw: made once, it would write to the first `onChange`.
   useImperativeHandle(handleRef, () => ({
     setAlign: (dir) => {
       ref.current?.focus();
@@ -306,7 +306,7 @@ const RichTextEditor = forwardRef<
       document.execCommand(`justify${dir.charAt(0).toUpperCase()}${dir.slice(1)}`, false);
       sync();
     },
-  }), []);
+  }));
 
   return (
     <div style={{ border: `0.5px solid ${C.n[200]}`, borderRadius: 10, overflow: "hidden", background: C.n[0] }}>

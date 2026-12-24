@@ -339,7 +339,6 @@ export default function ImageGallery({
                       opacity: dragId === it.id ? 0.4 : 1,
                     }}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       key={imgKey}
                       src={tries > 0 ? retryUrl(displaySrc, tries) : displaySrc}

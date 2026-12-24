@@ -84,7 +84,7 @@ Rules for every upgrade: its own commit and its own verification pass; productio
 
 | # | Item | Why | Size |
 |---|---|---|---|
-| 5.1 | ESLint config for `client/` and `admin/` | `npm run lint` is `next lint` with no config, so it cannot be relied on | S |
+| 5.1 | ~~ESLint config for `client/` and `admin/`~~ **Done** 24/12/2026 | Run by `test.yml` too; the server's lint is not (its script rewrites files) | S |
 | 5.2 | A health-check route | There is none; useful for the VPS and monitoring | S |
 | 5.3 | OpenAPI document, or generated route index | `docs/API.md` is hand-kept; the contract suite already reads `api.ts` | M |
 | 5.4 | Shared event bus for device mirroring | Fan-out is in memory; a second API process would break it | M |

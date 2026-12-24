@@ -37,7 +37,7 @@ cd client && npx tsc --noEmit             # same in admin/
 npx prisma db execute --file prisma/manual-<name>.sql --schema prisma/schema.prisma   # from server/: the LOCAL database
 npm run production -- sql prisma/manual-<name>.sql   # from server/: the LIVE database, through the tunnel; asks to confirm
 ```
-- `client`/`admin` `npm run lint` is `next lint` but no ESLint config exists there — TODO: verify before relying on it.
+- `client`/`admin` `npm run lint` is ESLint (`next/core-web-vitals` + TypeScript, `.eslintrc.js`; one warning fails it) since 2026-12-24. `next build` does NOT lint (`eslint.ignoreDuringBuilds`) and must not: it runs on the VPS with `.next` already emptied. `test.yml` runs it for both, so a lint error stops a deploy.
 - New `.ts` outside `server/src/` used to move the build output silently and 502 prod; since 2026-10-16 `server/tsconfig.build.json` sets `rootDir`, so it fails the build instead (TS6059, `server/CLAUDE.md`). After adding one, still run `cd server && rm -rf dist && npm run build && ls dist/main.js`.
 
 ## Architecture & Conventions

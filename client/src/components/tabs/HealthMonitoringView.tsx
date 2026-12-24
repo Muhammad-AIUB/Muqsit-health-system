@@ -75,6 +75,9 @@ export default function HealthMonitoringView() {
   useEffect(() => {
     setDrugDates((patient?.hmDrugDates as DrugDateMap) ?? EMPTY_DATES);
     setSymptomDates((patient?.hmSymptomDates as DrugDateMap) ?? EMPTY_DATES);
+    // The two maps are watched by what they SAY (their JSON), not by identity: a
+    // refetch that brings the same dates must not re-seed over an unsaved edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [patient?.id, currentPatientId, serverDrugDates, serverSymptomDates]);
 
   useEffect(() => { setSaveError(null); }, [currentPatientId]);

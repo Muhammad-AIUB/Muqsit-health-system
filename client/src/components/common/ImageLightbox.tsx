@@ -104,7 +104,7 @@ export default function ImageLightbox({
   // measured box are in SCREEN px; `translate()` is in the page's own. Without
   // the division a dragged sheet ran 12% ahead of the finger, and could be
   // pulled 12% past its own edge. Read off the veil, which is never scaled.
-  const pageZoom = useCallback(() => (overlayRef.current ? zoomScale(overlayRef.current) : 1), []);
+  const pageZoom = useCallback(() => (overlayRef.current ? zoomScale(overlayRef.current) : 1), [overlayRef]);
 
   // Keep the image overlapping the frame: at scale s it can travel at most half
   // the overflow in each direction. `getBoundingClientRect` reports the SCALED
@@ -178,7 +178,7 @@ export default function ImageLightbox({
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [zoomTo, scale]);
+  }, [zoomTo, scale, overlayRef]);
 
   if (urls.length === 0) return null;
 
@@ -230,7 +230,6 @@ export default function ImageLightbox({
         style={navArrow(atFirst, "left")}
       >‹</button>
 
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={imgRef}
         src={urls[clamped]}

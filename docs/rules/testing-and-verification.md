@@ -20,7 +20,7 @@
 - The server's integration suite is not left out because only the client changed: after touching `client/src/lib/api.ts` run `cd server && npm run test:int` (`contract-dto.int-spec.ts` reads it).
 - A test never leans on the time of day: "now minus an hour" is yesterday in the first hour after Dhaka midnight (00:00–01:00 BDT = 18:00–19:00 UTC); a test anchors on today's start, and is run once inside that hour (or with its moment moved there) before it is called clock-independent.
 - Client check 0: `npm test` (vitest); a red test is a clinical regression, not a formatting nit.
-- Client check 1: `npx tsc --noEmit` clean; the Next build also lints and unused vars fail the prod build.
+- Client check 1: `npx tsc --noEmit` and `npm run lint` clean; the Next build stops on a type error and never lints (2026-12-24).
 - Client check 2: exercise the flow at :3000; for editor changes also check reload-restore and that a supervised patient stays blank.
 - Client check 3: touching print/downloads → open Preview PDF and check fit; touching summaries → check records page grouping + Undo.
 - How it works — "Jest worker encountered N child process exceptions" from `next dev` is a corrupted cache: stop, `Remove-Item -Recurse -Force client\.next`, restart; not your change.
@@ -62,7 +62,7 @@ _From the root `CLAUDE.md`._
 _From `client/CLAUDE.md`._
 
 0. `npm test` (vitest) — the clinical pure functions are pinned there; a red test is a clinical regression, not a formatting nit.
-1. `npx tsc --noEmit` clean (Next build also lints — unused vars fail the prod build).
+1. `npx tsc --noEmit` and `npm run lint` clean (the Next build stops on a type error; it does not lint, on purpose — `deploy-and-ops.md`).
 2. Exercise the flow at :3000; for editor changes also check reload-restore and a supervised patient stays blank.
 3. Touching print/downloads → open Preview PDF and check fit; touching summaries → check records page grouping + Undo.
 4. "Jest worker encountered N child process exceptions" from `next dev` = corrupted cache → stop, `Remove-Item -Recurse -Force client\.next`, restart. Not your change.

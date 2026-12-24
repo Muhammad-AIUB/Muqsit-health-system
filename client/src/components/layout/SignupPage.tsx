@@ -181,7 +181,6 @@ export default function SignupPage() {
     } catch {
       /* corrupt draft — ignore */
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

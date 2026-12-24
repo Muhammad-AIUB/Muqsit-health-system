@@ -804,7 +804,6 @@ export default function InvestigationPopup() {
                         {/* Opens beside the form, large (was: a new browser tab). */}
                         <button type="button" onClick={() => setViewerKey(k)} aria-label={`View ${test.name} report image`} title="View this report beside the form"
                           style={{ display: "inline-flex", lineHeight: 0, padding: 0, border: "none", background: "none", cursor: "zoom-in", borderRadius: 4, outline: viewerKey === k ? `2px solid ${C.pri[400]}` : "none", outlineOffset: 1 }}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={invImages[k]} alt="" style={{ width: 22, height: 22, objectFit: "cover", borderRadius: 4, display: "block" }} />
                         </button>
                         <button onClick={() => untagImageKey(k)} title="Remove this report image from this test" aria-label="Remove this report image from this test"

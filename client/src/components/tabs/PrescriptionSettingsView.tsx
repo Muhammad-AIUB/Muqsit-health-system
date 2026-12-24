@@ -162,7 +162,6 @@ export default function PrescriptionSettingsView({ onBack }: { onBack: () => voi
       .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, []);
 
   const unitWord = unit === "in" ? "inches" : "cm";

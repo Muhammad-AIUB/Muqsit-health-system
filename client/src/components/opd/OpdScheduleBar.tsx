@@ -149,7 +149,7 @@ function ScheduleBox({ day, today, schedule, onSave }: Props) {
       )}
       {!locked && dirty && (
         <div style={{ marginTop: 8, fontSize: 12, color: C.warn[800] }}>
-          Not saved yet — the times on the list are still the saved schedule's.
+          Not saved yet — the times on the list are still the saved schedule&apos;s.
         </div>
       )}
     </div>

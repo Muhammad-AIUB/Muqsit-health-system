@@ -275,14 +275,14 @@ export default function BulkMedicineModal({ state, onClose, existing, onAdd }: P
 
   // A chip by its medicine, compared as a value: an id is never built into a selector.
   const chipOf = (id: string) => Array.from(listRef.current?.querySelectorAll<HTMLElement>("[data-chip]") ?? []).find((el) => el.dataset.chip === id) ?? null;
-  const chipBox = (id: string) => chipOf(id)?.querySelector<HTMLInputElement>('input[type="checkbox"]') ?? null;
+  const chipBox = useCallback((id: string) => chipOf(id)?.querySelector<HTMLInputElement>('input[type="checkbox"]') ?? null, []);
   // Closing a list from inside it hands the keyboard back to its chip.
   const showList = useCallback((id: string | null) => {
     const was = listForNow.current;
     if (id === null && was && chipOf(was)?.querySelector('[role="listbox"]')?.contains(document.activeElement)) chipBox(was)?.focus();
     listForNow.current = id;
     setListFor(id);
-  }, []);
+  }, [chipBox]);
   // ⚕️ Choosing an instruction ticks its medicine: the doctor chose what to
   // add. The chip then shows that instruction, and it is what Add adds.
   const choose = useCallback((id: string, choiceId: string) => {
@@ -292,7 +292,7 @@ export default function BulkMedicineModal({ state, onClose, existing, onAdd }: P
     listForNow.current = null;
     setListFor(null);
     chipBox(id)?.focus();
-  }, []);
+  }, [chipBox]);
   // A list opened from the keyboard takes the keyboard: onto the option the chip stands on.
   useEffect(() => {
     if (!listFor) return;

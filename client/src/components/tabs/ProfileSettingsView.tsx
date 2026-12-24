@@ -499,7 +499,6 @@ function PhotoUploader({
       }}
     >
       {value ? (
-        // eslint-disable-next-line @next/next/no-img-element
         <img src={value} alt="profile" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       ) : (
         <span style={{ fontSize: 20, color: C.pri[600], fontWeight: 600 }}>{busy ? "…" : fallback}</span>
@@ -551,7 +550,6 @@ function ReadOnlyDoc({ value }: { value: string | null }) {
       >
         <Icon name="lock" size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />View certificate
       </a>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={value} alt="" style={{ width: 36, height: 36, objectFit: "cover", borderRadius: 6, border: `0.5px solid ${C.n[200]}` }} />
     </div>
   );
@@ -591,7 +589,6 @@ function DocUploader({
         <input type="file" accept={IMAGE_ACCEPT} style={{ display: "none" }} onChange={onPick} disabled={busy} />
       </label>
       {value && (
-        // eslint-disable-next-line @next/next/no-img-element
         <a href={value} target="_blank" rel="noreferrer">
           <img src={value} alt="" style={{ width: 36, height: 36, objectFit: "cover", borderRadius: 6, border: `0.5px solid ${C.n[200]}` }} />
         </a>
@@ -633,7 +630,6 @@ function CertImageUploader({
         }}
       >
         {value ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img src={value} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", opacity: busy ? 0.5 : 1 }} />
         ) : (
           <span style={{ fontSize: 11, color: C.pri[600], fontWeight: 500, textAlign: "center", padding: 4 }}>

@@ -157,7 +157,6 @@ function Bubble({ m }: { m: ChatMessage }) {
           }
           return isImageUrl(href) ? (
             <a href={href} target="_blank" rel="noreferrer">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={href} alt="attachment" style={{ maxWidth: "100%", borderRadius: 6, marginTop: m.body ? 6 : 0, display: "block" }} />
             </a>
           ) : (

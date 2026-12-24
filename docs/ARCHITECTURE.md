@@ -291,7 +291,7 @@ Carried from the repository's own audit notes; not new findings.
 | Deploy empties output folders before building | A failed build can leave the running app missing files |
 | Next 15 and Nest 12 upgrades open | Remaining advisories are weighed by exposure, not counted |
 | Wide-screen health-trend names are still cut at 20 characters | Closing it changes a chart the physician knows |
-| `client`/`admin` `npm run lint` has no ESLint config | Do not rely on it |
+| CI lints `client` and `admin` (2026-12-24), not `server` | Run the server's lint by hand before a push |
 | Investigation/report image pool in the editor is session-only (per the audit, older) | Verify before relying on either direction |
 | Some placeholder views (Research — the tab is switched off; its Compare/Export; Data security level) | Stubs. The `message` tab is not one: it is the Supervised view (`client/src/components/tabs/MessageView.tsx`), though the first audit still lists a "Message tab" placeholder |
 | The deploy gate (`deploy.yml` `needs: test`, 2026-11-17): both paths proven on GitHub, green by run 44130628179, red by run 48175876707 (2026-12-09: `test / server` failed, `deploy` and `verify` skipped) | The red run was not staged: a defect of the test app met it (`docs/rules/testing-and-verification.md`) |

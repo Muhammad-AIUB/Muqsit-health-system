@@ -1,6 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Linting is `npm run lint`, never part of `next build`. Once a config exists
+  // `next build` would lint too, and the build runs ON THE VPS after it has
+  // emptied `.next`: a style error would then leave the live app with no pages
+  // (docs/rules/deploy-and-ops.md). Type errors still stop the build.
+  eslint: { ignoreDuringBuilds: true },
   // ⚠️ The image optimizer is OFF — a security setting (2026-10-16). This app
   // uses no `next/image`, and `/_next/image` on Next 14 carries advisories with
   // no 14.x fix (GHSA-2xp9-vwfh-vxw4, critical; GHSA-h64f-5h5j-jqjh;

@@ -1173,8 +1173,9 @@ function useMuqsitStore() {
   // Park the visit where its practice keeps it — the patient's own
   // `incompleteRx`, or a supervising practice's own place — unless it is
   // printed; a change after printing that has been undone takes the parked copy
-  // back. Says which it did, for the OPD flag.
-  const parkVisit = (pid: string, snapshot: Record<string, unknown>, supervised: boolean, hasRx: boolean): "parked" | "unparked" | null => {
+  // back. Says which it did, for the OPD flag. It reads refs only, so it is made
+  // once: the auto-save lists it, and must not start its wait again at every draw.
+  const parkVisit = useCallback((pid: string, snapshot: Record<string, unknown>, supervised: boolean, hasRx: boolean): "parked" | "unparked" | null => {
     if (printedNow(pid)) {
       if (changedSincePrintRef.current !== pid) return null;
       changedSincePrintRef.current = null;
@@ -1198,7 +1199,7 @@ function useMuqsitStore() {
     if (supervised) void patientsApi.setSupervisedDraft(pid, snapshot).catch(() => {});
     else void patientsApi.update(pid, { incompleteRx: snapshot }).catch(() => {});
     return "parked";
-  };
+  }, []);
   // True while the loaded patient belongs to ANOTHER practice (opened as their
   // supervising doctor). A supervisor's edits must NEVER be written into the
   // owner's shared Patient.incompleteRx / OPD flag — only into the supervisor's
@@ -1229,8 +1230,7 @@ function useMuqsitStore() {
     // told, as the auto-save would have told it.
     if (done === "unparked") void opdApi.setRxStatus({ patientId: p.pid, rxStatus: "complete", ...opdWho(p.snapshot) }).catch(() => {});
     if (done === "parked" && rxCompletedRef.current === p.pid) void opdApi.setRxStatus({ patientId: p.pid, rxStatus: "incomplete", ...opdWho(p.snapshot) }).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [parkVisit]);
 
   // ⚕️ The doctor typed into the gate's mobile box (09/12/2026). A page load
   // that is not a fresh sign-in asks for the stored draft, and the box is there
@@ -1954,7 +1954,6 @@ function useMuqsitStore() {
     const restored = restoredPrintedRef.current === currentPatientId;
     restoredPrintedRef.current = null;
     if (visitSig !== rxPrintedSig && (arrived || restored)) changedSincePrintRef.current = currentPatientId;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visitSig, rxCompletedPid, rxPrintedSig, currentPatientId]);
   // A printed visit that arrived without what was sent (a device on an older
   // build): what it says on arrival is taken for what was printed.
@@ -2048,6 +2047,7 @@ function useMuqsitStore() {
     hideDrugHistory, hideOnExamination, hideHistory,
     invImages, oeData, currentPatientId,
     hiddenInvestigation, rxCompletedPid, rxPrintedSig, visitInvestigation,
+    parkVisit, queryClient,
   ]);
 
   // "Save to complete later" — the doctor-initiated twin of the auto-save above, for a visit
@@ -2110,7 +2110,7 @@ function useMuqsitStore() {
     setCurrentPatientId(null);
     notify("ok", "Draft saved — you can complete it later.", 3000);
     return true;
-  }, [resetEditor, notify, ptName, ptPhone, ptAge, ptGender]);
+  }, [resetEditor, notify, ptName, ptPhone, ptAge, ptGender, queryClient]);
 
   // ── Device mirroring (real-time multi-device sync, primary only) ──────────
   // A serialisable snapshot of the mirrorable app state (navigation + the
@@ -2165,7 +2165,7 @@ function useMuqsitStore() {
     activeTab, view, ptSettingsTab, currentPatientId,
     activeWorkstationId, authUser?.id, rxCompletedPid, rxPrintedSig, visitInvestigation,
     ptName, ptAge, ptGender, ptAddress, ptWeight, ptDate, ptPhone, ptHospitalId,
-    chiefComplaints, previousComplaints, history, investigation, drugHistory,
+    chiefComplaints, previousComplaints, history, drugHistory,
     onExamination, note, plan, provisionalDiagnosis, associatedIllness, finalDiagnosis, finalDiagnosisNotes,
     rxItems, rxPadHeld, advice, adviceTest, followUpNum, followUpUnit, followUpMandatory,
     rxAdviceOwned, rxAdviceOff, rxMirrorOwned,

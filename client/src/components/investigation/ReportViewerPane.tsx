@@ -125,7 +125,6 @@ export default function ReportViewerPane({ items, index, onIndex, onClose, date 
               image centred by its box spills out on the LEFT too, where no
               scroll reaches — the start of every line was cut off. Auto
               margins centre a narrower image and fall to 0 for a wider one. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={item.url}
             alt={`${item.test} report image ${item.n} of ${item.of}`}
@@ -151,7 +150,6 @@ export default function ReportViewerPane({ items, index, onIndex, onClose, date 
               title={`${it.test} · image ${it.n} of ${it.of}`}
               style={{ ...btnSecondary("sm"), flexShrink: 0, width: 52, height: 52, minHeight: 52, padding: 0, overflow: "hidden", border: `2px solid ${i === index ? C.pri[400] : C.n[200]}`, borderRadius: 8 }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={it.url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
             </button>
           ))}

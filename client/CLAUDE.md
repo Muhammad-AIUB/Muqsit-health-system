@@ -97,7 +97,7 @@ The rules of the doctor app — clinical accuracy, the storage formats, the edit
 
 ### Testing and verification → [`docs/rules/testing-and-verification.md`](../docs/rules/testing-and-verification.md)
 - Client check 0: `npm test` (vitest); a red test is a clinical regression, not a formatting nit.
-- Client check 1: `npx tsc --noEmit` clean; the Next build also lints and unused vars fail the prod build.
+- Client check 1: `npx tsc --noEmit` and `npm run lint` clean; the Next build stops on a type error and never lints (2026-12-24).
 - Client check 2: exercise the flow at :3000; for editor changes also check reload-restore and that a supervised patient stays blank.
 - Client check 3: touching print/downloads → open Preview PDF and check fit; touching summaries → check records page grouping + Undo.
 - Never run `npm run build` while `next dev` is running (they share `client/.next`): stop dev → delete `.next` → build → restart.

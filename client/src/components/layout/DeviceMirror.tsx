@@ -39,7 +39,7 @@ export default function DeviceMirror() {
     };
     // The browser auto-reconnects on error; nothing to do here.
     return () => { es.close(); setMirrorConnId(null); };
-  }, [enabled, setMirrorConnId, setMirrorOn, applyMirrorSnapshot]);
+  }, [enabled, setMirrorConnId, setMirrorOn, applyMirrorSnapshot, mirrorApplyingRef]);
 
   // Publish local state changes to the other devices (debounced) while on.
   const snapJson = JSON.stringify(mirrorSnapshot);
