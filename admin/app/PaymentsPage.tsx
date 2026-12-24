@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { adminApi, ApiError, type PaymentRequestRow } from "@/lib/api";
 import { ddmmyyyy } from "./date";
 import { Dialog, type Question } from "./Dialog";
+import { LoadFailed } from "./LoadFailed";
 import { OnlinePayments } from "./OnlinePayments";
-import { actBtn, actOutline, C, errBox, tab, tabActive, td, tdSub, th } from "./styles";
+import { actBtn, actOutline, C, tab, tabActive, td, tdSub, th } from "./styles";
 
 // ── SMS payments (Settings → Payment in the doctor app, 2026-11-01) ────────
 // Two lists. Online payments (23/12/2026): what came through the gateway, applied
@@ -28,7 +29,7 @@ export function PaymentsPage() {
     try {
       setRows(await adminApi.paymentRequests(status || undefined));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Failed to load payment requests");
+      setError(e instanceof ApiError ? e.message : "Could not load the requests. Check your internet connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -65,51 +66,53 @@ export function PaymentsPage() {
       <OnlinePayments />
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 12 }}>
         <h2 style={{ fontSize: 16, fontWeight: 600, color: C.n900 }}>Requests</h2>
-        {!loading && <span style={{ fontSize: 13, color: C.n600, fontVariantNumeric: "tabular-nums" }}>{rows.length} {rows.length === 1 ? "request" : "requests"}</span>}
+        {!loading && !error && <span style={{ fontSize: 13, color: C.n600, fontVariantNumeric: "tabular-nums" }}>{rows.length} {rows.length === 1 ? "request" : "requests"}</span>}
       </div>
       <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
         <button type="button" onClick={() => setStatus("pending")} style={status === "pending" ? { ...tab, ...tabActive } : tab}>Pending</button>
         <button type="button" onClick={() => setStatus("")} style={status === "" ? { ...tab, ...tabActive } : tab}>All</button>
       </div>
-      {error && <div style={errBox}>{error}</div>}
-      <div style={{ background: C.white, border: `1px solid ${C.border}`, borderRadius: 12, overflowX: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-          <thead>
-            <tr style={{ textAlign: "left", color: C.n600, background: C.n50 }}>
-              <th style={th}>Doctor</th><th style={th}>Request</th><th style={th}>Note</th><th style={th}>Date</th><th style={th}>Balance</th><th style={th}>Status</th><th style={th} />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} style={{ borderTop: `1px solid ${C.border}` }}>
-                <td style={td}>
-                  <div>{r.doctor?.displayName || r.doctor?.name || r.doctorId}</div>
-                  <div style={tdSub}>{r.doctor?.email}{r.doctor?.mobile ? ` · ${r.doctor.mobile}` : ""}</div>
-                </td>
-                <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>
-                  {r.kind === "sms" ? `Buy ${r.quantity ?? "—"} SMS` : `Renew monthly subscription${r.quantity ? ` · ${r.quantity} month${r.quantity === 1 ? "" : "s"}` : ""}`}
-                  {r.amount !== null && <div style={tdSub}>Pays {r.amount} taka</div>}
-                </td>
-                <td style={{ ...td, maxWidth: 240, overflowWrap: "anywhere" }}>{r.note ?? "—"}</td>
-                <td style={td}>{ddmmyyyy(r.createdAt)}</td>
-                <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{r.balance} SMS</td>
-                <td style={td}>{r.status === "credited" ? `Done${r.credited !== null ? ` · ${r.credited} SMS added` : ""}` : r.status === "rejected" ? "Rejected" : "Pending"}</td>
-                <td style={td}>
-                  {r.status === "pending" && (
-                    <div style={{ display: "flex", gap: 6 }}>
-                      <button type="button" disabled={busy === r.id} onClick={() => act(r, "credit")} style={actBtn(C.pri, C.white)}>{r.kind === "sms" ? "Add SMS" : "Mark done"}</button>
-                      <button type="button" disabled={busy === r.id} onClick={() => act(r, "reject")} style={actOutline(C.dangerDark)}>Reject</button>
-                    </div>
-                  )}
-                </td>
+      {error && <LoadFailed text={error} onRetry={() => void load()} />}
+      {!error && (
+        <div style={{ background: C.white, border: `1px solid ${C.border}`, borderRadius: 12, overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+            <thead>
+              <tr style={{ textAlign: "left", color: C.n600, background: C.n50 }}>
+                <th style={th}>Doctor</th><th style={th}>Request</th><th style={th}>Note</th><th style={th}>Date</th><th style={th}>Balance</th><th style={th}>Status</th><th style={th} />
               </tr>
-            ))}
-            {!loading && rows.length === 0 && (
-              <tr><td colSpan={7} style={{ ...td, color: C.n600, textAlign: "center" }}>No requests.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} style={{ borderTop: `1px solid ${C.border}` }}>
+                  <td style={td}>
+                    <div>{r.doctor?.displayName || r.doctor?.name || r.doctorId}</div>
+                    <div style={tdSub}>{r.doctor?.email}{r.doctor?.mobile ? ` · ${r.doctor.mobile}` : ""}</div>
+                  </td>
+                  <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>
+                    {r.kind === "sms" ? `Buy ${r.quantity ?? "—"} SMS` : `Renew monthly subscription${r.quantity ? ` · ${r.quantity} month${r.quantity === 1 ? "" : "s"}` : ""}`}
+                    {r.amount !== null && <div style={tdSub}>Pays {r.amount} taka</div>}
+                  </td>
+                  <td style={{ ...td, maxWidth: 240, overflowWrap: "anywhere" }}>{r.note ?? "—"}</td>
+                  <td style={td}>{ddmmyyyy(r.createdAt)}</td>
+                  <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{r.balance} SMS</td>
+                  <td style={td}>{r.status === "credited" ? `Done${r.credited !== null ? ` · ${r.credited} SMS added` : ""}` : r.status === "rejected" ? "Rejected" : "Pending"}</td>
+                  <td style={td}>
+                    {r.status === "pending" && (
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <button type="button" disabled={busy === r.id} onClick={() => act(r, "credit")} style={actBtn(C.pri, C.white)}>{r.kind === "sms" ? "Add SMS" : "Mark done"}</button>
+                        <button type="button" disabled={busy === r.id} onClick={() => act(r, "reject")} style={actOutline(C.dangerDark)}>Reject</button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {!loading && rows.length === 0 && (
+                <tr><td colSpan={7} style={{ ...td, color: C.n600, textAlign: "center" }}>No requests.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
       {ask && <Dialog title={ask.title} body={ask.body} confirm={ask.confirm} danger={ask.danger} onAnswer={ask.answer} />}
       {failed && <Dialog title="Not done" body={failed} onAnswer={() => setFailed("")} />}
     </div>
