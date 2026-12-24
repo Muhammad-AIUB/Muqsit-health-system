@@ -17,7 +17,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 export interface Question { title: string; body?: string; confirm: string; danger?: boolean }
 
-// The same colours as app/page.tsx (`C` there is hand-copied, not shared).
+// The same colours as app/styles.ts (`C` there is hand-copied, not shared).
 const C = { pri: "#1A73E8", dangerDark: "#A32D2D", border: "#E3E6EA", n600: "#565A5F", n900: "#202124", white: "#fff" };
 const btnPri: React.CSSProperties = { padding: "10px 20px", borderRadius: 8, border: "none", background: C.pri, color: "#fff", fontSize: 13, fontWeight: 500, cursor: "pointer" };
 const btnGhost: React.CSSProperties = { padding: "9px 16px", borderRadius: 8, border: `1px solid ${C.border}`, background: C.white, color: C.n900, fontSize: 13, fontWeight: 500, cursor: "pointer" };

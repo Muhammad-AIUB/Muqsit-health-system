@@ -258,7 +258,7 @@ Feature groups:
 - Env files: `client/.env.production` (tracked), `client/.env.local` (untracked); `admin/.env.production` (tracked); `server/.env.example` (tracked), `server/.env` (untracked). Values not read.
 
 ## 3. Admin (`admin/`)
-- `admin/app/page.tsx` — the console: `LoginForm`, `Dashboard` (the open list is kept in `?tab=`), `AccountsPage` (registrations by status + `RowActions`; "View details" is a `Link`), `PaymentsPage`. `admin/app/Subscription.tsx` — the fee dropdown (Free / 500 / 1000 / Other) and the subscription's end day, for the list and the account page. `admin/app/OnlinePayments.tsx` — the payments made through the gateway, with Check again. `admin/app/Dialog.tsx` — the page's own confirm / failure box.
+- `admin/app/page.tsx` — the session: restores it, and shows `LoginForm.tsx` or `Dashboard.tsx`. `Dashboard.tsx` — the sidebar (`nav.ts`: the lists; the open one is kept in `?tab=`), `AccountsPage.tsx` (registrations by status), `RowActions.tsx` (one row's buttons; "View details" is a `Link`), `PaymentsPage.tsx`, `BrandMark.tsx`, `styles.ts` (`C`, shared styles), `date.ts` (`ddmmyyyy`). `admin/app/Subscription.tsx` — the fee dropdown (Free / 500 / 1000 / Other) and the subscription's end day, for the list and the account page. `admin/app/OnlinePayments.tsx` — the payments made through the gateway, with Check again. `admin/app/Dialog.tsx` — the page's own confirm / failure box.
 - `admin/app/accounts/[id]/` — one account's page (16/11/2026): `page.tsx` (Back, the three tabs, `ProfileRecord` — the print record), `PatientData.tsx` + `BarChart.tsx` (the doctor's Statistics), `ProfileSettings.tsx` (switches + Point system), `useLoad.ts` (keyed read), `ui.ts` (colours, shared styles).
 - `admin/src/lib/statistics.ts` (copy of the client's), `admin/src/lib/points.ts` (the typed score), `admin/src/lib/freeAccess.ts` (the question asked before Free is set), `admin/src/lib/subscription.ts` (the fee choices, the end day and the questions asked; holds a copy of the server's `GRACE_DAYS`), `admin/src/lib/dateInput.ts` (copy of the client's typed-date reader); the last two are tested by `client/src/lib/adminPayment.test.ts`.
 - `admin/app/layout.tsx`, `globals.css`, `icon.svg`.
@@ -348,6 +348,6 @@ Feature groups:
 | Add a colour | — | `client/src/theme/palette.ts` + `theme/index.ts` (`C`); `rawColours.test.ts` fails on literals |
 | Add an upload kind | `server/src/uploads/upload.controller.ts` (multer options, magic-byte check), `upload.service.ts` | `lib/imageFormats.ts`, `lib/api.ts#uploadImage`, `hooks/useImageUpload.ts` |
 | Add an SMS / wallet feature | `server/src/sms/` | `hooks/usePayments.ts`, `lib/payment.ts`, `components/opd/OpdSmsDialog.tsx`, `tabs/PaymentSettingsView.tsx` |
-| Add an admin action | `server/src/admin/admin.controller.ts` (`@Roles('admin')`) | `admin/src/lib/api.ts` `adminApi`, `admin/app/page.tsx` |
+| Add an admin action | `server/src/admin/admin.controller.ts` (`@Roles('admin')`) | `admin/src/lib/api.ts` `adminApi`, `admin/app/RowActions.tsx` |
 | Add an integration test | `server/test/<name>.int-spec.ts` using `server/test/support/app.ts`, `fixtures.ts` | — |
 | Add a browser journey | — | `e2e/tests/<name>.spec.ts` using `e2e/tests/helpers.ts` |

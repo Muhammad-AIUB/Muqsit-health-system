@@ -164,10 +164,10 @@ Patients: two cards ("Patients on your surveillance" with an "Under monitoring" 
 - **Create account:** three steps (form → "Verify your email" with a 6-digit code and **Resend code** → "Email verified / awaiting admin approval").
 - **Workstation gate:** blurred full-screen card with the secondary-account message and **Log out**.
 
-### 7.10 Admin console (`admin/app/page.tsx`)
+### 7.10 Admin console (`admin/app/`)
 A single page: sign-in form, then a sidebar (**Premium accounts**, **Primary accounts**, **Secondary accounts**, **Trash**, **SMS payments**, **Log out**) and a table (Name, Contact, Status, Signed up, Actions; Trash adds Tier). Actions **Approve**, **Suspend**, **Move to Trash**, **Delete permanently**, tier moves — each confirmed in an in-page `Dialog`. `accounts/[id]` is a print-friendly account record.
 
-**SMS payments** (`PaymentsPage` in the same file): title with the number of requests, **Pending** / **All** tabs, and a table (Doctor, Request, Note, Date, Balance, Status, actions). A pending row has **Add SMS** (Buy SMS) or **Mark done** (Renew), and a red **Reject**; each asks first in the same `Dialog`, and a failure is that `Dialog` with OK only ("Not done"). Empty: "No requests.".
+**SMS payments** (`PaymentsPage.tsx`): title with the number of requests, **Pending** / **All** tabs, and a table (Doctor, Request, Note, Date, Balance, Status, actions). A pending row has **Add SMS** (Buy SMS) or **Mark done** (Renew), and a red **Reject**; each asks first in the same `Dialog`, and a failure is that `Dialog` with OK only ("Not done"). Empty: "No requests.".
 
 ### 7.11 Patient's Prescriptions & reports (`prescription/PatientRecordsView.tsx`)
 Sections in order, each **collapsed** at first — the arrow (`common/CollapseToggle.tsx`) opens only the body, the section's buttons stay: "All prescriptions(Image)" and "All reports(image)" (`ImageGallery`, Download PDF) · "On examination" (read-only cards per date and author, Download) · "Investigation reports summary" (✎ Edit, **+ Add**, Download) · `prescription/RecordsHistorySections.tsx`: "Drug history", "Patient's input", "Disease and surgical history", "Chief complaints history", "Diagnosis history" · "Permissions" (`prescription/PermissionsSection.tsx`, an `ImageGallery`) · "Imaging DICOM file" (`prescription/DicomSection.tsx`: icon + name + date per scan, an upload box, Edit to remove, the in-app viewer `DicomViewer.tsx`) · "Total summary of this patient" (`prescription/TotalSummary.tsx`: filter chips, Newest / Oldest first, Download).

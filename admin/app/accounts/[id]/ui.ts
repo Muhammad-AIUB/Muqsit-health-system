@@ -1,5 +1,5 @@
 // Colours and shared styles of the account page's tabs (16/11/2026). `C` is
-// hand-copied like the other two (`app/page.tsx`, `page.tsx` here): `pri` is the
+// hand-copied like the console's (`app/styles.ts`): `pri` is the
 // brand and anything pressable, `ok` a status that is fine — the same roles as
 // the doctor app's `C` (client/src/theme/palette.ts), light values only (the admin
 // console has no night mode).
