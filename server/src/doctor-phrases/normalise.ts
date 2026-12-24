@@ -47,5 +47,7 @@ export const PHRASE_SOURCES = ['advice', 'rxNote'] as const;
 export type PhraseSource = (typeof PHRASE_SOURCES)[number];
 
 export function isPhraseSource(v: unknown): v is PhraseSource {
-  return typeof v === 'string' && (PHRASE_SOURCES as readonly string[]).includes(v);
+  return (
+    typeof v === 'string' && (PHRASE_SOURCES as readonly string[]).includes(v)
+  );
 }

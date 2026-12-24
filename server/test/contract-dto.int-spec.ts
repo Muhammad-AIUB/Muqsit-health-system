@@ -77,7 +77,7 @@ const KNOWN_NO_DTO: string[] = [
 // (no @Type). The nested object's fields are NOT checked.
 const KNOWN_UNTYPED_NESTED: string[] = [];
 
-/* eslint-disable @typescript-eslint/no-var-requires */
+/* eslint-disable @typescript-eslint/no-require-imports */
 const { defaultMetadataStorage } = require('class-transformer/cjs/storage') as {
   defaultMetadataStorage: {
     findTypeMetadata(
@@ -95,33 +95,54 @@ interface DtoProps {
 }
 
 function dtoProps(cls: Ctor): DtoProps {
-  const metas = getMetadataStorage().getTargetValidationMetadatas(cls, '', false, false);
+  const metas = getMetadataStorage().getTargetValidationMetadatas(
+    cls,
+    '',
+    false,
+    false,
+  );
   return {
     all: new Set(metas.map((m) => m.propertyName)),
-    nested: new Set(metas.filter((m) => m.type === 'nestedValidation').map((m) => m.propertyName)),
+    nested: new Set(
+      metas
+        .filter((m) => m.type === 'nestedValidation')
+        .map((m) => m.propertyName),
+    ),
   };
 }
 
 function nestedClass(cls: Ctor, prop: string): Ctor | null {
-  const viaType = defaultMetadataStorage.findTypeMetadata(cls, prop)?.typeFunction();
+  const viaType = defaultMetadataStorage
+    .findTypeMetadata(cls, prop)
+    ?.typeFunction();
   if (typeof viaType === 'function') return viaType as Ctor;
   const design = Reflect.getMetadata('design:type', cls.prototype, prop);
-  if (typeof design === 'function' && design !== Object && design !== Array) return design as Ctor;
+  if (typeof design === 'function' && design !== Object && design !== Array)
+    return design as Ctor;
   return null;
 }
 
 const MUTATIONS = ['POST', 'PUT', 'PATCH'];
 const sorted = (xs: Iterable<string>): string[] => [...new Set(xs)].sort();
 
-function exact(label: string, actual: string[], pinned: string[], detail: Map<string, string>): void {
+function exact(
+  label: string,
+  actual: string[],
+  pinned: string[],
+  detail: Map<string, string>,
+): void {
   const fresh = actual.filter((k) => !pinned.includes(k));
   const healed = pinned.filter((k) => !actual.includes(k));
   if (!fresh.length && !healed.length) return;
   throw new Error(
     [
       fresh.length ? `${label} — NEW (not in the allowlist):` : '',
-      ...fresh.map((k) => `  + ${k}${detail.get(k) ? `\n      ${detail.get(k)}` : ''}`),
-      healed.length ? `${label} — in the allowlist but no longer true, remove:` : '',
+      ...fresh.map(
+        (k) => `  + ${k}${detail.get(k) ? `\n      ${detail.get(k)}` : ''}`,
+      ),
+      healed.length
+        ? `${label} — in the allowlist but no longer true, remove:`
+        : '',
       ...healed.map((k) => `  - ${k}`),
     ]
       .filter(Boolean)
@@ -151,7 +172,10 @@ describe('contract: client payloads vs server DTOs', () => {
     const shape = client.shapeOf(type);
     if (shape.kind === 'scalar') return;
     if (shape.kind === 'opaque') {
-      opaque.set(`${route} :: ${prefix || '(body)'}`, `${call.at}  type: ${shape.why}`);
+      opaque.set(
+        `${route} :: ${prefix || '(body)'}`,
+        `${call.at}  type: ${shape.why}`,
+      );
       return;
     }
     const guard = `${cls.name}|${prefix}`;
@@ -170,7 +194,10 @@ describe('contract: client payloads vs server DTOs', () => {
       if (!dto.nested.has(name)) continue; // free-form on the server: passes whole
       const inner = nestedClass(cls, name);
       if (!inner) {
-        untypedNested.set(`${route} :: ${path}`, `${cls.name}.${name} is @ValidateNested without @Type`);
+        untypedNested.set(
+          `${route} :: ${path}`,
+          `${cls.name}.${name} is @ValidateNested without @Type`,
+        );
         continue;
       }
       compare(route, client.elementOf(prop.type), inner, path, call, seen);
@@ -183,22 +210,33 @@ describe('contract: client payloads vs server DTOs', () => {
     client = readClientApi();
 
     for (const call of client.calls) {
-      if (!call.path || !MUTATIONS.includes(call.method) || !call.hasBody) continue;
+      if (!call.path || !MUTATIONS.includes(call.method) || !call.hasBody)
+        continue;
       const route = `${call.method} ${call.path}`;
       const server = findRoute(byKey, call.method, call.path);
       if (!server) continue; // reported by the "real route" test
       if (!call.payload) {
-        opaque.set(`${route} :: (body)`, `${call.at}  body is not JSON.stringify(x): ${call.payloadText}`);
+        opaque.set(
+          `${route} :: (body)`,
+          `${call.at}  body is not JSON.stringify(x): ${call.payloadText}`,
+        );
         continue;
       }
       const cls = server.bodyType as Ctor | null;
       const validated =
-        !!cls && !server.bodyIsPartial && ![Object, Array, String, Number, Boolean].includes(cls as never);
+        !!cls &&
+        !server.bodyIsPartial &&
+        ![Object, Array, String, Number, Boolean].includes(cls as never);
       if (!validated) {
-        noDto.set(route, `${server.controller}#${server.handler} (client: ${call.at})`);
+        noDto.set(
+          route,
+          `${server.controller}#${server.handler} (client: ${call.at})`,
+        );
         continue;
       }
-      checked.push(`${route}  ${client.typeName(client.typeOf(call.payload))} → ${cls!.name}`);
+      checked.push(
+        `${route}  ${client.typeName(client.typeOf(call.payload))} → ${cls!.name}`,
+      );
       compare(route, client.typeOf(call.payload), cls!, '', call, new Set());
     }
 
@@ -217,7 +255,10 @@ describe('contract: client payloads vs server DTOs', () => {
           'UNTYPED NESTED:',
           ...[...untypedNested].map(([k, v]) => `  ${k}\n      ${v}`),
           'ALL CALLS:',
-          ...client.calls.map((c) => `  ${c.method} ${c.path}  ${c.at}${c.hasBody ? '  body=' + c.payloadText : ''}`),
+          ...client.calls.map(
+            (c) =>
+              `  ${c.method} ${c.path}  ${c.at}${c.hasBody ? '  body=' + c.payloadText : ''}`,
+          ),
           '',
         ].join('\n'),
       );
@@ -230,7 +271,9 @@ describe('contract: client payloads vs server DTOs', () => {
   it('reads every API call in client/src/lib/api.ts', () => {
     // Guards against the reader silently finding nothing after a refactor.
     expect(client.calls.length).toBeGreaterThan(60);
-    const unreadable = client.calls.filter((c) => !c.path || c.method === '?').map((c) => c.at);
+    const unreadable = client.calls
+      .filter((c) => !c.path || c.method === '?')
+      .map((c) => c.at);
     expect(unreadable).toEqual([]);
   });
 
@@ -246,18 +289,38 @@ describe('contract: client payloads vs server DTOs', () => {
   });
 
   it('sends no property the DTO would silently drop', () => {
-    exact('Client field stripped by ValidationPipe({ whitelist: true })', sorted(dropped.keys()), KNOWN_DROPPED_FIELDS, dropped);
+    exact(
+      'Client field stripped by ValidationPipe({ whitelist: true })',
+      sorted(dropped.keys()),
+      KNOWN_DROPPED_FIELDS,
+      dropped,
+    );
   });
 
   it('pins the payloads that cannot be resolved statically', () => {
-    exact('Payload not statically resolvable (NOT checked)', sorted(opaque.keys()), KNOWN_OPAQUE_PAYLOADS, opaque);
+    exact(
+      'Payload not statically resolvable (NOT checked)',
+      sorted(opaque.keys()),
+      KNOWN_OPAQUE_PAYLOADS,
+      opaque,
+    );
   });
 
   it('pins the mutations that have no validated DTO', () => {
-    exact('Mutation without a validated @Body() DTO', sorted(noDto.keys()), KNOWN_NO_DTO, noDto);
+    exact(
+      'Mutation without a validated @Body() DTO',
+      sorted(noDto.keys()),
+      KNOWN_NO_DTO,
+      noDto,
+    );
   });
 
   it('pins the nested DTO properties whose class is unknown', () => {
-    exact('@ValidateNested without a resolvable class (NOT checked)', sorted(untypedNested.keys()), KNOWN_UNTYPED_NESTED, untypedNested);
+    exact(
+      '@ValidateNested without a resolvable class (NOT checked)',
+      sorted(untypedNested.keys()),
+      KNOWN_UNTYPED_NESTED,
+      untypedNested,
+    );
   });
 });

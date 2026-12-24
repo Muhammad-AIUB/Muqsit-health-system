@@ -1,4 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { OpdChamber, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROW_LOCK_TX } from '../prisma/row-lock';
@@ -8,13 +13,18 @@ import type { Workstation } from '../workstations/workstations.service';
 
 export const DEFAULT_CHAMBER_NAME = 'Main chamber';
 const NOT_FOUND = 'Chamber not found';
-const OWNER_ONLY = 'Only the practice doctor can change chambers and their settings.';
+const OWNER_ONLY =
+  'Only the practice doctor can change chambers and their settings.';
 
 // The layout fields a chamber may carry — the DTO's own, so nothing else
 // stored on a PrescriptionLayout row (ids, userId, timestamps) is copied in.
-const LAYOUT_KEYS = Object.keys(LAYOUT_DEFAULTS) as (keyof typeof LAYOUT_DEFAULTS)[];
+const LAYOUT_KEYS = Object.keys(
+  LAYOUT_DEFAULTS,
+) as (keyof typeof LAYOUT_DEFAULTS)[];
 const layoutOf = (src: Record<string, unknown>) =>
-  Object.fromEntries(LAYOUT_KEYS.map((k) => [k, src[k] ?? LAYOUT_DEFAULTS[k]])) as typeof LAYOUT_DEFAULTS;
+  Object.fromEntries(
+    LAYOUT_KEYS.map((k) => [k, src[k] ?? LAYOUT_DEFAULTS[k]]),
+  ) as typeof LAYOUT_DEFAULTS;
 
 // ⚕️ Multiple chambers for OPD (physician's sheet 28/10/2026, item 8). A chamber
 // belongs to the PRACTICE doctor (`@WorkstationDoctorId()`). The default chamber
@@ -40,11 +50,21 @@ export class ChambersService {
     if (live.some((c) => c.isDefault)) return live;
     await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, doctorId);
-      const existing = await tx.opdChamber.findFirst({ where: { doctorId, isDefault: true } });
+      const existing = await tx.opdChamber.findFirst({
+        where: { doctorId, isDefault: true },
+      });
       if (existing) return;
-      const profile = await tx.chamber.findFirst({ where: { userId: doctorId }, orderBy: { order: 'asc' } });
+      const profile = await tx.chamber.findFirst({
+        where: { userId: doctorId },
+        orderBy: { order: 'asc' },
+      });
       await tx.opdChamber.create({
-        data: { doctorId, name: DEFAULT_CHAMBER_NAME, address: profile?.address ?? '', isDefault: true },
+        data: {
+          doctorId,
+          name: DEFAULT_CHAMBER_NAME,
+          address: profile?.address ?? '',
+          isDefault: true,
+        },
       });
     }, ROW_LOCK_TX);
     return this.prisma.opdChamber.findMany({
@@ -59,9 +79,14 @@ export class ChambersService {
   // chamber of another practice, a removed one, a made-up id — is 404, never a
   // quiet fall-back to the default (a patient booked into the wrong chamber's
   // list is a patient told the wrong place).
-  async resolve(doctorId: string, header: string | undefined): Promise<string | null> {
+  async resolve(
+    doctorId: string,
+    header: string | undefined,
+  ): Promise<string | null> {
     if (!header) return null;
-    const c = await this.prisma.opdChamber.findFirst({ where: { id: header, doctorId, removedAt: null } });
+    const c = await this.prisma.opdChamber.findFirst({
+      where: { id: header, doctorId, removedAt: null },
+    });
     if (!c) throw new NotFoundException(NOT_FOUND);
     return c.isDefault ? null : c.id;
   }
@@ -71,12 +96,19 @@ export class ChambersService {
   }
 
   private async own(doctorId: string, id: string): Promise<OpdChamber> {
-    const c = await this.prisma.opdChamber.findFirst({ where: { id, doctorId, removedAt: null } });
+    const c = await this.prisma.opdChamber.findFirst({
+      where: { id, doctorId, removedAt: null },
+    });
     if (!c) throw new NotFoundException(NOT_FOUND);
     return c;
   }
 
-  async create(doctorId: string, ws: Workstation, name: string, address?: string): Promise<OpdChamber> {
+  async create(
+    doctorId: string,
+    ws: Workstation,
+    name: string,
+    address?: string,
+  ): Promise<OpdChamber> {
     this.assertOwner(ws);
     await this.list(doctorId); // the default exists before a second chamber does
     return this.prisma.opdChamber.create({
@@ -84,12 +116,18 @@ export class ChambersService {
     });
   }
 
-  async update(doctorId: string, ws: Workstation, id: string, dto: { name?: string; address?: string }): Promise<OpdChamber> {
+  async update(
+    doctorId: string,
+    ws: Workstation,
+    id: string,
+    dto: { name?: string; address?: string },
+  ): Promise<OpdChamber> {
     this.assertOwner(ws);
     await this.own(doctorId, id);
     const data: Prisma.OpdChamberUpdateInput = {};
     if (dto.name !== undefined) {
-      if (!dto.name.trim()) throw new BadRequestException('Give the chamber a name.');
+      if (!dto.name.trim())
+        throw new BadRequestException('Give the chamber a name.');
       data.name = dto.name.trim();
     }
     if (dto.address !== undefined) data.address = dto.address.trim();
@@ -99,46 +137,84 @@ export class ChambersService {
   // Soft removal: the row stays (its visits still name it), it is no longer
   // listed or chosen. The default chamber holds every visit from before
   // chambers, and cannot be removed.
-  async remove(doctorId: string, ws: Workstation, id: string): Promise<{ id: string }> {
+  async remove(
+    doctorId: string,
+    ws: Workstation,
+    id: string,
+  ): Promise<{ id: string }> {
     this.assertOwner(ws);
     const c = await this.own(doctorId, id);
-    if (c.isDefault) throw new BadRequestException('The main chamber cannot be removed: it holds the OPD list from before chambers. Rename it instead.');
-    await this.prisma.opdChamber.update({ where: { id }, data: { removedAt: new Date() } });
+    if (c.isDefault)
+      throw new BadRequestException(
+        'The main chamber cannot be removed: it holds the OPD list from before chambers. Rename it instead.',
+      );
+    await this.prisma.opdChamber.update({
+      where: { id },
+      data: { removedAt: new Date() },
+    });
     return { id };
   }
 
   // A chamber's own print settings (OPD only): `null` when it has none, and the
   // doctor's own settings print.
-  async getLayout(doctorId: string, id: string): Promise<{ chamberId: string; layout: typeof LAYOUT_DEFAULTS | null }> {
+  async getLayout(
+    doctorId: string,
+    id: string,
+  ): Promise<{ chamberId: string; layout: typeof LAYOUT_DEFAULTS | null }> {
     await this.own(doctorId, id);
-    const row = await this.prisma.opdChamberLayout.findUnique({ where: { chamberId: id } });
+    const row = await this.prisma.opdChamberLayout.findUnique({
+      where: { chamberId: id },
+    });
     const stored = row?.layout;
     return {
       chamberId: id,
-      layout: stored && typeof stored === 'object' && !Array.isArray(stored) ? layoutOf(stored as Record<string, unknown>) : null,
+      layout:
+        stored && typeof stored === 'object' && !Array.isArray(stored)
+          ? layoutOf(stored as Record<string, unknown>)
+          : null,
     };
   }
 
   // Saved over the chamber's own settings — or, the first time, over the
   // practice doctor's current settings, so a chamber starts from what prints
   // today rather than from blank defaults.
-  async saveLayout(doctorId: string, ws: Workstation, id: string, dto: UpsertPrescriptionLayoutDto) {
+  async saveLayout(
+    doctorId: string,
+    ws: Workstation,
+    id: string,
+    dto: UpsertPrescriptionLayoutDto,
+  ) {
     this.assertOwner(ws);
     await this.own(doctorId, id);
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx, doctorId);
-      const row = await tx.opdChamberLayout.findUnique({ where: { chamberId: id } });
+      const row = await tx.opdChamberLayout.findUnique({
+        where: { chamberId: id },
+      });
       let base: Record<string, unknown>;
-      if (row && row.layout && typeof row.layout === 'object' && !Array.isArray(row.layout)) {
+      if (
+        row &&
+        row.layout &&
+        typeof row.layout === 'object' &&
+        !Array.isArray(row.layout)
+      ) {
         base = row.layout as Record<string, unknown>;
       } else {
-        base = ((await tx.prescriptionLayout.findUnique({ where: { userId: doctorId } })) ?? {}) as Record<string, unknown>;
+        base = ((await tx.prescriptionLayout.findUnique({
+          where: { userId: doctorId },
+        })) ?? {}) as Record<string, unknown>;
       }
-      const defined = Object.fromEntries(Object.entries(dto).filter(([, v]) => v !== undefined));
+      const defined = Object.fromEntries(
+        Object.entries(dto).filter(([, v]) => v !== undefined),
+      );
       const layout = layoutOf({ ...layoutOf(base), ...defined });
       await tx.opdChamberLayout.upsert({
         where: { chamberId: id },
-        create: { chamberId: id, doctorId, layout: layout as Prisma.InputJsonValue },
+        create: {
+          chamberId: id,
+          doctorId,
+          layout: layout as Prisma.InputJsonValue,
+        },
         update: { layout: layout as Prisma.InputJsonValue },
       });
       return { chamberId: id, layout };
@@ -150,7 +226,9 @@ export class ChambersService {
   async clearLayout(doctorId: string, ws: Workstation, id: string) {
     this.assertOwner(ws);
     await this.own(doctorId, id);
-    await this.prisma.opdChamberLayout.deleteMany({ where: { chamberId: id, doctorId } });
+    await this.prisma.opdChamberLayout.deleteMany({
+      where: { chamberId: id, doctorId },
+    });
     return { chamberId: id, layout: null };
   }
 }

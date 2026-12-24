@@ -257,7 +257,7 @@ export default function ExpandableField({ label, items, setItems, suggestions, a
     const v = text.trim();
     if (v && !draft.includes(v)) setDraft([...draft, v]);
     setInputVal("");
-    inputRef.current && inputRef.current.focus();
+    inputRef.current?.focus();
   };
 
   // Suggestions with a "_" blank (e.g. "Fever for _ days") need a value

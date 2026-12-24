@@ -29,20 +29,31 @@ describe('prescriptions (integration)', () => {
     const doctor = await makeDoctor(t.prisma);
     const browser = await loginAs(t, doctor);
     const pts: Patient[] = [];
-    for (let i = 0; i < patients; i += 1) pts.push(await makePatient(t.prisma, doctor.id));
+    for (let i = 0; i < patients; i += 1)
+      pts.push(await makePatient(t.prisma, doctor.id));
     return { doctor, browser, pts };
   };
 
-  const save = async (browser: Agent, patientId: string, over: Record<string, unknown> = {}) => {
-    const res = await browser.post('/api/prescriptions').send(rxBody(patientId, over));
+  const save = async (
+    browser: Agent,
+    patientId: string,
+    over: Record<string, unknown> = {},
+  ) => {
+    const res = await browser
+      .post('/api/prescriptions')
+      .send(rxBody(patientId, over));
     expect(res.status).toBe(201);
     return res.body as { id: string };
   };
 
   const napaHabit = (doctor: User) =>
-    t.prisma.doctorRxHabit.findMany({ where: { doctorId: doctor.id, drugLabel: 'Tablet. Napa 500mg' } });
+    t.prisma.doctorRxHabit.findMany({
+      where: { doctorId: doctor.id, drugLabel: 'Tablet. Napa 500mg' },
+    });
   const phrase = (doctor: User, source: 'advice' | 'rxNote') =>
-    t.prisma.doctorPhraseHabit.findMany({ where: { doctorId: doctor.id, source } });
+    t.prisma.doctorPhraseHabit.findMany({
+      where: { doctorId: doctor.id, source },
+    });
 
   describe('the stored record', () => {
     it('reads back every line in the order and wording it was sent', async () => {
@@ -78,14 +89,35 @@ describe('prescriptions (integration)', () => {
         where: { prescriptionId: id },
         orderBy: { order: 'asc' },
       });
-      expect(rows.map((r) => [r.drug, r.dose, r.duration, r.instruction, r.isNote, r.isCont])).toEqual(
-        RX_LINES.map((l) => [l.drug, l.dose, l.duration, l.instruction, l.isNote ?? false, l.isCont ?? null]),
+      expect(
+        rows.map((r) => [
+          r.drug,
+          r.dose,
+          r.duration,
+          r.instruction,
+          r.isNote,
+          r.isCont,
+        ]),
+      ).toEqual(
+        RX_LINES.map((l) => [
+          l.drug,
+          l.dose,
+          l.duration,
+          l.instruction,
+          l.isNote ?? false,
+          l.isCont ?? null,
+        ]),
       );
     });
 
     it('keeps whitespace and casing of a line exactly as typed', async () => {
       const { browser, pts } = await setup();
-      const odd = { drug: '  Tablet.  Napa 500mg ', dose: ' 1+1+1', duration: '7 Days ', instruction: 'Food' };
+      const odd = {
+        drug: '  Tablet.  Napa 500mg ',
+        dose: ' 1+1+1',
+        duration: '7 Days ',
+        instruction: 'Food',
+      };
       const { id } = await save(browser, pts[0].id, { items: [odd] });
       const res = await browser.get(`/api/prescriptions/${id}`);
       expect(res.body.items[0]).toMatchObject(odd);
@@ -101,7 +133,9 @@ describe('prescriptions (integration)', () => {
       expect(res.body.note).toEqual(['Review sugar chart']);
       expect(res.body.plan).toEqual(['Bed rest']);
 
-      const row = await t.prisma.prescription.findUniqueOrThrow({ where: { id } });
+      const row = await t.prisma.prescription.findUniqueOrThrow({
+        where: { id },
+      });
       expect(row.note).toEqual(['Review sugar chart']);
       expect(row.plan).toEqual(['Bed rest']);
     });
@@ -109,9 +143,15 @@ describe('prescriptions (integration)', () => {
     it('a save with only `plan` leaves `note` empty, and the reverse', async () => {
       const { browser, pts } = await setup();
       const a = await save(browser, pts[0].id, { plan: ['Bed rest'] });
-      const b = await save(browser, pts[0].id, { note: ['Review sugar chart'] });
-      const rowA = await t.prisma.prescription.findUniqueOrThrow({ where: { id: a.id } });
-      const rowB = await t.prisma.prescription.findUniqueOrThrow({ where: { id: b.id } });
+      const b = await save(browser, pts[0].id, {
+        note: ['Review sugar chart'],
+      });
+      const rowA = await t.prisma.prescription.findUniqueOrThrow({
+        where: { id: a.id },
+      });
+      const rowB = await t.prisma.prescription.findUniqueOrThrow({
+        where: { id: b.id },
+      });
       expect([rowA.note, rowA.plan]).toEqual([[], ['Bed rest']]);
       expect([rowB.note, rowB.plan]).toEqual([['Review sugar chart'], []]);
     });
@@ -147,15 +187,27 @@ describe('prescriptions (integration)', () => {
         where: { doctorId: doctor.id, drugLabel: 'Capsule. Levat 4 mg' },
       });
       expect(rows).toHaveLength(1);
-      expect(rows[0]).toMatchObject({ dose: '0+0+1', food: '', duration: '7 days', patientCount: 1 });
-      expect(rows[0].contLines).toEqual([{ dose: '0+0+2', food: '', duration: 'Continue' }]);
+      expect(rows[0]).toMatchObject({
+        dose: '0+0+1',
+        food: '',
+        duration: '7 days',
+        patientCount: 1,
+      });
+      expect(rows[0].contLines).toEqual([
+        { dose: '0+0+2', food: '', duration: 'Continue' },
+      ]);
     });
 
     it('never learns a note line as a medicine', async () => {
       const { doctor, browser, pts } = await setup();
       await save(browser, pts[0].id);
-      const all = await t.prisma.doctorRxHabit.findMany({ where: { doctorId: doctor.id } });
-      expect(all.map((r) => r.drugLabel).sort()).toEqual(['Capsule. Levat 4 mg', 'Tablet. Napa 500mg']);
+      const all = await t.prisma.doctorRxHabit.findMany({
+        where: { doctorId: doctor.id },
+      });
+      expect(all.map((r) => r.drugLabel).sort()).toEqual([
+        'Capsule. Levat 4 mg',
+        'Tablet. Napa 500mg',
+      ]);
     });
 
     it('a hidden habit stays hidden after another save', async () => {
@@ -163,7 +215,9 @@ describe('prescriptions (integration)', () => {
       await save(browser, pts[0].id);
       const [row] = await napaHabit(doctor);
 
-      const hide = await browser.patch(`/api/rx-habits/${row.id}`).send({ hidden: true });
+      const hide = await browser
+        .patch(`/api/rx-habits/${row.id}`)
+        .send({ hidden: true });
       expect(hide.status).toBe(200);
 
       await save(browser, pts[1].id);
@@ -192,9 +246,15 @@ describe('prescriptions (integration)', () => {
       let advice = await phrase(doctor, 'advice');
       let notes = await phrase(doctor, 'rxNote');
       expect(advice).toHaveLength(1);
-      expect(advice[0]).toMatchObject({ text: 'Insulin as before', patientCount: 1 });
+      expect(advice[0]).toMatchObject({
+        text: 'Insulin as before',
+        patientCount: 1,
+      });
       expect(notes).toHaveLength(1);
-      expect(notes[0]).toMatchObject({ text: 'Review sugar chart', patientCount: 1 });
+      expect(notes[0]).toMatchObject({
+        text: 'Review sugar chart',
+        patientCount: 1,
+      });
 
       await save(browser, pts[1].id);
       advice = await phrase(doctor, 'advice');
@@ -208,7 +268,9 @@ describe('prescriptions (integration)', () => {
       await save(browser, pts[0].id);
       const [row] = await phrase(doctor, 'advice');
 
-      const hide = await browser.patch(`/api/doctor-phrases/${row.id}`).send({ hidden: true });
+      const hide = await browser
+        .patch(`/api/doctor-phrases/${row.id}`)
+        .send({ hidden: true });
       expect(hide.status).toBe(200);
 
       await save(browser, pts[1].id);
@@ -225,7 +287,9 @@ describe('prescriptions (integration)', () => {
         .spyOn(t.app.get(RxHabitsService), 'recordFrom')
         .mockRejectedValue(new Error('DoctorRxHabit does not exist'));
 
-      const res = await browser.post('/api/prescriptions').send(rxBody(pts[0].id));
+      const res = await browser
+        .post('/api/prescriptions')
+        .send(rxBody(pts[0].id));
 
       expect(spy).toHaveBeenCalledTimes(1);
       expect(res.status).toBe(201);
@@ -245,19 +309,25 @@ describe('prescriptions (integration)', () => {
         .spyOn(t.app.get(DoctorPhrasesService), 'recordFrom')
         .mockRejectedValue(new Error('connection lost'));
 
-      const res = await browser.post('/api/prescriptions').send(rxBody(pts[0].id));
+      const res = await browser
+        .post('/api/prescriptions')
+        .send(rxBody(pts[0].id));
 
       expect(spy).toHaveBeenCalledTimes(1);
       expect(res.status).toBe(201);
-      expect(await t.prisma.prescription.count({ where: { id: res.body.id } })).toBe(1);
-      expect(await t.prisma.prescriptionItem.count({ where: { prescriptionId: res.body.id } })).toBe(
-        RX_LINES.length,
-      );
+      expect(
+        await t.prisma.prescription.count({ where: { id: res.body.id } }),
+      ).toBe(1);
+      expect(
+        await t.prisma.prescriptionItem.count({
+          where: { prescriptionId: res.body.id },
+        }),
+      ).toBe(RX_LINES.length);
     });
   });
 
   describe('scoping', () => {
-    it("GET /prescriptions/:id by another doctor is 404, and their list is empty", async () => {
+    it('GET /prescriptions/:id by another doctor is 404, and their list is empty', async () => {
       const a = await setup();
       const b = await setup();
       const { id } = await save(a.browser, a.pts[0].id);
@@ -265,7 +335,9 @@ describe('prescriptions (integration)', () => {
       const get = await b.browser.get(`/api/prescriptions/${id}`);
       expect(get.status).toBe(404);
 
-      const list = await b.browser.get('/api/prescriptions').query({ patientId: a.pts[0].id });
+      const list = await b.browser
+        .get('/api/prescriptions')
+        .query({ patientId: a.pts[0].id });
       expect(list.status).toBe(200);
       expect(list.body).toEqual([]);
     });
@@ -273,9 +345,15 @@ describe('prescriptions (integration)', () => {
     it("refuses a prescription on another doctor's patient and writes nothing", async () => {
       const a = await setup();
       const b = await setup();
-      const res = await b.browser.post('/api/prescriptions').send(rxBody(a.pts[0].id));
+      const res = await b.browser
+        .post('/api/prescriptions')
+        .send(rxBody(a.pts[0].id));
       expect(res.status).toBe(404);
-      expect(await t.prisma.prescription.count({ where: { patientId: a.pts[0].id } })).toBe(0);
+      expect(
+        await t.prisma.prescription.count({
+          where: { patientId: a.pts[0].id },
+        }),
+      ).toBe(0);
     });
 
     it('answers 401 without a session', async () => {
@@ -290,8 +368,11 @@ describe('prescriptions (integration)', () => {
       browser = await loginAs(t, await makeDoctor(t.prisma));
     });
     const search = (q?: string) =>
-      q === undefined ? browser.get('/api/medicines/search') : browser.get('/api/medicines/search').query({ q });
-    const brands = (body: Array<{ brandName: string }>) => body.map((m) => m.brandName);
+      q === undefined
+        ? browser.get('/api/medicines/search')
+        : browser.get('/api/medicines/search').query({ q });
+    const brands = (body: Array<{ brandName: string }>) =>
+      body.map((m) => m.brandName);
 
     it('puts a brand-prefix match above a generic-prefix match', async () => {
       // "en": Entaliv starts with it (brand); Barcavir matches only through its
@@ -310,7 +391,11 @@ describe('prescriptions (integration)', () => {
     it('finds a medicine by generic and returns the generic with it', async () => {
       const res = await search('esome');
       expect(brands(res.body)).toEqual(['Maxpro', 'Sergel']);
-      expect(res.body.every((m: { genericName: string }) => m.genericName === 'Esomeprazole')).toBe(true);
+      expect(
+        res.body.every(
+          (m: { genericName: string }) => m.genericName === 'Esomeprazole',
+        ),
+      ).toBe(true);
     });
 
     it('is case-insensitive and returns the row verbatim', async () => {
@@ -337,7 +422,15 @@ describe('prescriptions (integration)', () => {
     });
 
     it("is safe with %, _ and ' in the query", async () => {
-      for (const q of ['%%', '__', "na'", "'; DROP TABLE medicines; --", "%' OR '1'='1", 'na\\', '100%']) {
+      for (const q of [
+        '%%',
+        '__',
+        "na'",
+        "'; DROP TABLE medicines; --",
+        "%' OR '1'='1",
+        'na\\',
+        '100%',
+      ]) {
         const res = await search(q);
         expect(res.status).toBe(200);
         expect(Array.isArray(res.body)).toBe(true);
@@ -353,7 +446,10 @@ describe('prescriptions (integration)', () => {
     });
 
     it('requires a session', async () => {
-      const res = await t.agent().get('/api/medicines/search').query({ q: 'napa' });
+      const res = await t
+        .agent()
+        .get('/api/medicines/search')
+        .query({ q: 'napa' });
       expect(res.status).toBe(401);
     });
   });

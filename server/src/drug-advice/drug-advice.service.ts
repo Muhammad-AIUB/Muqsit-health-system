@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  OnModuleInit,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveDrugAdviceDto } from './dto/drug-advice.dto';
 import { adviceKey, cleanLines } from './keys';
@@ -46,7 +51,14 @@ export class DrugAdviceService implements OnModuleInit {
   async list(doctorId: string): Promise<DrugAdviceRow[]> {
     const rows = await this.prisma.doctorDrugAdvice.findMany({
       where: { doctorId },
-      select: { id: true, scope: true, key: true, label: true, lines: true, updatedAt: true },
+      select: {
+        id: true,
+        scope: true,
+        key: true,
+        label: true,
+        lines: true,
+        updatedAt: true,
+      },
       orderBy: { updatedAt: 'desc' },
     });
     return rows.filter((r) => r.lines.length > 0);
@@ -56,13 +68,23 @@ export class DrugAdviceService implements OnModuleInit {
   async save(doctorId: string, dto: SaveDrugAdviceDto): Promise<DrugAdviceRow> {
     const label = dto.label.replace(/\s+/g, ' ').trim();
     const key = adviceKey(dto.scope, label);
-    if (!key) throw new BadRequestException('Name the medicine, generic or diagnosis this advice is for.');
+    if (!key)
+      throw new BadRequestException(
+        'Name the medicine, generic or diagnosis this advice is for.',
+      );
     const lines = cleanLines(dto.lines);
     return this.prisma.doctorDrugAdvice.upsert({
       where: { doctorId_scope_key: { doctorId, scope: dto.scope, key } },
       create: { doctorId, scope: dto.scope, key, label, lines },
       update: { label, lines },
-      select: { id: true, scope: true, key: true, label: true, lines: true, updatedAt: true },
+      select: {
+        id: true,
+        scope: true,
+        key: true,
+        label: true,
+        lines: true,
+        updatedAt: true,
+      },
     });
   }
 }

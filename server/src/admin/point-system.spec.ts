@@ -35,11 +35,28 @@ describe('the ten criteria', () => {
 });
 
 describe('isPointValue', () => {
-  it.each([1, 2, 5, 9, 10])('%p is a score', (v) => expect(isPointValue(v)).toBe(true));
-  it.each([0, -1, 11, 100, 7.5, 0.5, 10.0001, NaN, Infinity, -Infinity, '7', '', null, undefined, true, [], {}])(
-    '%p is not a score',
-    (v) => expect(isPointValue(v)).toBe(false),
+  it.each([1, 2, 5, 9, 10])('%p is a score', (v) =>
+    expect(isPointValue(v)).toBe(true),
   );
+  it.each([
+    0,
+    -1,
+    11,
+    100,
+    7.5,
+    0.5,
+    10.0001,
+    NaN,
+    Infinity,
+    -Infinity,
+    '7',
+    '',
+    null,
+    undefined,
+    true,
+    [],
+    {},
+  ])('%p is not a score', (v) => expect(isPointValue(v)).toBe(false));
 });
 
 describe('checkScores — what the admin sent, as the set that is kept', () => {
@@ -51,30 +68,72 @@ describe('checkScores — what the admin sent, as the set that is kept', () => {
   });
 
   it('a criterion left out, or null, is cleared — not 0', () => {
-    expect(checkScores({ integrity: 8, academic: null })).toEqual({ ok: true, scores: { integrity: 8 } });
+    expect(checkScores({ integrity: 8, academic: null })).toEqual({
+      ok: true,
+      scores: { integrity: 8 },
+    });
     expect(checkScores({})).toEqual({ ok: true, scores: {} });
   });
 
   it.each([
-    [{ integrity: 0 }, 'Integrity and honesty must be a whole number from 1 to 10.'],
-    [{ academic: 11 }, 'Academic knowledge must be a whole number from 1 to 10.'],
-    [{ clinical: 7.5 }, 'Clinical competence must be a whole number from 1 to 10.'],
-    [{ communication: '7' }, 'Communication must be a whole number from 1 to 10.'],
-    [{ professionalism: -3 }, 'Professionalism must be a whole number from 1 to 10.'],
-    [{ empathy: NaN }, 'Empathy and behaviour must be a whole number from 1 to 10.'],
-    [{ maturity: true }, 'Clinical maturity must be a whole number from 1 to 10.'],
-    [{ teamwork: '' }, 'Teamwork and leadership must be a whole number from 1 to 10.'],
-    [{ accountability: [] }, 'Accountability must be a whole number from 1 to 10.'],
-    [{ financial: {} }, 'Financial ethics must be a whole number from 1 to 10.'],
+    [
+      { integrity: 0 },
+      'Integrity and honesty must be a whole number from 1 to 10.',
+    ],
+    [
+      { academic: 11 },
+      'Academic knowledge must be a whole number from 1 to 10.',
+    ],
+    [
+      { clinical: 7.5 },
+      'Clinical competence must be a whole number from 1 to 10.',
+    ],
+    [
+      { communication: '7' },
+      'Communication must be a whole number from 1 to 10.',
+    ],
+    [
+      { professionalism: -3 },
+      'Professionalism must be a whole number from 1 to 10.',
+    ],
+    [
+      { empathy: NaN },
+      'Empathy and behaviour must be a whole number from 1 to 10.',
+    ],
+    [
+      { maturity: true },
+      'Clinical maturity must be a whole number from 1 to 10.',
+    ],
+    [
+      { teamwork: '' },
+      'Teamwork and leadership must be a whole number from 1 to 10.',
+    ],
+    [
+      { accountability: [] },
+      'Accountability must be a whole number from 1 to 10.',
+    ],
+    [
+      { financial: {} },
+      'Financial ethics must be a whole number from 1 to 10.',
+    ],
   ])('%j is refused, naming the criterion', (input, problem) => {
     expect(checkScores(input)).toEqual({ ok: false, problem });
   });
 
   it('a criterion that is not one of the ten is refused, never kept', () => {
-    expect(checkScores({ honesty: 5 })).toEqual({ ok: false, problem: '"honesty" is not one of the ten criteria.' });
+    expect(checkScores({ honesty: 5 })).toEqual({
+      ok: false,
+      problem: '"honesty" is not one of the ten criteria.',
+    });
     // an OWN key named __proto__ (what JSON.parse makes of it) is not a criterion either
-    expect(checkScores(JSON.parse('{"__proto__": 5}'))).toEqual({ ok: false, problem: '"__proto__" is not one of the ten criteria.' });
-    expect(checkScores({ constructor: 5 })).toEqual({ ok: false, problem: '"constructor" is not one of the ten criteria.' });
+    expect(checkScores(JSON.parse('{"__proto__": 5}'))).toEqual({
+      ok: false,
+      problem: '"__proto__" is not one of the ten criteria.',
+    });
+    expect(checkScores({ constructor: 5 })).toEqual({
+      ok: false,
+      problem: '"constructor" is not one of the ten criteria.',
+    });
   });
 
   it('one bad value refuses the whole save — nothing is half kept', () => {
@@ -82,9 +141,15 @@ describe('checkScores — what the admin sent, as the set that is kept', () => {
     expect(r.ok).toBe(false);
   });
 
-  it.each([[null], [undefined], ['7'], [7], [[1, 2]], [true]])('%p is not a set of scores', (input) => {
-    expect(checkScores(input)).toEqual({ ok: false, problem: 'Send the scores as an object: { criterion: value }.' });
-  });
+  it.each([[null], [undefined], ['7'], [7], [[1, 2]], [true]])(
+    '%p is not a set of scores',
+    (input) => {
+      expect(checkScores(input)).toEqual({
+        ok: false,
+        problem: 'Send the scores as an object: { criterion: value }.',
+      });
+    },
+  );
 
   it('does not change what it was given and returns a set of its own', () => {
     const input = { integrity: 4 };
@@ -96,14 +161,28 @@ describe('checkScores — what the admin sent, as the set that is kept', () => {
 
 describe('readStoredScores — the stored set, read for display', () => {
   it('returns the ten as stored', () => {
-    expect(readStoredScores({ integrity: 8, financial: 10 })).toEqual({ integrity: 8, financial: 10 });
+    expect(readStoredScores({ integrity: 8, financial: 10 })).toEqual({
+      integrity: 8,
+      financial: 10,
+    });
   });
   it('leaves out what is not a criterion or not a score — never throws', () => {
-    expect(readStoredScores({ integrity: 8, honesty: 5, academic: 0, clinical: 'x', communication: 7.5 })).toEqual({ integrity: 8 });
+    expect(
+      readStoredScores({
+        integrity: 8,
+        honesty: 5,
+        academic: 0,
+        clinical: 'x',
+        communication: 7.5,
+      }),
+    ).toEqual({ integrity: 8 });
   });
-  it.each([[null], [undefined], [[]], ['{}'], [5], [true]])('%p reads as nothing scored', (stored) => {
-    expect(readStoredScores(stored)).toEqual({});
-  });
+  it.each([[null], [undefined], [[]], ['{}'], [5], [true]])(
+    '%p reads as nothing scored',
+    (stored) => {
+      expect(readStoredScores(stored)).toEqual({});
+    },
+  );
   it('an empty set is an empty set (nobody is scored 0)', () => {
     expect(readStoredScores({})).toEqual({});
   });

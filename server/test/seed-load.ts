@@ -9,7 +9,11 @@ import { PrismaClient } from '@prisma/client';
 import { mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { makeDoctor, TEST_PASSWORD } from './support/fixtures';
-import { assertTestDatabase, assertTestDbUrl, resetDb } from './support/test-db';
+import {
+  assertTestDatabase,
+  assertTestDbUrl,
+  resetDb,
+} from './support/test-db';
 
 const DOCTORS = 20;
 const PATIENTS_PER_DOCTOR = 200;
@@ -17,7 +21,9 @@ const SAMPLE_PER_DOCTOR = 50;
 
 async function main() {
   if (process.env.TEST_DB_NAME !== 'muqsit_load_test') {
-    throw new Error('REFUSING TO RUN: seed-load only seeds TEST_DB_NAME=muqsit_load_test');
+    throw new Error(
+      'REFUSING TO RUN: seed-load only seeds TEST_DB_NAME=muqsit_load_test',
+    );
   }
   assertTestDbUrl(process.env.DATABASE_URL);
   const prisma = new PrismaClient();
@@ -60,8 +66,13 @@ async function main() {
       join(outDir, '.seed.json'),
       JSON.stringify({ password: TEST_PASSWORD, doctors }, null, 1),
     );
-    const [users, patients] = await Promise.all([prisma.user.count(), prisma.patient.count()]);
-    console.log(`seeded ${users} doctors, ${patients} patients -> load/.seed.json`);
+    const [users, patients] = await Promise.all([
+      prisma.user.count(),
+      prisma.patient.count(),
+    ]);
+    console.log(
+      `seeded ${users} doctors, ${patients} patients -> load/.seed.json`,
+    );
   } finally {
     await prisma.$disconnect();
   }

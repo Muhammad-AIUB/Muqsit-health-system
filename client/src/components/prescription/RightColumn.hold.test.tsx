@@ -63,7 +63,6 @@ import { MuqsitProvider, useMuqsit } from "@/context/MuqsitContext";
 import RightColumn from "./RightColumn";
 import { LanguageToggle } from "@/components/layout/BanglaTyping";
 import { setKbdLang } from "@/lib/kbdLang";
-import { rxCellIn } from "@/lib/rxLanguage";
 
 const NAPA: RxItem = { drug: "Tablet. Napa 500 mg", dose: "1+1+1", instruction: "", duration: "5 days" };
 const SECLO: RxItem = { drug: "Capsule. Seclo 20 mg", dose: "1+0+1", instruction: "", duration: "7 days" };

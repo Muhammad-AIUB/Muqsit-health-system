@@ -39,9 +39,16 @@ export function readCode(input: unknown): string | null {
  * it was issued for: a code issued for one pair does not open another, and the
  * table alone (without the server's secret) does not give the codes back.
  */
-export function hashCode(secret: string, patientId: string, doctorId: string, code: string): string {
+export function hashCode(
+  secret: string,
+  patientId: string,
+  doctorId: string,
+  code: string,
+): string {
   // JSON, not "a:b:c": two different triples must never write the same string.
-  return createHmac('sha256', secret).update(JSON.stringify([patientId, doctorId, code])).digest('hex');
+  return createHmac('sha256', secret)
+    .update(JSON.stringify([patientId, doctorId, code]))
+    .digest('hex');
 }
 
 /** Compared in constant time; a hash of another length is simply not equal. */
@@ -62,7 +69,10 @@ export function maskMobile(mobile: string): string {
 // A COPY of `client/src/lib/age.ts` (DOB wins; a manual age ticks up one a year
 // since the year it was recorded) — edit one, edit both.
 
-export function ageFromDob(dob: Date | null | undefined, now: Date): number | null {
+export function ageFromDob(
+  dob: Date | null | undefined,
+  now: Date,
+): number | null {
   if (!dob || Number.isNaN(dob.getTime())) return null;
   let age = now.getFullYear() - dob.getFullYear();
   const m = now.getMonth() - dob.getMonth();
@@ -94,6 +104,10 @@ export const NAME_MAX = 40;
  * taken out: a name must not be able to add a line to the message.
  */
 export function codeMessage(code: string, doctorName: string): string {
-  const who = doctorName.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+  const who = doctorName
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, NAME_MAX);
   return `Muqsit Health System: code ${code} lets ${who || 'the doctor'} open your health record. Tell it to them only if you are with them. Valid 10 minutes.`;
 }

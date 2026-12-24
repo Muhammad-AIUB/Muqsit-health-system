@@ -29,7 +29,12 @@ const MIN_YEAR = 1900;
 const MAX_YEAR = 2200;
 export const MAX_BLOCK_LINES = 50;
 
-interface Line { date: string; marker: '' | '(note)' | '(cont)'; cells: string[]; width: number; }
+interface Line {
+  date: string;
+  marker: '' | '(note)' | '(cont)';
+  cells: string[];
+  width: number;
+}
 
 function readLine(raw: unknown): Line | null {
   if (typeof raw !== 'string') return null;
@@ -46,10 +51,16 @@ function readLine(raw: unknown): Line | null {
 function realDate(date: string): boolean {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(date);
   if (!m) return false;
-  const d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+  const d = Number(m[1]),
+    mo = Number(m[2]),
+    y = Number(m[3]);
   if (y < MIN_YEAR || y > MAX_YEAR) return false;
   const t = new Date(Date.UTC(y, mo - 1, d));
-  return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+  return (
+    t.getUTCFullYear() === y &&
+    t.getUTCMonth() === mo - 1 &&
+    t.getUTCDate() === d
+  );
 }
 
 /**
@@ -58,22 +69,32 @@ function realDate(date: string): boolean {
  * dose or food, a different number of lines, a date that is not on the calendar.)
  */
 export function blockEditProblem(from: unknown, to: unknown): string | null {
-  if (!Array.isArray(from) || !Array.isArray(to) || from.length === 0 || from.length > MAX_BLOCK_LINES) {
+  if (
+    !Array.isArray(from) ||
+    !Array.isArray(to) ||
+    from.length === 0 ||
+    from.length > MAX_BLOCK_LINES
+  ) {
     return 'There is nothing to change.';
   }
-  if (from.length !== to.length) return 'A change of date or duration cannot add a line or take one away.';
+  if (from.length !== to.length)
+    return 'A change of date or duration cannot add a line or take one away.';
   let newDate = '';
   for (let i = 0; i < from.length; i++) {
     const a = readLine(from[i]);
     const b = readLine(to[i]);
-    if (!a || !b) return 'Only a medicine written with its date can be changed here — not a note or an older line.';
+    if (!a || !b)
+      return 'Only a medicine written with its date can be changed here — not a note or an older line.';
     const wantMarker: Line['marker'] = i === 0 ? '' : '(cont)';
-    if (a.marker !== wantMarker || b.marker !== wantMarker) return 'The change must keep each line the kind it was: the medicine first, its tapering lines under it.';
+    if (a.marker !== wantMarker || b.marker !== wantMarker)
+      return 'The change must keep each line the kind it was: the medicine first, its tapering lines under it.';
     for (let c = 0; c < a.width - 1; c++) {
-      if (a.cells[c] !== b.cells[c]) return 'Only the date and the duration can be changed here, not the name, the dose or the food.';
+      if (a.cells[c] !== b.cells[c])
+        return 'Only the date and the duration can be changed here, not the name, the dose or the food.';
     }
     if (i === 0) newDate = b.date;
-    else if (b.date !== newDate) return 'Every line of a medicine must carry the same date.';
+    else if (b.date !== newDate)
+      return 'Every line of a medicine must carry the same date.';
   }
   if (!realDate(newDate)) return 'That date is not on the calendar.';
   return null;
@@ -84,7 +105,10 @@ export function findBlock(stored: unknown[], block: string[]): number {
   for (let at = 0; at + block.length <= stored.length; at++) {
     let same = true;
     for (let i = 0; i < block.length; i++) {
-      if (stored[at + i] !== block[i]) { same = false; break; }
+      if (stored[at + i] !== block[i]) {
+        same = false;
+        break;
+      }
     }
     if (same) return at;
   }

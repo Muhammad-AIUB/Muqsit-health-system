@@ -23,11 +23,7 @@ import {
   SmsLanguage,
   bareDoctorName,
 } from './appointment-message';
-import {
-  SMS_COST_PER_SEGMENT,
-  SmsEncoding,
-  smsSegments,
-} from './segments';
+import { SMS_COST_PER_SEGMENT, SmsEncoding, smsSegments } from './segments';
 import { normaliseBdMobile, SmsService } from './sms.service';
 import { SmsWalletService } from './sms-wallet.service';
 

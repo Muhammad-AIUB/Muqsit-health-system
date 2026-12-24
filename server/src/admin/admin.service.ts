@@ -60,11 +60,13 @@ export class AdminService {
     });
 
     // Fire-and-forget: tell the user their account is now active.
-    void this.mail.sendAccountApproved(updated.email, updated.name).catch((e) => {
-      this.logger.error(
-        `Failed to send approval email to ${updated.email}: ${e?.message ?? e}`,
-      );
-    });
+    void this.mail
+      .sendAccountApproved(updated.email, updated.name)
+      .catch((e) => {
+        this.logger.error(
+          `Failed to send approval email to ${updated.email}: ${e?.message ?? e}`,
+        );
+      });
 
     return this.strip(updated);
   }
@@ -98,7 +100,10 @@ export class AdminService {
     return this.strip(updated);
   }
 
-  async setTier(id: string, tier: 'primary' | 'secondary' | 'premium'): Promise<Registration> {
+  async setTier(
+    id: string,
+    tier: 'primary' | 'secondary' | 'premium',
+  ): Promise<Registration> {
     const user = await this.users.findById(id);
     if (!user || user.role !== 'professional') {
       throw new NotFoundException('Registration not found');
@@ -146,7 +151,8 @@ export class AdminService {
     // PatientChatMessage.author cascades. Messages this account wrote in
     // OTHER practices' patient chats (as an assistant or supervisor) are part
     // of those practices' clinical conversation and would vanish unseen.
-    const foreignMessages = await this.users.countChatMessagesInOtherPractices(id);
+    const foreignMessages =
+      await this.users.countChatMessagesInOtherPractices(id);
     if (foreignMessages > 0) {
       throw new ConflictException(
         `This account wrote ${foreignMessages} message(s) in other doctors' patient chats; deleting it permanently would erase them. Keep it in Trash instead.`,

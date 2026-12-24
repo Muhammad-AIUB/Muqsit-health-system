@@ -5,9 +5,13 @@ import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 // `ChambersService.resolve(doctorId, raw)`, the one place that decides which
 // chamber a request acts on (and answers 404 for one that is not this
 // practice's).
-export const ChamberHeader = createParamDecorator((_data: unknown, ctx: ExecutionContext): string | undefined => {
-  const req = ctx.switchToHttp().getRequest<{ headers: Record<string, string | string[] | undefined> }>();
-  const raw = req.headers['x-chamber'];
-  const v = Array.isArray(raw) ? raw[0] : raw;
-  return typeof v === 'string' && v.trim() ? v.trim() : undefined;
-});
+export const ChamberHeader = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): string | undefined => {
+    const req = ctx
+      .switchToHttp()
+      .getRequest<{ headers: Record<string, string | string[] | undefined> }>();
+    const raw = req.headers['x-chamber'];
+    const v = Array.isArray(raw) ? raw[0] : raw;
+    return typeof v === 'string' && v.trim() ? v.trim() : undefined;
+  },
+);

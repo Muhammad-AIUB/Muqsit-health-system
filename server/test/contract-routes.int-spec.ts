@@ -1,7 +1,12 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { createTestApp, TestApp } from './support/app';
-import { DiscoveredRoute, discoverRoutes, expressRoutes, routeKey } from './support/routes';
+import {
+  DiscoveredRoute,
+  discoverRoutes,
+  expressRoutes,
+  routeKey,
+} from './support/routes';
 
 // CONTRACT: the routes the API really serves vs docs/API.md, and which of them
 // are reachable without a session.
@@ -89,7 +94,8 @@ function parseDocRoutes(md: string): DocRoute[] {
     const row = new RegExp(`^\\|\\s*${VERB}\\s*\\|\\s*\`([^\`]+)\``).exec(text);
     if (row) add(row[1], row[2], i + 1);
     const inline = new RegExp(`\`${VERB} (/[^\`\\s]*)\``, 'g');
-    for (let m = inline.exec(text); m; m = inline.exec(text)) add(m[1], m[2], i + 1);
+    for (let m = inline.exec(text); m; m = inline.exec(text))
+      add(m[1], m[2], i + 1);
   });
   return out;
 }
@@ -114,7 +120,9 @@ describe('contract: routes vs docs/API.md', () => {
     // Two independent sources. If they disagree, the reflection the other
     // assertions rely on is missing something and nothing below can be trusted.
     expect(routes.length).toBeGreaterThan(50);
-    expect(sorted(routes.map((r) => r.route))).toEqual(sorted(expressRoutes(t.app)));
+    expect(sorted(routes.map((r) => r.route))).toEqual(
+      sorted(expressRoutes(t.app)),
+    );
   });
 
   it('finds the endpoint tables in docs/API.md', () => {
@@ -124,7 +132,9 @@ describe('contract: routes vs docs/API.md', () => {
 
   it('documents every real route', () => {
     const documented = new Set(doc.map((d) => d.key));
-    const missing = sorted(routes.filter((r) => !documented.has(r.key)).map((r) => r.key));
+    const missing = sorted(
+      routes.filter((r) => !documented.has(r.key)).map((r) => r.key),
+    );
     const byKey = new Map(routes.map((r) => [r.key, r]));
     const fresh = missing.filter((k) => !KNOWN_UNDOCUMENTED.includes(k));
     const healed = KNOWN_UNDOCUMENTED.filter((k) => !missing.includes(k));
@@ -136,7 +146,9 @@ describe('contract: routes vs docs/API.md', () => {
             const r = byKey.get(k)!;
             return `  + ${r.route}   (${r.controller}#${r.handler})`;
           }),
-          healed.length ? 'In KNOWN_UNDOCUMENTED but now documented (or gone) — remove:' : '',
+          healed.length
+            ? 'In KNOWN_UNDOCUMENTED but now documented (or gone) — remove:'
+            : '',
           ...healed.map((k) => `  - ${k}`),
         ]
           .filter(Boolean)
@@ -156,7 +168,9 @@ describe('contract: routes vs docs/API.md', () => {
         [
           fresh.length ? 'In docs/API.md but NOT served by the API:' : '',
           ...fresh.map((d) => `  - ${d.route}   (docs/API.md:${d.line})`),
-          healed.length ? 'In KNOWN_STALE_DOC but no longer stale — remove:' : '',
+          healed.length
+            ? 'In KNOWN_STALE_DOC but no longer stale — remove:'
+            : '',
           ...healed.map((k) => `  - ${k}`),
         ]
           .filter(Boolean)
@@ -167,7 +181,9 @@ describe('contract: routes vs docs/API.md', () => {
 
   it('pins exactly which routes need no session', () => {
     const open = sorted(
-      routes.filter((r) => !r.guards.includes('JwtAuthGuard')).map((r) => r.route),
+      routes
+        .filter((r) => !r.guards.includes('JwtAuthGuard'))
+        .map((r) => r.route),
     );
     expect(open).toEqual(sorted(PUBLIC_ROUTES));
   });
@@ -175,7 +191,11 @@ describe('contract: routes vs docs/API.md', () => {
   it('pins exactly which authenticated controllers skip WorkstationGuard', () => {
     const jwtOnly = sorted(
       routes
-        .filter((r) => r.guards.includes('JwtAuthGuard') && !r.guards.includes('WorkstationGuard'))
+        .filter(
+          (r) =>
+            r.guards.includes('JwtAuthGuard') &&
+            !r.guards.includes('WorkstationGuard'),
+        )
         .map((r) => r.route.split(' ')[1].split('/')[2]),
     );
     expect(jwtOnly).toEqual(sorted(JWT_ONLY_CONTROLLERS));

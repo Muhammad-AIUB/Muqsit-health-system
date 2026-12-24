@@ -11,7 +11,13 @@ import { AdminController } from './admin.controller';
 // StatisticsModule / ChambersModule: the admin reads a doctor's numbers through
 // the same service and chamber rule as the doctor's own page.
 @Module({
-  imports: [UsersModule, MailModule, AuthModule, ChambersModule, StatisticsModule],
+  imports: [
+    UsersModule,
+    MailModule,
+    AuthModule,
+    ChambersModule,
+    StatisticsModule,
+  ],
   controllers: [AdminController],
   providers: [AdminService, AdminDoctorService],
 })

@@ -2,7 +2,7 @@
 
 import { PlusLabel } from "@/components/common/AddCircleButton";
 import { useState } from "react";
-import { C, colorOf, font } from "@/theme";
+import { C, colorOf } from "@/theme";
 import { btnDisabled, btnPrimary, btnSecondary, inputMd, pageTitle, fieldLabel } from "@/theme/styles";
 import { useAdmitIpd, useIpdList, useSetIpdStatus } from "@/hooks/useIpd";
 import Pill from "@/components/common/Pill";

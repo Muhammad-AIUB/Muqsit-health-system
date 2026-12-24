@@ -27,18 +27,25 @@ export class FakeMailService {
 
   // The reset code is issued after the HTTP response; `after` skips the codes
   // already read.
-  async waitForResetCode(email: string, after = 0, timeoutMs = 5000): Promise<string> {
+  async waitForResetCode(
+    email: string,
+    after = 0,
+    timeoutMs = 5000,
+  ): Promise<string> {
     const until = Date.now() + timeoutMs;
     for (;;) {
       const hits = this.resetCodes.filter((o) => o.email === email);
       if (hits.length > after) return hits[hits.length - 1].code;
-      if (Date.now() > until) throw new Error(`no reset code captured for ${email}`);
+      if (Date.now() > until)
+        throw new Error(`no reset code captured for ${email}`);
       await new Promise((r) => setTimeout(r, 25));
     }
   }
 
   lastOtp(email: string): string | undefined {
-    const hits = this.otps.filter((o) => o.email.toLowerCase() === email.toLowerCase());
+    const hits = this.otps.filter(
+      (o) => o.email.toLowerCase() === email.toLowerCase(),
+    );
     return hits[hits.length - 1]?.code;
   }
 
@@ -66,6 +73,11 @@ export class FakeMailService {
 // auth.int-spec boots with the real store to prove the limit fires.
 export const noThrottleStorage: ThrottlerStorage = {
   async increment() {
-    return { totalHits: 1, timeToExpire: 0, isBlocked: false, timeToBlockExpire: 0 };
+    return {
+      totalHits: 1,
+      timeToExpire: 0,
+      isBlocked: false,
+      timeToBlockExpire: 0,
+    };
   },
 };

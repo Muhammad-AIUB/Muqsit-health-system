@@ -1,4 +1,10 @@
-import { IsISO8601, IsOptional, IsString, MaxLength, ValidateIf } from 'class-validator';
+import {
+  IsISO8601,
+  IsOptional,
+  IsString,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
 
 // `main.ts` runs ValidationPipe({ whitelist: true }) — anything not declared
 // here is silently stripped.
@@ -14,7 +20,10 @@ export class SaveRevisionNoteDto {
    * The `updatedAt` of the copy this save was written from, or null when the
    * writer saw no notebook yet. A save from any other copy is refused (409).
    */
-  @IsOptional() @ValidateIf((_, v) => v !== null) @IsISO8601({ strict: true }) baseUpdatedAt?: string | null;
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsISO8601({ strict: true })
+  baseUpdatedAt?: string | null;
 
   /**
    * The id of the user the writer believes is signed in — whose notebook this

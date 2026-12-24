@@ -25,10 +25,34 @@ export interface RxLine {
 // A medicine, a tapering pair (`isCont` on the second line, drug filled back in
 // exactly as `savePrescription` does), and a free-typed note line.
 export const RX_LINES: RxLine[] = [
-  { drug: 'Tablet. Napa 500mg', dose: '1+1+1', duration: '7 days', instruction: 'food' },
-  { drug: 'Capsule. Levat 4 mg', dose: '0+0+1', duration: '7 days', instruction: '', isCont: false, sf: '17 June 2026' },
-  { drug: 'Capsule. Levat 4 mg', dose: '0+0+2', duration: 'Continue', instruction: '', isCont: true },
-  { drug: 'Review sugar chart', dose: '', duration: '', instruction: '', isNote: true },
+  {
+    drug: 'Tablet. Napa 500mg',
+    dose: '1+1+1',
+    duration: '7 days',
+    instruction: 'food',
+  },
+  {
+    drug: 'Capsule. Levat 4 mg',
+    dose: '0+0+1',
+    duration: '7 days',
+    instruction: '',
+    isCont: false,
+    sf: '17 June 2026',
+  },
+  {
+    drug: 'Capsule. Levat 4 mg',
+    dose: '0+0+2',
+    duration: 'Continue',
+    instruction: '',
+    isCont: true,
+  },
+  {
+    drug: 'Review sugar chart',
+    dose: '',
+    duration: '',
+    instruction: '',
+    isNote: true,
+  },
 ];
 
 export const ADVICE = ['Insulin as before'];
@@ -65,12 +89,14 @@ export function admissionBody(over: Record<string, unknown> = {}) {
 
 /** The stored order-sheet pages of an admission, straight from the row. */
 export async function storedSheets(prisma: PrismaClient, admissionId: string) {
-  const row = await prisma.ipdAdmission.findUniqueOrThrow({ where: { id: admissionId } });
+  const row = await prisma.ipdAdmission.findUniqueOrThrow({
+    where: { id: admissionId },
+  });
   const clinical = (row.clinical ?? {}) as Record<string, unknown>;
   return {
     clinical,
-    sheets: (Array.isArray(clinical.analogueSheets) ? clinical.analogueSheets : []) as Array<
-      Record<string, unknown>
-    >,
+    sheets: (Array.isArray(clinical.analogueSheets)
+      ? clinical.analogueSheets
+      : []) as Array<Record<string, unknown>>,
   };
 }

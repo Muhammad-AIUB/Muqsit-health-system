@@ -3,7 +3,13 @@ import { join } from 'path';
 import type { Patient, User } from '@prisma/client';
 import { dhakaDayKey } from '../src/opd/dhaka-day';
 import { createTestApp, TestApp } from './support/app';
-import { loginAs, makeAssistantLink, makeDoctor, makePatient, makeSupervisor } from './support/fixtures';
+import {
+  loginAs,
+  makeAssistantLink,
+  makeDoctor,
+  makePatient,
+  makeSupervisor,
+} from './support/fixtures';
 import { WS } from './support/fixtures-clinical';
 import { resetDb } from './support/test-db';
 
@@ -43,7 +49,8 @@ import { resetDb } from './support/test-db';
 type Agent = Awaited<ReturnType<typeof loginAs>>;
 
 const uploads = join(process.cwd(), 'uploads');
-const listing = (): string[] => (existsSync(uploads) ? readdirSync(uploads) : []);
+const listing = (): string[] =>
+  existsSync(uploads) ? readdirSync(uploads) : [];
 // What this spec can write: <uuid>.png, <uuid>.dcm, tmp-<uuid>. Cleanup touches only
 // those shapes, only files that were not there before, and only ones written during
 // this run — never anything else in a folder the dev API also uses.
@@ -58,9 +65,17 @@ const removeNewFiles = (was: Set<string>): void => {
 };
 
 // The PNG signature is what the service's own format check reads (upload.service.ts#sniff).
-const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
+const png = Buffer.concat([
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  Buffer.alloc(64),
+]);
 // A DICOM file: a 128-byte preamble, `DICM`, then whatever the study holds.
-const dicom = (extra = 64): Buffer => Buffer.concat([Buffer.alloc(128), Buffer.from('DICM', 'ascii'), Buffer.alloc(extra, 7)]);
+const dicom = (extra = 64): Buffer =>
+  Buffer.concat([
+    Buffer.alloc(128),
+    Buffer.from('DICM', 'ascii'),
+    Buffer.alloc(extra, 7),
+  ]);
 
 const ddmmyyyy = (d: Date): string => {
   const [y, m, day] = dhakaDayKey(d).split('-');
@@ -69,7 +84,12 @@ const ddmmyyyy = (d: Date): string => {
 
 describe('Patient files — Permissions and Imaging DICOM', () => {
   let t: TestApp;
-  let owner: User, ownerBasic: User, stranger: User, supervisor: User, aKey: User, aNone: User;
+  let owner: User,
+    ownerBasic: User,
+    stranger: User,
+    supervisor: User,
+    aKey: User,
+    aNone: User;
   let o: Agent, ob: Agent, x: Agent, s: Agent, ak: Agent, an: Agent;
   let before: Set<string>;
 
@@ -85,7 +105,11 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
     aNone = await makeDoctor(t.prisma, premium);
     await makeAssistantLink(t.prisma, owner.id, aKey.id, ['pt.info']);
     await makeAssistantLink(t.prisma, owner.id, aNone.id, []);
-    [o, ob, x, s, ak, an] = await Promise.all([owner, ownerBasic, stranger, supervisor, aKey, aNone].map((u) => loginAs(t, u)));
+    [o, ob, x, s, ak, an] = await Promise.all(
+      [owner, ownerBasic, stranger, supervisor, aKey, aNone].map((u) =>
+        loginAs(t, u),
+      ),
+    );
     before = new Set(listing());
   });
 
@@ -95,7 +119,8 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
   });
 
   // ---- patients ----------------------------------------------------------
-  const patientOf = (doc: User): Promise<Patient> => makePatient(t.prisma, doc.id);
+  const patientOf = (doc: User): Promise<Patient> =>
+    makePatient(t.prisma, doc.id);
   // The owner's patient, which `supervisor` also reaches (as a supervising doctor).
   const supervised = async (): Promise<Patient> => {
     const p = await patientOf(owner);
@@ -112,21 +137,36 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
   // `fieldsAfterFile`: text fields sent AFTER the file part, so the parser has already
   // started keeping the file when it meets them (a field before the file is refused
   // before any file is written, which would prove nothing about cleanup).
-  type AddOpts = { ws?: string; fields?: Record<string, string>; fieldsAfterFile?: Record<string, string>; bytes?: Buffer; filename?: string };
+  type AddOpts = {
+    ws?: string;
+    fields?: Record<string, string>;
+    fieldsAfterFile?: Record<string, string>;
+    bytes?: Buffer;
+    filename?: string;
+  };
   const addPermission = (agent: Agent, p: Patient, o2: AddOpts = {}) => {
     let req = agent.post(`${base(p)}/permission`);
     if (o2.ws) req = req.set(WS, o2.ws);
     for (const [k, v] of Object.entries(o2.fields ?? {})) req = req.field(k, v);
-    req = req.attach('file', o2.bytes ?? png, o2.filename ?? 'consent form.png');
-    for (const [k, v] of Object.entries(o2.fieldsAfterFile ?? {})) req = req.field(k, v);
+    req = req.attach(
+      'file',
+      o2.bytes ?? png,
+      o2.filename ?? 'consent form.png',
+    );
+    for (const [k, v] of Object.entries(o2.fieldsAfterFile ?? {}))
+      req = req.field(k, v);
     return req;
   };
   const addDicom = (agent: Agent, p: Patient, o2: AddOpts = {}) => {
     let req = agent.post(`${base(p)}/dicom`);
     if (o2.ws) req = req.set(WS, o2.ws);
-    for (const [k, v] of Object.entries(o2.fields ?? { name: 'MRI whole abdomen' })) req = req.field(k, v);
+    for (const [k, v] of Object.entries(
+      o2.fields ?? { name: 'MRI whole abdomen' },
+    ))
+      req = req.field(k, v);
     req = req.attach('file', o2.bytes ?? dicom(), o2.filename ?? 'IM0001.dcm');
-    for (const [k, v] of Object.entries(o2.fieldsAfterFile ?? {})) req = req.field(k, v);
+    for (const [k, v] of Object.entries(o2.fieldsAfterFile ?? {}))
+      req = req.field(k, v);
     return req;
   };
   const remove = (agent: Agent, p: Patient, fileId: string, ws?: string) => {
@@ -135,10 +175,22 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
   };
 
   // ---- the tables and the disk --------------------------------------------
-  const rows = (p: Patient) => t.prisma.patientFile.findMany({ where: { patientId: p.id }, orderBy: { createdAt: 'asc' } });
-  const lines = (p: Patient) => t.prisma.activityLog.findMany({ where: { patientId: p.id }, orderBy: { createdAt: 'asc' } });
+  const rows = (p: Patient) =>
+    t.prisma.patientFile.findMany({
+      where: { patientId: p.id },
+      orderBy: { createdAt: 'asc' },
+    });
+  const lines = (p: Patient) =>
+    t.prisma.activityLog.findMany({
+      where: { patientId: p.id },
+      orderBy: { createdAt: 'asc' },
+    });
   // A row written straight, as an earlier request would have left it.
-  const seed = (p: Patient, kind: 'permission' | 'dicom', over: Record<string, unknown> = {}) =>
+  const seed = (
+    p: Patient,
+    kind: 'permission' | 'dicom',
+    over: Record<string, unknown> = {},
+  ) =>
     t.prisma.patientFile.create({
       data: {
         patientId: p.id,
@@ -155,8 +207,10 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
       },
     });
   const files = () => new Set(listing());
-  const noNewFiles = (was: Set<string>) => expect([...files()].filter((f) => !was.has(f))).toEqual([]);
-  const fileOf = (url: string) => join(uploads, String(url).split('/').pop() as string);
+  const noNewFiles = (was: Set<string>) =>
+    expect([...files()].filter((f) => !was.has(f))).toEqual([]);
+  const fileOf = (url: string) =>
+    join(uploads, String(url).split('/').pop() as string);
 
   // ======================================================================
   describe('reading', () => {
@@ -167,27 +221,55 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
 
     it('the list holds only the asked kind, newest first, and nothing that was removed', async () => {
       const p = await patientOf(owner);
-      await seed(p, 'permission', { name: 'older', createdAt: new Date('2026-11-01T10:00:00Z') });
-      await seed(p, 'permission', { name: 'newer', createdAt: new Date('2026-11-02T10:00:00Z') });
-      await seed(p, 'permission', { name: 'removed one', removedAt: new Date(), removedById: owner.id });
+      await seed(p, 'permission', {
+        name: 'older',
+        createdAt: new Date('2026-11-01T10:00:00Z'),
+      });
+      await seed(p, 'permission', {
+        name: 'newer',
+        createdAt: new Date('2026-11-02T10:00:00Z'),
+      });
+      await seed(p, 'permission', {
+        name: 'removed one',
+        removedAt: new Date(),
+        removedById: owner.id,
+      });
       await seed(p, 'dicom', { name: 'the scan' });
       const perms = await list(o, p, 'permission');
       expect(perms.status).toBe(200);
-      expect(perms.body.map((r: { name: string }) => r.name)).toEqual(['newer', 'older']);
-      expect(Object.keys(perms.body[0]).sort()).toEqual(['addedByName', 'createdAt', 'fileDate', 'id', 'kind', 'name', 'size', 'url']);
+      expect(perms.body.map((r: { name: string }) => r.name)).toEqual([
+        'newer',
+        'older',
+      ]);
+      expect(Object.keys(perms.body[0]).sort()).toEqual([
+        'addedByName',
+        'createdAt',
+        'fileDate',
+        'id',
+        'kind',
+        'name',
+        'size',
+        'url',
+      ]);
       const dcm = await list(o, p, 'dicom');
       expect(dcm.status).toBe(200);
-      expect(dcm.body.map((r: { name: string }) => r.name)).toEqual(['the scan']);
+      expect(dcm.body.map((r: { name: string }) => r.name)).toEqual([
+        'the scan',
+      ]);
     });
 
-    it("anyone who reaches the patient reads: a supervising doctor, and an assistant with no key", async () => {
+    it('anyone who reaches the patient reads: a supervising doctor, and an assistant with no key', async () => {
       const p = await supervised();
       await seed(p, 'permission', { name: 'consent' });
       await seed(p, 'dicom', { name: 'MRI' });
       const bySup = await list(s, p, 'permission');
       expect(bySup.status).toBe(200);
-      expect(bySup.body.map((r: { name: string }) => r.name)).toEqual(['consent']);
-      expect((await list(s, p, 'dicom')).body.map((r: { name: string }) => r.name)).toEqual(['MRI']);
+      expect(bySup.body.map((r: { name: string }) => r.name)).toEqual([
+        'consent',
+      ]);
+      expect(
+        (await list(s, p, 'dicom')).body.map((r: { name: string }) => r.name),
+      ).toEqual(['MRI']);
       const byAssistant = await list(an, p, 'permission', owner.id);
       expect(byAssistant.status).toBe(200);
       expect(byAssistant.body).toHaveLength(1);
@@ -210,34 +292,69 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
       const res = await addPermission(o, p);
       const t1 = ddmmyyyy(new Date());
       expect(res.status).toBe(201);
-      expect(res.body).toMatchObject({ kind: 'permission', name: 'consent form', size: png.length, addedByName: owner.name });
+      expect(res.body).toMatchObject({
+        kind: 'permission',
+        name: 'consent form',
+        size: png.length,
+        addedByName: owner.name,
+      });
       expect([t0, t1]).toContain(res.body.fileDate); // no date sent: today, in Dhaka
-      expect(res.body.url).toMatch(/^http:\/\/localhost:4100\/uploads\/[0-9a-f-]{36}\.png$/);
+      expect(res.body.url).toMatch(
+        /^http:\/\/localhost:4100\/uploads\/[0-9a-f-]{36}\.png$/,
+      );
       expect(readFileSync(fileOf(res.body.url)).equals(png)).toBe(true);
 
       const stored = await rows(p);
       expect(stored).toHaveLength(1);
-      expect(stored[0]).toMatchObject({ id: res.body.id, kind: 'permission', practiceDoctorId: owner.id, addedById: owner.id, removedAt: null, removedById: null });
+      expect(stored[0]).toMatchObject({
+        id: res.body.id,
+        kind: 'permission',
+        practiceDoctorId: owner.id,
+        addedById: owner.id,
+        removedAt: null,
+        removedById: null,
+      });
       const log = await lines(p);
       expect(log).toHaveLength(1);
-      expect(log[0]).toMatchObject({ doctorId: owner.id, section: 'Permissions', patientId: p.id, actorName: owner.name });
+      expect(log[0]).toMatchObject({
+        doctorId: owner.id,
+        section: 'Permissions',
+        patientId: p.id,
+        actorName: owner.name,
+      });
       expect(log[0].detail).toContain('consent form');
 
-      expect((await list(o, p, 'permission')).body.map((r: { id: string }) => r.id)).toEqual([res.body.id]);
+      expect(
+        (await list(o, p, 'permission')).body.map((r: { id: string }) => r.id),
+      ).toEqual([res.body.id]);
     });
 
     it('a name and a date that are sent win over the file name and today', async () => {
       const p = await patientOf(owner);
-      const res = await addPermission(o, p, { fields: { name: '  Anaesthesia consent  ', fileDate: '29/02/2024' } });
+      const res = await addPermission(o, p, {
+        fields: { name: '  Anaesthesia consent  ', fileDate: '29/02/2024' },
+      });
       expect(res.status).toBe(201);
-      expect(res.body).toMatchObject({ name: 'Anaesthesia consent', fileDate: '29/02/2024' });
+      expect(res.body).toMatchObject({
+        name: 'Anaesthesia consent',
+        fileDate: '29/02/2024',
+      });
     });
 
     it('a name over 120 characters, or a date that is not dd/mm/yyyy or not a real date, is 400 and nothing is filed', async () => {
       const p = await patientOf(owner);
-      expect((await addPermission(o, p, { fields: { name: 'n'.repeat(121) } })).status).toBe(400);
-      expect((await addPermission(o, p, { fields: { fileDate: '2026-11-07' } })).status).toBe(400);
-      expect((await addPermission(o, p, { fields: { fileDate: '31/02/2026' } })).status).toBe(400);
+      expect(
+        (await addPermission(o, p, { fields: { name: 'n'.repeat(121) } }))
+          .status,
+      ).toBe(400);
+      expect(
+        (await addPermission(o, p, { fields: { fileDate: '2026-11-07' } }))
+          .status,
+      ).toBe(400);
+      expect(
+        (await addPermission(o, p, { fields: { fileDate: '31/02/2026' } }))
+          .status,
+      ).toBe(400);
       expect(await rows(p)).toEqual([]);
       expect(await lines(p)).toEqual([]);
     });
@@ -245,9 +362,15 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
     it('a file that is not an image is 400, one over 8 MB is 413, no file is 400 — nothing is filed', async () => {
       const p = await patientOf(owner);
       const was = files();
-      const notImage = await addPermission(o, p, { bytes: Buffer.from('not an image'), filename: 'note.txt' });
+      const notImage = await addPermission(o, p, {
+        bytes: Buffer.from('not an image'),
+        filename: 'note.txt',
+      });
       expect(notImage.status).toBe(400);
-      const big = await addPermission(o, p, { bytes: Buffer.concat([png, Buffer.alloc(8 * 1024 * 1024)]), filename: 'scan.png' });
+      const big = await addPermission(o, p, {
+        bytes: Buffer.concat([png, Buffer.alloc(8 * 1024 * 1024)]),
+        filename: 'scan.png',
+      });
       expect(big.status).toBe(413);
       const none = await o.post(`${base(p)}/permission`);
       expect(none.status).toBe(400);
@@ -260,7 +383,10 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
     it('a text field beyond those two is refused, and nothing is left', async () => {
       const p = await patientOf(owner);
       const was = files();
-      const res = await addPermission(o, p, { fields: { name: 'x', fileDate: '01/11/2026' }, fieldsAfterFile: { note: 'hello' } });
+      const res = await addPermission(o, p, {
+        fields: { name: 'x', fileDate: '01/11/2026' },
+        fieldsAfterFile: { note: 'hello' },
+      });
       expect(res.status).toBe(400);
       noNewFiles(was);
       expect(await rows(p)).toEqual([]);
@@ -273,18 +399,35 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
       const p = await patientOf(owner);
       const was = files();
       const bytes = dicom(500);
-      const res = await addDicom(o, p, { bytes, fields: { name: '  MRI whole abdomen ', fileDate: '02/11/2026' } });
+      const res = await addDicom(o, p, {
+        bytes,
+        fields: { name: '  MRI whole abdomen ', fileDate: '02/11/2026' },
+      });
       expect(res.status).toBe(201);
-      expect(res.body).toMatchObject({ kind: 'dicom', name: 'MRI whole abdomen', fileDate: '02/11/2026', size: bytes.length, addedByName: owner.name });
-      expect(res.body.url).toMatch(/^http:\/\/localhost:4100\/uploads\/[0-9a-f-]{36}\.dcm$/);
+      expect(res.body).toMatchObject({
+        kind: 'dicom',
+        name: 'MRI whole abdomen',
+        fileDate: '02/11/2026',
+        size: bytes.length,
+        addedByName: owner.name,
+      });
+      expect(res.body.url).toMatch(
+        /^http:\/\/localhost:4100\/uploads\/[0-9a-f-]{36}\.dcm$/,
+      );
       expect(readFileSync(fileOf(res.body.url)).equals(bytes)).toBe(true);
       // exactly one new file: the stored one — the temp file the parser wrote is gone
-      expect([...files()].filter((f) => !was.has(f))).toEqual([String(res.body.url).split('/').pop()]);
+      expect([...files()].filter((f) => !was.has(f))).toEqual([
+        String(res.body.url).split('/').pop(),
+      ]);
 
       expect(await rows(p)).toHaveLength(1);
       const log = await lines(p);
       expect(log).toHaveLength(1);
-      expect(log[0]).toMatchObject({ doctorId: owner.id, section: 'Imaging DICOM', patientId: p.id });
+      expect(log[0]).toMatchObject({
+        doctorId: owner.id,
+        section: 'Imaging DICOM',
+        patientId: p.id,
+      });
       expect((await list(o, p, 'dicom')).body).toHaveLength(1);
       expect((await list(o, p, 'permission')).body).toEqual([]);
     });
@@ -305,13 +448,26 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
       const p = await patientOf(owner);
       const was = files();
       // named .dcm, no marker
-      const named = await addDicom(o, p, { bytes: Buffer.concat([Buffer.alloc(128), Buffer.from('NOPE'), Buffer.alloc(64)]), filename: 'scan.dcm' });
+      const named = await addDicom(o, p, {
+        bytes: Buffer.concat([
+          Buffer.alloc(128),
+          Buffer.from('NOPE'),
+          Buffer.alloc(64),
+        ]),
+        filename: 'scan.dcm',
+      });
       expect(named.status).toBe(400);
       // the marker at the start, where an old file without a preamble would have it
-      const early = await addDicom(o, p, { bytes: Buffer.concat([Buffer.from('DICM'), Buffer.alloc(200)]), filename: 'old.dcm' });
+      const early = await addDicom(o, p, {
+        bytes: Buffer.concat([Buffer.from('DICM'), Buffer.alloc(200)]),
+        filename: 'old.dcm',
+      });
       expect(early.status).toBe(400);
       // shorter than the preamble and the marker
-      const short = await addDicom(o, p, { bytes: Buffer.alloc(100), filename: 'short.dcm' });
+      const short = await addDicom(o, p, {
+        bytes: Buffer.alloc(100),
+        filename: 'short.dcm',
+      });
       expect(short.status).toBe(400);
       noNewFiles(was); // no temp file, no stored file
       expect(await rows(p)).toEqual([]);
@@ -327,7 +483,10 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
     it('a text field beyond the two the DTO declares is refused, and no temp file is left', async () => {
       const p = await patientOf(owner);
       const was = files();
-      const res = await addDicom(o, p, { fields: { name: 'MRI', fileDate: '02/11/2026' }, fieldsAfterFile: { note: 'hello' } });
+      const res = await addDicom(o, p, {
+        fields: { name: 'MRI', fileDate: '02/11/2026' },
+        fieldsAfterFile: { note: 'hello' },
+      });
       expect(res.status).toBe(400);
       noNewFiles(was);
       expect(await rows(p)).toEqual([]);
@@ -345,12 +504,20 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
       const was = files();
       // The message proves it is the DTO (the ValidationPipe) that refused each one: a refusal
       // from the handler would clean up by itself and prove nothing about the interceptor.
-      const badDate = await addDicom(o, p, { fields: { name: 'MRI', fileDate: '2026-11-07' } });
+      const badDate = await addDicom(o, p, {
+        fields: { name: 'MRI', fileDate: '2026-11-07' },
+      });
       expect(badDate.status).toBe(400);
-      expect(JSON.stringify(badDate.body)).toContain('fileDate must be dd/mm/yyyy');
-      const longName = await addDicom(ob, p, { fields: { name: 'n'.repeat(121) } });
+      expect(JSON.stringify(badDate.body)).toContain(
+        'fileDate must be dd/mm/yyyy',
+      );
+      const longName = await addDicom(ob, p, {
+        fields: { name: 'n'.repeat(121) },
+      });
       expect(longName.status).toBe(400);
-      expect(JSON.stringify(longName.body)).toContain('name must be shorter than or equal to 120');
+      expect(JSON.stringify(longName.body)).toContain(
+        'name must be shorter than or equal to 120',
+      );
       noNewFiles(was);
       expect(await rows(p)).toEqual([]);
       expect(await lines(p)).toEqual([]);
@@ -359,7 +526,7 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
 
   // ======================================================================
   describe('Imaging DICOM is premium — on the server, for the list, the upload and the removal', () => {
-    it("a basic account is refused (403) for each, and the upload leaves nothing on disk", async () => {
+    it('a basic account is refused (403) for each, and the upload leaves nothing on disk', async () => {
       const p = await patientOf(ownerBasic);
       const mine = await seed(p, 'dicom', { name: 'a scan' });
       const was = files();
@@ -389,45 +556,67 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
   });
 
   // ======================================================================
-  describe('who may add and remove — the patient\'s own practice only', () => {
+  describe("who may add and remove — the patient's own practice only", () => {
     const principals = () =>
       ({
-        'a doctor who cannot reach the patient': { agent: x, ws: undefined as string | undefined, status: 404 },
-        'a supervising doctor': { agent: s, ws: undefined as string | undefined, status: 403 },
-        'an assistant without pt.info': { agent: an, ws: owner.id as string | undefined, status: 403 },
+        'a doctor who cannot reach the patient': {
+          agent: x,
+          ws: undefined as string | undefined,
+          status: 404,
+        },
+        'a supervising doctor': {
+          agent: s,
+          ws: undefined as string | undefined,
+          status: 403,
+        },
+        'an assistant without pt.info': {
+          agent: an,
+          ws: owner.id as string | undefined,
+          status: 403,
+        },
       }) as const;
-    const names = ['a doctor who cannot reach the patient', 'a supervising doctor', 'an assistant without pt.info'] as const;
+    const names = [
+      'a doctor who cannot reach the patient',
+      'a supervising doctor',
+      'an assistant without pt.info',
+    ] as const;
 
-    it.each(names)('%s cannot add a permission or a DICOM file — nothing is filed, written or logged', async (who) => {
-      const { agent, ws, status } = principals()[who];
-      const p = await supervised();
-      const was = files();
+    it.each(names)(
+      '%s cannot add a permission or a DICOM file — nothing is filed, written or logged',
+      async (who) => {
+        const { agent, ws, status } = principals()[who];
+        const p = await supervised();
+        const was = files();
 
-      const perm = await addPermission(agent, p, { ws });
-      const dcm = await addDicom(agent, p, { ws });
-      expect([perm.status, dcm.status]).toEqual([status, status]);
+        const perm = await addPermission(agent, p, { ws });
+        const dcm = await addDicom(agent, p, { ws });
+        expect([perm.status, dcm.status]).toEqual([status, status]);
 
-      noNewFiles(was); // no image, no .dcm, no temp file
-      expect(await rows(p)).toEqual([]);
-      expect(await lines(p)).toEqual([]);
-      // the same requests from the owner go through: they were refused for who sent them
-      expect((await addPermission(o, p)).status).toBe(201);
-      expect((await addDicom(o, p)).status).toBe(201);
-    });
+        noNewFiles(was); // no image, no .dcm, no temp file
+        expect(await rows(p)).toEqual([]);
+        expect(await lines(p)).toEqual([]);
+        // the same requests from the owner go through: they were refused for who sent them
+        expect((await addPermission(o, p)).status).toBe(201);
+        expect((await addDicom(o, p)).status).toBe(201);
+      },
+    );
 
-    it.each(names)('%s cannot remove a file — the row stays, nothing is logged', async (who) => {
-      const { agent, ws, status } = principals()[who];
-      const p = await supervised();
-      const perm = await seed(p, 'permission');
-      const dcm = await seed(p, 'dicom');
+    it.each(names)(
+      '%s cannot remove a file — the row stays, nothing is logged',
+      async (who) => {
+        const { agent, ws, status } = principals()[who];
+        const p = await supervised();
+        const perm = await seed(p, 'permission');
+        const dcm = await seed(p, 'dicom');
 
-      expect((await remove(agent, p, perm.id, ws)).status).toBe(status);
-      expect((await remove(agent, p, dcm.id, ws)).status).toBe(status);
+        expect((await remove(agent, p, perm.id, ws)).status).toBe(status);
+        expect((await remove(agent, p, dcm.id, ws)).status).toBe(status);
 
-      expect((await rows(p)).map((r) => r.removedAt)).toEqual([null, null]);
-      expect(await lines(p)).toEqual([]);
-      expect((await remove(o, p, perm.id)).status).toBe(200);
-    });
+        expect((await rows(p)).map((r) => r.removedAt)).toEqual([null, null]);
+        expect(await lines(p)).toEqual([]);
+        expect((await remove(o, p, perm.id)).status).toBe(200);
+      },
+    );
 
     it('an assistant WITH pt.info adds and removes — filed under the owner, attributed to the assistant', async () => {
       const p = await patientOf(owner);
@@ -436,13 +625,19 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
       expect([perm.status, dcm.status]).toEqual([201, 201]);
       expect(perm.body.addedByName).toBe(aKey.name);
       for (const r of await rows(p)) {
-        expect(r).toMatchObject({ practiceDoctorId: owner.id, addedById: aKey.id, addedByName: aKey.name });
+        expect(r).toMatchObject({
+          practiceDoctorId: owner.id,
+          addedById: aKey.id,
+          addedByName: aKey.name,
+        });
       }
       expect((await remove(ak, p, perm.body.id, owner.id)).status).toBe(200);
       expect((await remove(ak, p, dcm.body.id, owner.id)).status).toBe(200);
       const log = await lines(p);
       expect(log).toHaveLength(4);
-      expect(log.every((l) => l.doctorId === owner.id && l.actorName === aKey.name)).toBe(true);
+      expect(
+        log.every((l) => l.doctorId === owner.id && l.actorName === aKey.name),
+      ).toBe(true);
     });
   });
 
@@ -470,7 +665,10 @@ describe('Patient files — Permissions and Imaging DICOM', () => {
       expect(log.filter((l) => l.detail.startsWith('Added'))).toHaveLength(1);
       const removal = log.filter((l) => l.detail.startsWith('Removed'));
       expect(removal).toHaveLength(1);
-      expect(removal[0]).toMatchObject({ section: 'Permissions', doctorId: owner.id });
+      expect(removal[0]).toMatchObject({
+        section: 'Permissions',
+        doctorId: owner.id,
+      });
 
       expect((await remove(o, p, added.body.id)).status).toBe(404);
       expect(await lines(p)).toHaveLength(2);

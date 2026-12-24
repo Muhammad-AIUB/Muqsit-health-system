@@ -50,7 +50,15 @@ export class ResearchService {
             ]),
           ),
         ];
-        return { id: p.id, name: p.name, age: p.age, sex: p.sex, mobile: p.mobile, tags: p.tags, diseases };
+        return {
+          id: p.id,
+          name: p.name,
+          age: p.age,
+          sex: p.sex,
+          mobile: p.mobile,
+          tags: p.tags,
+          diseases,
+        };
       })
       .filter(
         (p) =>

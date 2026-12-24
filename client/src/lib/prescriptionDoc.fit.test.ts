@@ -87,8 +87,8 @@ describe("the fitting script: an ℞ cell too long for its column", () => {
     line("Tablet. Napa 500 mg", "1+1+1", "5 days", "Before meal"),
     line("Tablet. Seclo 20 mg", "1+0+0", "Continue", "After meal"),
   ];
-  const fitting = (c: HTMLElement) => CELL_RIGHT - PAD - 10;       // 10px of room to spare
-  const spilling = (c: HTMLElement) => CELL_RIGHT - PAD + 6;       // 6px past the content box
+  const fitting: (c: HTMLElement) => number = () => CELL_RIGHT - PAD - 10;       // 10px of room to spare
+  const spilling: (c: HTMLElement) => number = () => CELL_RIGHT - PAD + 6;       // 6px past the content box
 
   it("leaves every cell exactly as built when everything fits", () => {
     const { doc } = run(rows, fitting);

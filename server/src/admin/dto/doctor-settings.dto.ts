@@ -1,4 +1,11 @@
-import { IsBoolean, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 
 // Admin → account settings: the two switches of Profile settings, the "Free"
 // mark, the monthly fee and the day the subscription ends. Any of them; a field that is not sent is left as it is.

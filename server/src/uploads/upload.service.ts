@@ -6,7 +6,15 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
-import { closeSync, mkdirSync, openSync, readSync, renameSync, unlinkSync, writeFileSync } from 'fs';
+import {
+  closeSync,
+  mkdirSync,
+  openSync,
+  readSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from 'fs';
 import { extname, join } from 'path';
 
 // A host only this machine can reach. The URL minted here is stored in the
@@ -17,7 +25,17 @@ const LOCAL_HOST = /^(localhost|127(\.\d{1,3}){3}|\[?::1\]?|0\.0\.0\.0)$/i;
 // ISO-BMFF brands meaning "a still image in a HEIF container". Kept in step
 // with `client/src/lib/imageFormats.ts#HEIF_BRANDS`.
 const HEIF_BRANDS = [
-  'heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs', 'heif', 'mif1', 'msf1',
+  'heic',
+  'heix',
+  'hevc',
+  'hevx',
+  'heim',
+  'heis',
+  'hevm',
+  'hevs',
+  'heif',
+  'mif1',
+  'msf1',
 ];
 
 // Self-hosted file storage: files are written to <project>/uploads on
@@ -134,7 +152,8 @@ export class UploadService {
   // it later, and is broken in a second, quieter way than localhost.
   private publicBase(): string {
     const raw = (this.config.get<string>('PUBLIC_URL') ?? '').trim();
-    const base = raw || `http://localhost:${this.config.get<string>('PORT') ?? 4000}`;
+    const base =
+      raw || `http://localhost:${this.config.get<string>('PORT') ?? 4000}`;
     return base.replace(/\/+$/, '');
   }
 
@@ -180,13 +199,22 @@ export class UploadService {
     // JPEG (FF D8 FF)
     if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpeg';
     // PNG (89 50 4E 47)
-    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
+    if (
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47
+    )
+      return 'png';
     // GIF ('GIF8')
     if (buf.toString('ascii', 0, 4) === 'GIF8') return 'gif';
     // BMP ('BM')
     if (buf[0] === 0x42 && buf[1] === 0x4d) return 'bmp';
     // RIFF container — WEBP ('RIFF'....'WEBP')
-    if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+    if (
+      buf.toString('ascii', 0, 4) === 'RIFF' &&
+      buf.toString('ascii', 8, 12) === 'WEBP'
+    ) {
       return 'webp';
     }
     // TIFF — 'II*\0' little-endian, 'MM\0*' big-endian. Most document scanners
@@ -194,8 +222,20 @@ export class UploadService {
     // their own scan got "File is not a valid JPEG, PNG or WEBP image". The
     // client converts it to JPEG before upload, so one arriving here is a
     // browser that could not — accept it rather than lose the report.
-    if (buf[0] === 0x49 && buf[1] === 0x49 && buf[2] === 0x2a && buf[3] === 0x00) return 'tiff';
-    if (buf[0] === 0x4d && buf[1] === 0x4d && buf[2] === 0x00 && buf[3] === 0x2a) return 'tiff';
+    if (
+      buf[0] === 0x49 &&
+      buf[1] === 0x49 &&
+      buf[2] === 0x2a &&
+      buf[3] === 0x00
+    )
+      return 'tiff';
+    if (
+      buf[0] === 0x4d &&
+      buf[1] === 0x4d &&
+      buf[2] === 0x00 &&
+      buf[3] === 0x2a
+    )
+      return 'tiff';
     // ISO-BMFF ('....ftyp' then a brand): AVIF, and the HEIF still-image family.
     if (buf.toString('ascii', 4, 8) === 'ftyp') {
       const brand = buf.toString('ascii', 8, 12);

@@ -23,7 +23,8 @@ const MAX_ATTEMPTS = 5;
 
 // Compared against when there is no code to check, so a miss takes as long as a
 // wrong code.
-const DUMMY_HASH = '$2a$10$p07b2amPZs0HiNj06eC7JOhhoQwQWi2dpFXP6Y7oSOg/bkRiz4wdG';
+const DUMMY_HASH =
+  '$2a$10$p07b2amPZs0HiNj06eC7JOhhoQwQWi2dpFXP6Y7oSOg/bkRiz4wdG';
 
 // Reset codes share the EmailOtp table with sign-up verification. The key is not
 // an email address, so neither flow can consume or cancel the other's code, and
@@ -50,7 +51,9 @@ export class PasswordResetService {
   request(identifier: string) {
     // Not awaited: the time of the answer must not say whether an account exists.
     void this.issueCode(identifier).catch((e) => {
-      this.logger.error(`Failed to issue a password reset code: ${e?.message ?? e}`);
+      this.logger.error(
+        `Failed to issue a password reset code: ${e?.message ?? e}`,
+      );
     });
     return { message: RESET_REQUESTED_MESSAGE };
   }
@@ -68,7 +71,8 @@ export class PasswordResetService {
       select: { createdAt: true },
     });
     if (recent.length >= MAX_CODES_PER_HOUR) return;
-    if (recent[0] && now - recent[0].createdAt.getTime() < RESEND_COOLDOWN_MS) return;
+    if (recent[0] && now - recent[0].createdAt.getTime() < RESEND_COOLDOWN_MS)
+      return;
 
     const code = randomInt(100000, 1000000).toString();
     const codeHash = await bcrypt.hash(code, 10);
@@ -79,7 +83,12 @@ export class PasswordResetService {
       data: { consumed: true },
     });
     await this.prisma.emailOtp.create({
-      data: { email, codeHash, expiresAt: new Date(now + minutes * 60_000), createdAt: new Date(now) },
+      data: {
+        email,
+        codeHash,
+        expiresAt: new Date(now + minutes * 60_000),
+        createdAt: new Date(now),
+      },
     });
     await this.mail.sendPasswordResetOtp(user.email, code, minutes);
   }
@@ -115,7 +124,8 @@ export class PasswordResetService {
         where: { id: record.id, consumed: false },
         data: { consumed: true },
       });
-      if (spent.count === 0) throw new BadRequestException(RESET_REFUSED_MESSAGE);
+      if (spent.count === 0)
+        throw new BadRequestException(RESET_REFUSED_MESSAGE);
       await tx.user.update({ where: { id: user.id }, data: { passwordHash } });
       await tx.refreshToken.updateMany({
         where: { userId: user.id, revokedAt: null },
@@ -125,7 +135,9 @@ export class PasswordResetService {
     this.logger.log(`password-reset user=${user.id}`);
 
     void this.mail.sendPasswordChanged(user.email).catch((e) => {
-      this.logger.error(`Failed to send the password-changed email: ${e?.message ?? e}`);
+      this.logger.error(
+        `Failed to send the password-changed email: ${e?.message ?? e}`,
+      );
     });
 
     return { message: 'Your password has been changed. You can sign in now.' };

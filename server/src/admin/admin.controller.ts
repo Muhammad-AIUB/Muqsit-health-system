@@ -18,7 +18,10 @@ import { TierDto } from './dto/tier.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { AuthenticatedUser, CurrentUser } from '../auth/decorators/current-user.decorator';
+import {
+  AuthenticatedUser,
+  CurrentUser,
+} from '../auth/decorators/current-user.decorator';
 
 @Controller('admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -86,7 +89,11 @@ export class AdminController {
   }
 
   @Patch('users/:id/settings')
-  updateSettings(@Param('id') id: string, @Body() dto: DoctorSettingsDto, @CurrentUser() admin: AuthenticatedUser) {
+  updateSettings(
+    @Param('id') id: string,
+    @Body() dto: DoctorSettingsDto,
+    @CurrentUser() admin: AuthenticatedUser,
+  ) {
     return this.doctors.updateSettings(id, dto, admin.id);
   }
 
@@ -100,7 +107,11 @@ export class AdminController {
   // throws a TypeError (a 500) for an object with an own `constructor` key. The
   // service's `checkScores` is the one judge of the whole value instead.
   @Put('users/:id/point-scores')
-  savePointScores(@Param('id') id: string, @Body('scores') scores: unknown, @CurrentUser() admin: AuthenticatedUser) {
+  savePointScores(
+    @Param('id') id: string,
+    @Body('scores') scores: unknown,
+    @CurrentUser() admin: AuthenticatedUser,
+  ) {
     return this.doctors.savePointScores(id, scores, admin.id);
   }
 
@@ -112,12 +123,20 @@ export class AdminController {
   }
 
   @Get('users/:id/statistics/visits/days')
-  statDays(@Param('id') id: string, @Query('month') month?: string, @Query('chamber') chamber?: unknown) {
+  statDays(
+    @Param('id') id: string,
+    @Query('month') month?: string,
+    @Query('chamber') chamber?: unknown,
+  ) {
     return this.doctors.visitsByDay(id, chamber, month);
   }
 
   @Get('users/:id/statistics/visits/months')
-  statMonths(@Param('id') id: string, @Query('year') year?: string, @Query('chamber') chamber?: unknown) {
+  statMonths(
+    @Param('id') id: string,
+    @Query('year') year?: string,
+    @Query('chamber') chamber?: unknown,
+  ) {
     return this.doctors.visitsByMonth(id, chamber, year);
   }
 

@@ -74,8 +74,13 @@ export class AuthService {
     }
     // Sign-in accepts the mobile number too, so two accounts sharing one would
     // make phone sign-in pick either row and reject a correct password.
-    if (dto.mobile && (await this.users.mobileTakenByOther(dto.mobile, existing?.id))) {
-      throw new ConflictException('An account with this mobile number already exists');
+    if (
+      dto.mobile &&
+      (await this.users.mobileTakenByOther(dto.mobile, existing?.id))
+    ) {
+      throw new ConflictException(
+        'An account with this mobile number already exists',
+      );
     }
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
@@ -97,7 +102,8 @@ export class AuthService {
       profilePictureUrl: dto.profilePictureUrl ?? null,
       emailVerified: false,
       // Signing up again never ends a suspension: only the admin does that.
-      approvalStatus: existing?.approvalStatus === 'suspended' ? 'suspended' : 'pending',
+      approvalStatus:
+        existing?.approvalStatus === 'suspended' ? 'suspended' : 'pending',
       accountTier: 'secondary', // every new sign-up starts as secondary
     };
 
@@ -155,7 +161,9 @@ export class AuthService {
     // Fire-and-forget: don't make the HTTP response wait 3–5s for SMTP.
     // If delivery fails the user can hit "Resend code".
     void this.mail.sendVerificationOtp(email, code).catch((e) => {
-      this.logger.error(`Failed to send OTP email to ${email}: ${e?.message ?? e}`);
+      this.logger.error(
+        `Failed to send OTP email to ${email}: ${e?.message ?? e}`,
+      );
     });
   }
 
@@ -180,7 +188,9 @@ export class AuthService {
       orderBy: { createdAt: 'desc' },
     });
     if (!record) {
-      throw new BadRequestException('No active code. Please request a new one.');
+      throw new BadRequestException(
+        'No active code. Please request a new one.',
+      );
     }
     if (record.expiresAt < new Date()) {
       throw new BadRequestException('Code expired. Please request a new one.');
@@ -228,8 +238,7 @@ export class AuthService {
     }
 
     const ok = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!ok)
-      throw new UnauthorizedException('Invalid email/phone or password');
+    if (!ok) throw new UnauthorizedException('Invalid email/phone or password');
 
     // Admins skip the verification/approval gates.
     if (user.role !== 'admin') {
@@ -265,7 +274,9 @@ export class AuthService {
 
     const remember = dto.remember !== false; // default to remembering
     const tokens = await this.startSession(user, randomUUID(), meta, remember);
-    this.logger.log(`login user=${user.id} ip=${meta.ip ?? '-'} remember=${remember}`);
+    this.logger.log(
+      `login user=${user.id} ip=${meta.ip ?? '-'} remember=${remember}`,
+    );
     return { tokens, user: this.publicUser(user) };
   }
 
@@ -276,7 +287,10 @@ export class AuthService {
   //   • token unknown / expired → 401, force re-login
   //   • token *was* valid but is already revoked → assume theft, revoke the
   //     entire family so neither the attacker nor the victim can refresh
-  async refresh(rawToken: string, meta: { ip?: string; userAgent?: string } = {}): Promise<SessionResult> {
+  async refresh(
+    rawToken: string,
+    meta: { ip?: string; userAgent?: string } = {},
+  ): Promise<SessionResult> {
     if (!rawToken) throw new UnauthorizedException('No refresh token');
     const tokenHash = this.hashToken(rawToken);
     const record = await this.prisma.refreshToken.findUnique({
@@ -317,12 +331,24 @@ export class AuthService {
         sameClient
       ) {
         const liveSuccessor = await this.prisma.refreshToken.findFirst({
-          where: { family: record.family, revokedAt: null, expiresAt: { gt: new Date() } },
+          where: {
+            family: record.family,
+            revokedAt: null,
+            expiresAt: { gt: new Date() },
+          },
           select: { id: true },
         });
         if (liveSuccessor) {
-          const persistent = this.wasPersistent(record.createdAt, record.expiresAt);
-          const tokens = await this.startSession(record.user, record.family, meta, persistent);
+          const persistent = this.wasPersistent(
+            record.createdAt,
+            record.expiresAt,
+          );
+          const tokens = await this.startSession(
+            record.user,
+            record.family,
+            meta,
+            persistent,
+          );
           return { tokens, user: this.publicUser(record.user) };
         }
       }
@@ -409,8 +435,10 @@ export class AuthService {
     const accessExpiresInSec = this.parseDurationSec(accessExpiresIn);
 
     const refreshMs = persistent
-      ? Number(this.config.get<string>('REFRESH_EXPIRES_DAYS') ?? 30) * 86_400_000
-      : Number(this.config.get<string>('SESSION_EXPIRES_HOURS') ?? 12) * 3_600_000;
+      ? Number(this.config.get<string>('REFRESH_EXPIRES_DAYS') ?? 30) *
+        86_400_000
+      : Number(this.config.get<string>('SESSION_EXPIRES_HOURS') ?? 12) *
+        3_600_000;
     const refreshToken = randomBytes(48).toString('base64url');
     const refreshExpiresAt = new Date(Date.now() + refreshMs);
 
@@ -449,7 +477,15 @@ export class AuthService {
   }
 
   private publicUser(user: User) {
-    return { id: user.id, email: user.email, name: user.name, displayName: user.displayName, role: user.role, accountTier: user.accountTier, freeAccess: user.freeAccess };
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      displayName: user.displayName,
+      role: user.role,
+      accountTier: user.accountTier,
+      freeAccess: user.freeAccess,
+    };
   }
 
   private parseDurationSec(input: string): number {
@@ -459,7 +495,8 @@ export class AuthService {
     if (!m) return 900;
     const n = Number(m[1]);
     const unit = (m[2] ?? 's').toLowerCase();
-    const mult = unit === 's' ? 1 : unit === 'm' ? 60 : unit === 'h' ? 3600 : 86400;
+    const mult =
+      unit === 's' ? 1 : unit === 'm' ? 60 : unit === 'h' ? 3600 : 86400;
     return n * mult;
   }
 }

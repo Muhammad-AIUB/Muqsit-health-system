@@ -54,7 +54,11 @@ const WHEN_EN: Record<When, string> = {
 };
 
 type Unit = 'day' | 'week' | 'month';
-const UNIT_EN: Record<Unit, string> = { day: 'days', week: 'week', month: 'month' };
+const UNIT_EN: Record<Unit, string> = {
+  day: 'days',
+  week: 'week',
+  month: 'month',
+};
 
 type Canon =
   | { k: 'fixed'; v: Fixed }
@@ -63,8 +67,12 @@ type Canon =
   | { k: 'num'; text: string };
 
 const N = '(\\d+(?:\\.\\d+)?)';
-const HR_EN = new RegExp(`^${N} ?(hrs?|mins?) (before or after|before|after) meal$`);
-const HR_BN = new RegExp(`^${MEAL_BN} ${N} (${HOUR_BN}|${MINUTE_BN}) (আগে বা পরে|আগে|পরে)$`);
+const HR_EN = new RegExp(
+  `^${N} ?(hrs?|mins?) (before or after|before|after) meal$`,
+);
+const HR_BN = new RegExp(
+  `^${MEAL_BN} ${N} (${HOUR_BN}|${MINUTE_BN}) (আগে বা পরে|আগে|পরে)$`,
+);
 const DUR_EN = new RegExp(`^${N} ?(days?|weeks?|months?)$`);
 const DUR_BN = new RegExp(`^${N} ?(দিন|সপ্তাহ|মাস)$`);
 // A dose written as counts: digits, `+`, `/`, `.`, spaces and the ½ sign the
@@ -80,7 +88,8 @@ function read(raw: string): Canon | null {
   const s = t.replace(/\s+/g, ' ');
   const low = s.toLowerCase();
   for (const v of Object.keys(FIXED_EN) as Fixed[]) {
-    if (low === FIXED_EN[v].toLowerCase() || s === FIXED_BN[v]) return { k: 'fixed', v };
+    if (low === FIXED_EN[v].toLowerCase() || s === FIXED_BN[v])
+      return { k: 'fixed', v };
   }
   let m = HR_EN.exec(low);
   if (m) {
@@ -88,7 +97,8 @@ function read(raw: string): Canon | null {
       k: 'hr',
       n: m[1],
       unit: m[2].startsWith('min') ? 'min' : 'hr',
-      when: m[3] === 'before' ? 'before' : m[3] === 'after' ? 'after' : 'either',
+      when:
+        m[3] === 'before' ? 'before' : m[3] === 'after' ? 'after' : 'either',
     };
   }
   m = HR_BN.exec(s);
@@ -105,7 +115,11 @@ function read(raw: string): Canon | null {
     return {
       k: 'dur',
       n: m[1],
-      unit: m[2].startsWith('day') ? 'day' : m[2].startsWith('week') ? 'week' : 'month',
+      unit: m[2].startsWith('day')
+        ? 'day'
+        : m[2].startsWith('week')
+          ? 'week'
+          : 'month',
     };
   }
   m = DUR_BN.exec(s);

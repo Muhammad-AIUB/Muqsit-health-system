@@ -1,4 +1,10 @@
-import { IsBoolean, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 
 // Upsert the doctor's prescription print layout. Every field is optional so
 // the client can send a partial update; the service merges over current/defaults.
@@ -17,7 +23,10 @@ export class UpsertPrescriptionLayoutDto {
   @IsOptional() @IsString() @MaxLength(16) footerHeight?: string;
 
   @IsOptional() @IsBoolean() headerSplit?: boolean;
-  @IsOptional() @IsIn(['left', 'center', 'right']) headerAlign?: 'left' | 'center' | 'right';
+  @IsOptional() @IsIn(['left', 'center', 'right']) headerAlign?:
+    | 'left'
+    | 'center'
+    | 'right';
 
   // Rich-text HTML blocks. Capped generously to allow embedded image data/URLs.
   @IsOptional() @IsString() @MaxLength(100000) headerHtml?: string;

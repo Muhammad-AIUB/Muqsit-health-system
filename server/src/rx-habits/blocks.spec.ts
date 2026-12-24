@@ -16,19 +16,41 @@ const item = (over: Partial<RxItemLike> & { drug: string }): RxItemLike => ({
 describe('blocksFrom — head / continuation / note walk', () => {
   it('reads a plain medicine line as one block', () => {
     const [b] = blocksFrom([
-      item({ drug: 'Tablet. Napa 500mg', dose: '1+1+1', instruction: 'food', duration: '7 days', order: 0 }),
+      item({
+        drug: 'Tablet. Napa 500mg',
+        dose: '1+1+1',
+        instruction: 'food',
+        duration: '7 days',
+        order: 0,
+      }),
     ]);
     expect(b.drugLabel).toBe('Tablet. Napa 500mg');
     expect(b.drugKey).toBe('tablet. napa 500mg');
     expect(b.searchKey).toBe('napa 500mg');
-    expect(b).toMatchObject({ dose: '1+1+1', food: 'food', duration: '7 days' });
+    expect(b).toMatchObject({
+      dose: '1+1+1',
+      food: 'food',
+      duration: '7 days',
+    });
     expect(b.contLines).toEqual([]);
   });
 
   it('attaches a blank-drug line as a continuation of the block above', () => {
     const blocks = blocksFrom([
-      item({ drug: 'Tablet. Uparen 15mg', dose: '0+0+3', instruction: 'after meal', duration: '1 month', order: 0 }),
-      item({ drug: '', dose: '0+0+1', instruction: 'after meal', duration: 'continue', order: 1 }),
+      item({
+        drug: 'Tablet. Uparen 15mg',
+        dose: '0+0+3',
+        instruction: 'after meal',
+        duration: '1 month',
+        order: 0,
+      }),
+      item({
+        drug: '',
+        dose: '0+0+1',
+        instruction: 'after meal',
+        duration: 'continue',
+        order: 1,
+      }),
     ]);
     expect(blocks).toHaveLength(1);
     expect(blocks[0].contLines).toEqual([
@@ -55,7 +77,9 @@ describe('blocksFrom — head / continuation / note walk', () => {
     ]);
     expect(blocks).toHaveLength(1);
     expect(blocks[0].dose).toBe('head');
-    expect(blocks[0].contLines).toEqual([{ dose: 'cont', food: '', duration: '' }]);
+    expect(blocks[0].contLines).toEqual([
+      { dose: 'cont', food: '', duration: '' },
+    ]);
   });
 
   it('lets a note TERMINATE the block above it', () => {
@@ -69,7 +93,9 @@ describe('blocksFrom — head / continuation / note walk', () => {
   });
 
   it('never learns from a note line itself', () => {
-    expect(blocksFrom([item({ drug: 'Avoid alcohol', isNote: true, order: 0 })])).toEqual([]);
+    expect(
+      blocksFrom([item({ drug: 'Avoid alcohol', isNote: true, order: 0 })]),
+    ).toEqual([]);
   });
 
   it('discards a continuation that arrives before any head — never guesses', () => {
@@ -90,20 +116,44 @@ describe('blocksFrom — isCont, and why the blank-drug test is not enough', () 
   // learned as two unrelated medicines and 5.docx's D4 never fires.
   it('reads a taper stored WITH the drug name repeated as ONE block', () => {
     const blocks = blocksFrom([
-      item({ drug: 'Capsule. Levat 4 mg', dose: '0+0+1', duration: '7 days', order: 0, isCont: false }),
-      item({ drug: 'Capsule. Levat 4 mg', dose: '0+0+2', duration: 'Continue', order: 1, isCont: true }),
+      item({
+        drug: 'Capsule. Levat 4 mg',
+        dose: '0+0+1',
+        duration: '7 days',
+        order: 0,
+        isCont: false,
+      }),
+      item({
+        drug: 'Capsule. Levat 4 mg',
+        dose: '0+0+2',
+        duration: 'Continue',
+        order: 1,
+        isCont: true,
+      }),
     ]);
     expect(blocks).toHaveLength(1);
     expect(blocks[0].dose).toBe('0+0+1');
-    expect(blocks[0].contLines).toEqual([{ dose: '0+0+2', food: '', duration: 'Continue' }]);
+    expect(blocks[0].contLines).toEqual([
+      { dose: '0+0+2', food: '', duration: 'Continue' },
+    ]);
   });
 
   it('without the flag, the same two rows stay two separate habits', () => {
     // A row saved before 2026-08-17 carries no flag. Two full medicine lines is
     // all the record says, and inventing a taper from them would be a guess.
     const blocks = blocksFrom([
-      item({ drug: 'Capsule. Levat 4 mg', dose: '0+0+1', duration: '7 days', order: 0 }),
-      item({ drug: 'Capsule. Levat 4 mg', dose: '0+0+2', duration: 'Continue', order: 1 }),
+      item({
+        drug: 'Capsule. Levat 4 mg',
+        dose: '0+0+1',
+        duration: '7 days',
+        order: 0,
+      }),
+      item({
+        drug: 'Capsule. Levat 4 mg',
+        dose: '0+0+2',
+        duration: 'Continue',
+        order: 1,
+      }),
     ]);
     expect(blocks).toHaveLength(2);
     expect(blocks.every((b) => b.contLines.length === 0)).toBe(true);
@@ -157,12 +207,22 @@ describe('blocksFrom — an empty block is not a habit', () => {
     // Production, 2026-08-16: "Capsule. Tycil 500 mg" was saved blank TWICE
     // while its real 1+1+1 · 7 days was saved once. Without this rule the blank
     // block outranks the instruction the doctor actually wanted.
-    expect(blocksFrom([item({ drug: 'Capsule. Tycil 500 mg', order: 0 })])).toEqual([]);
+    expect(
+      blocksFrom([item({ drug: 'Capsule. Tycil 500 mg', order: 0 })]),
+    ).toEqual([]);
   });
 
   it('drops a head whose fields are whitespace only', () => {
     expect(
-      blocksFrom([item({ drug: 'Capsule. Tycil 500 mg', dose: '  ', instruction: ' ', duration: '', order: 0 })]),
+      blocksFrom([
+        item({
+          drug: 'Capsule. Tycil 500 mg',
+          dose: '  ',
+          instruction: ' ',
+          duration: '',
+          order: 0,
+        }),
+      ]),
     ).toEqual([]);
   });
 
@@ -176,7 +236,12 @@ describe('blocksFrom — an empty block is not a habit', () => {
 
   it('KEEPS a partly-blank block — that is what the record says', () => {
     const blocks = blocksFrom([
-      item({ drug: 'Tablet. Barcavir 0.5 mg', dose: '1+0+0', duration: '', order: 0 }),
+      item({
+        drug: 'Tablet. Barcavir 0.5 mg',
+        dose: '1+0+0',
+        duration: '',
+        order: 0,
+      }),
     ]);
     expect(blocks).toHaveLength(1);
     expect(blocks[0].duration).toBe('');
@@ -186,8 +251,22 @@ describe('blocksFrom — an empty block is not a habit', () => {
     // Production: Barcavir 0.5mg exists both ways. Almost certainly the same
     // intent — but merging them would be guessing, so both appear until the
     // doctor hides one.
-    const withDur = blocksFrom([item({ drug: 'Tablet. Barcavir 0.5 mg', dose: '1+0+0', duration: 'continue', order: 0 })]);
-    const noDur = blocksFrom([item({ drug: 'Tablet. Barcavir 0.5 mg', dose: '1+0+0', duration: '', order: 0 })]);
+    const withDur = blocksFrom([
+      item({
+        drug: 'Tablet. Barcavir 0.5 mg',
+        dose: '1+0+0',
+        duration: 'continue',
+        order: 0,
+      }),
+    ]);
+    const noDur = blocksFrom([
+      item({
+        drug: 'Tablet. Barcavir 0.5 mg',
+        dose: '1+0+0',
+        duration: '',
+        order: 0,
+      }),
+    ]);
     expect(withDur[0].signature).not.toBe(noDur[0].signature);
   });
 });
@@ -195,16 +274,36 @@ describe('blocksFrom — an empty block is not a habit', () => {
 describe('blocksFrom — one prescription is one contribution', () => {
   it('deduplicates the same block written twice on one sheet', () => {
     const blocks = blocksFrom([
-      item({ drug: 'Tablet. Napa 500mg', dose: '1+1+1', duration: '7 days', order: 0 }),
-      item({ drug: 'Tablet. Napa 500mg', dose: '1+1+1', duration: '7 days', order: 1 }),
+      item({
+        drug: 'Tablet. Napa 500mg',
+        dose: '1+1+1',
+        duration: '7 days',
+        order: 0,
+      }),
+      item({
+        drug: 'Tablet. Napa 500mg',
+        dose: '1+1+1',
+        duration: '7 days',
+        order: 1,
+      }),
     ]);
     expect(blocks).toHaveLength(1);
   });
 
   it('keeps two DIFFERENT instructions for the same medicine', () => {
     const blocks = blocksFrom([
-      item({ drug: 'Tablet. Napa 500mg', dose: '1+1+1', duration: '7 days', order: 0 }),
-      item({ drug: 'Tablet. Napa 500mg', dose: '1+0+1', duration: 'if pain', order: 1 }),
+      item({
+        drug: 'Tablet. Napa 500mg',
+        dose: '1+1+1',
+        duration: '7 days',
+        order: 0,
+      }),
+      item({
+        drug: 'Tablet. Napa 500mg',
+        dose: '1+0+1',
+        duration: 'if pain',
+        order: 1,
+      }),
     ]);
     expect(blocks).toHaveLength(2);
   });
@@ -225,9 +324,9 @@ describe('blocksFrom — one prescription is one contribution', () => {
 
 describe('sanitiseContLines — the Json column is unknown until proven otherwise', () => {
   it('reads a well-formed array', () => {
-    expect(sanitiseContLines([{ dose: '1', food: '', duration: 'continue' }])).toEqual([
-      { dose: '1', food: '', duration: 'continue' },
-    ]);
+    expect(
+      sanitiseContLines([{ dose: '1', food: '', duration: 'continue' }]),
+    ).toEqual([{ dose: '1', food: '', duration: 'continue' }]);
   });
 
   it('treats null / undefined as "no continuation lines"', () => {
@@ -252,7 +351,9 @@ describe('sanitiseContLines — the Json column is unknown until proven otherwis
 
   it('REFUSES an entry with a non-string value', () => {
     expect(sanitiseContLines([{ dose: 1, food: '', duration: '' }])).toBeNull();
-    expect(sanitiseContLines([{ dose: null, food: '', duration: '' }])).toBeNull();
+    expect(
+      sanitiseContLines([{ dose: null, food: '', duration: '' }]),
+    ).toBeNull();
   });
 
   it('REFUSES a null or nested-array entry', () => {
@@ -267,7 +368,15 @@ describe('sanitiseContLines — the Json column is unknown until proven otherwis
   });
 
   it('never throws, whatever it is handed', () => {
-    const nasty: unknown[] = [Symbol('x'), () => 1, new Map(), NaN, Infinity, [[]], {}];
+    const nasty: unknown[] = [
+      Symbol('x'),
+      () => 1,
+      new Map(),
+      NaN,
+      Infinity,
+      [[]],
+      {},
+    ];
     for (const v of nasty) expect(() => sanitiseContLines(v)).not.toThrow();
   });
 });

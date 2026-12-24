@@ -36,7 +36,9 @@ export function assertTestDbUrl(url: string | undefined): void {
 
 // Second, independent proof taken from the live connection itself.
 export async function assertTestDatabase(prisma: PrismaClient): Promise<void> {
-  const [row] = await prisma.$queryRawUnsafe<{ db: string; marker: string | null }[]>(
+  const [row] = await prisma.$queryRawUnsafe<
+    { db: string; marker: string | null }[]
+  >(
     `SELECT current_database() AS db, to_regclass('public."${TEST_DB_MARKER}"')::text AS marker`,
   );
   if (!row || !row.db.endsWith('_test') || !row.marker) {

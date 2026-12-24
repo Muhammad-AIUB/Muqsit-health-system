@@ -36,7 +36,14 @@ export class WorkstationsService {
   async listForUser(userId: string): Promise<WorkstationListing[]> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, name: true, displayName: true, accountTier: true, hideMhsLogo: true, isolated: true },
+      select: {
+        id: true,
+        name: true,
+        displayName: true,
+        accountTier: true,
+        hideMhsLogo: true,
+        isolated: true,
+      },
     });
     if (!user) return [];
 
@@ -62,7 +69,14 @@ export class WorkstationsService {
       select: {
         doctorId: true,
         permissions: true,
-        doctor: { select: { name: true, displayName: true, hideMhsLogo: true, isolated: true } },
+        doctor: {
+          select: {
+            name: true,
+            displayName: true,
+            hideMhsLogo: true,
+            isolated: true,
+          },
+        },
       },
       orderBy: { createdAt: 'asc' },
     });
@@ -90,14 +104,22 @@ export class WorkstationsService {
     if (!requested || requested === userId) {
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
-        select: { name: true, displayName: true, freeAccess: true, subscriptionEndsAt: true },
+        select: {
+          name: true,
+          displayName: true,
+          freeAccess: true,
+          subscriptionEndsAt: true,
+        },
       });
       return {
         doctorId: userId,
         name: user?.displayName?.trim() || user?.name || 'My workspace',
         role: 'owner',
         permissions: [],
-        subscription: { freeAccess: user?.freeAccess, subscriptionEndsAt: user?.subscriptionEndsAt },
+        subscription: {
+          freeAccess: user?.freeAccess,
+          subscriptionEndsAt: user?.subscriptionEndsAt,
+        },
       };
     }
 
@@ -105,11 +127,20 @@ export class WorkstationsService {
       where: { assistantId: userId, doctorId: requested, status: 'active' },
       select: {
         permissions: true,
-        doctor: { select: { name: true, displayName: true, freeAccess: true, subscriptionEndsAt: true } },
+        doctor: {
+          select: {
+            name: true,
+            displayName: true,
+            freeAccess: true,
+            subscriptionEndsAt: true,
+          },
+        },
       },
     });
     if (!link) {
-      throw new ForbiddenException('You do not have access to this workstation');
+      throw new ForbiddenException(
+        'You do not have access to this workstation',
+      );
     }
     return {
       doctorId: requested,

@@ -150,8 +150,20 @@ export class AuthController {
     const secure = this.cookieSecure();
     const sameSite = this.cookieSameSite();
     const domain = this.config.get<string>('COOKIE_DOMAIN') || undefined;
-    res.clearCookie(ACCESS_COOKIE, { httpOnly: true, secure, sameSite, domain, path: '/' });
-    res.clearCookie(REFRESH_COOKIE, { httpOnly: true, secure, sameSite, domain, path: '/api/auth' });
+    res.clearCookie(ACCESS_COOKIE, {
+      httpOnly: true,
+      secure,
+      sameSite,
+      domain,
+      path: '/',
+    });
+    res.clearCookie(REFRESH_COOKIE, {
+      httpOnly: true,
+      secure,
+      sameSite,
+      domain,
+      path: '/api/auth',
+    });
   }
 
   private cookieSecure(): boolean {
@@ -164,7 +176,9 @@ export class AuthController {
     // SameSite=none is required when API and client live on unrelated
     // domains (cross-site). It only works alongside Secure=true, which the
     // browser enforces — that's why we tie it to COOKIE_SECURE in prod.
-    const v = (this.config.get<string>('COOKIE_SAMESITE') ?? 'lax').toLowerCase();
+    const v = (
+      this.config.get<string>('COOKIE_SAMESITE') ?? 'lax'
+    ).toLowerCase();
     return v === 'strict' ? 'strict' : v === 'none' ? 'none' : 'lax';
   }
 }

@@ -41,10 +41,18 @@ export class CreateTemplateDto {
   @Type(() => TemplateItemDto)
   items!: TemplateItemDto[];
 
-  @IsOptional() @IsArray() @ArrayMaxSize(LINES) @IsString({ each: true }) @MaxLength(LINE_MAX, { each: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(LINES)
+  @IsString({ each: true })
+  @MaxLength(LINE_MAX, { each: true })
   advice?: string[];
 
-  @IsOptional() @IsArray() @ArrayMaxSize(LINES) @IsString({ each: true }) @MaxLength(LINE_MAX, { each: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(LINES)
+  @IsString({ each: true })
+  @MaxLength(LINE_MAX, { each: true })
   adviceTest?: string[];
 }
 
@@ -58,9 +66,17 @@ export class UpdateTemplateDto {
   @Type(() => TemplateItemDto)
   items?: TemplateItemDto[];
 
-  @IsOptional() @IsArray() @ArrayMaxSize(LINES) @IsString({ each: true }) @MaxLength(LINE_MAX, { each: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(LINES)
+  @IsString({ each: true })
+  @MaxLength(LINE_MAX, { each: true })
   advice?: string[];
 
-  @IsOptional() @IsArray() @ArrayMaxSize(LINES) @IsString({ each: true }) @MaxLength(LINE_MAX, { each: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(LINES)
+  @IsString({ each: true })
+  @MaxLength(LINE_MAX, { each: true })
   adviceTest?: string[];
 }

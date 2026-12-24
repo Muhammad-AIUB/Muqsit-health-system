@@ -53,9 +53,7 @@ export function configureApp(
   // the body limit well above the ~100 kB express default.
   app.useBodyParser('json', { limit: '8mb' });
   app.useBodyParser('urlencoded', { limit: '8mb', extended: true });
-  app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, transform: true }),
-  );
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 
   // CORS is registered BEFORE the static /uploads handler, deliberately.
   // express.static answers a file itself and never calls next(), so with CORS

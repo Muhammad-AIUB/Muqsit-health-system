@@ -6,7 +6,9 @@
 // with case and outer spacing set aside. The author is NOT part of it: the same
 // finding on the same date is one finding, whoever wrote it first.
 export const oeKey = (date: unknown, text: unknown): string =>
-  `${String(date ?? '')}|${String(text ?? '').trim().toLowerCase()}`;
+  `${String(date ?? '')}|${String(text ?? '')
+    .trim()
+    .toLowerCase()}`;
 
 // Appends what is new; every stored entry is kept exactly as stored (an entry
 // that is not an object, or has no `by`, is passed through untouched). Blank
@@ -48,7 +50,10 @@ export function appendOeEntries(
 // and every reader leaves it out; Undo takes the stamp off again.
 
 export type HxKind = 'disease' | 'surgical';
-export const HX_PREFIX: Record<HxKind, string> = { disease: 'Disease Hx:', surgical: 'Surgical Hx:' };
+export const HX_PREFIX: Record<HxKind, string> = {
+  disease: 'Disease Hx:',
+  surgical: 'Surgical Hx:',
+};
 
 export const isRemoved = (o: Record<string, unknown>): boolean =>
   typeof o.removedAt === 'string' && o.removedAt.length > 0;
@@ -57,9 +62,16 @@ export const isRemoved = (o: Record<string, unknown>): boolean =>
 // the words after the label, case and outer spacing aside. The visit date is
 // NOT part of it: the same history written at two visits is one entry, and
 // taking it off takes off every copy of it.
-const hxKey = (text: unknown): string => String(text ?? '').trim().toLowerCase();
+const hxKey = (text: unknown): string =>
+  String(text ?? '')
+    .trim()
+    .toLowerCase();
 
-function hxMatches(e: unknown, kind: HxKind, key: string): e is Record<string, unknown> {
+function hxMatches(
+  e: unknown,
+  kind: HxKind,
+  key: string,
+): e is Record<string, unknown> {
   if (!e || typeof e !== 'object') return false;
   const t = (e as Record<string, unknown>).text;
   if (typeof t !== 'string' || !t.startsWith(HX_PREFIX[kind])) return false;
@@ -84,12 +96,17 @@ export function setHxRemoved(
     if (!key || !hxMatches(e, kind, key)) return e;
     if (removed && !isRemoved(e)) {
       changed++;
-      return { ...e, removedAt: removed.at, ...(removed.by ? { removedBy: removed.by } : {}) };
+      return {
+        ...e,
+        removedAt: removed.at,
+        ...(removed.by ? { removedBy: removed.by } : {}),
+      };
     }
     if (!removed && isRemoved(e)) {
       changed++;
       const { removedAt: _a, removedBy: _b, ...kept } = e;
-      void _a; void _b;
+      void _a;
+      void _b;
       return kept;
     }
     return e;

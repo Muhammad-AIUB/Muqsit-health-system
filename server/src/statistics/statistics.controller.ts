@@ -23,17 +23,36 @@ export class StatisticsController {
   }
 
   @Get('visits/days')
-  async days(@WorkstationDoctorId() doctorId: string, @Query('month') month?: unknown, @Query('chamber') chamber?: unknown) {
-    return this.stats.visitsByDay(doctorId, await this.scope(doctorId, chamber), month as string | undefined);
+  async days(
+    @WorkstationDoctorId() doctorId: string,
+    @Query('month') month?: unknown,
+    @Query('chamber') chamber?: unknown,
+  ) {
+    return this.stats.visitsByDay(
+      doctorId,
+      await this.scope(doctorId, chamber),
+      month as string | undefined,
+    );
   }
 
   @Get('visits/months')
-  async months(@WorkstationDoctorId() doctorId: string, @Query('year') year?: unknown, @Query('chamber') chamber?: unknown) {
-    return this.stats.visitsByMonth(doctorId, await this.scope(doctorId, chamber), year as string | undefined);
+  async months(
+    @WorkstationDoctorId() doctorId: string,
+    @Query('year') year?: unknown,
+    @Query('chamber') chamber?: unknown,
+  ) {
+    return this.stats.visitsByMonth(
+      doctorId,
+      await this.scope(doctorId, chamber),
+      year as string | undefined,
+    );
   }
 
   @Get('visits/overall')
-  async overall(@WorkstationDoctorId() doctorId: string, @Query('chamber') chamber?: unknown) {
+  async overall(
+    @WorkstationDoctorId() doctorId: string,
+    @Query('chamber') chamber?: unknown,
+  ) {
     return this.stats.overall(doctorId, await this.scope(doctorId, chamber));
   }
 

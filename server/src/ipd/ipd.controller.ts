@@ -43,7 +43,10 @@ export class IpdController {
   }
 
   @Post()
-  create(@WorkstationDoctorId() doctorId: string, @Body() dto: CreateAdmissionDto) {
+  create(
+    @WorkstationDoctorId() doctorId: string,
+    @Body() dto: CreateAdmissionDto,
+  ) {
     return this.ipd.create(doctorId, dto);
   }
 
@@ -91,7 +94,14 @@ export class IpdController {
     @Param('sheetId') sheetId: string,
     @Body() dto: UpdateAnalogueSheetDto,
   ) {
-    return this.ipd.updateAnalogueSheet(doctorId, id, sheetId, ws, actorOf(user, ws), dto);
+    return this.ipd.updateAnalogueSheet(
+      doctorId,
+      id,
+      sheetId,
+      ws,
+      actorOf(user, ws),
+      dto,
+    );
   }
 
   @Delete(':id/analogue/:sheetId')
@@ -102,7 +112,13 @@ export class IpdController {
     @Param('id') id: string,
     @Param('sheetId') sheetId: string,
   ) {
-    return this.ipd.removeAnalogueSheet(doctorId, id, sheetId, ws, actorOf(user, ws));
+    return this.ipd.removeAnalogueSheet(
+      doctorId,
+      id,
+      sheetId,
+      ws,
+      actorOf(user, ws),
+    );
   }
 
   @Post(':id/analogue/:sheetId/restore')
@@ -113,7 +129,13 @@ export class IpdController {
     @Param('id') id: string,
     @Param('sheetId') sheetId: string,
   ) {
-    return this.ipd.restoreAnalogueSheet(doctorId, id, sheetId, ws, actorOf(user, ws));
+    return this.ipd.restoreAnalogueSheet(
+      doctorId,
+      id,
+      sheetId,
+      ws,
+      actorOf(user, ws),
+    );
   }
 
   @Get(':id/events')
@@ -133,7 +155,10 @@ export class IpdController {
     // an assistant's note must read "Assistant", and nobody may label
     // themselves "Doctor" by sending it.
     const actor = actorOf(user, ws);
-    return this.ipd.addEvent(doctorId, id, actor.name, { ...dto, role: actor.role });
+    return this.ipd.addEvent(doctorId, id, actor.name, {
+      ...dto,
+      role: actor.role,
+    });
   }
 }
 

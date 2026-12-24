@@ -32,9 +32,15 @@ function makeService(storedClinical: unknown): Ctx {
   const findFirst = jest.fn().mockResolvedValue(admission);
   const update = jest
     .fn()
-    .mockImplementation(({ data }) => Promise.resolve({ ...admission, ...data }));
+    .mockImplementation(({ data }) =>
+      Promise.resolve({ ...admission, ...data }),
+    );
   const event = jest.fn().mockResolvedValue({ id: 'ev_1' });
-  const tx = { ipdAdmission: { findFirst, update }, ipdEvent: { create: event }, $queryRaw: jest.fn().mockResolvedValue([]) };
+  const tx = {
+    ipdAdmission: { findFirst, update },
+    ipdEvent: { create: event },
+    $queryRaw: jest.fn().mockResolvedValue([]),
+  };
 
   const prisma = {
     $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
@@ -56,15 +62,30 @@ const SHEETS = [
   },
 ];
 
-const OWNER = { doctorId: 'doc_1', name: 'me', role: 'owner' as const, permissions: [] };
-const ASSISTANT = { doctorId: 'doc_1', name: 'ws', role: 'assistant' as const, permissions: [] };
+const OWNER = {
+  doctorId: 'doc_1',
+  name: 'me',
+  role: 'owner' as const,
+  permissions: [],
+};
+const ASSISTANT = {
+  doctorId: 'doc_1',
+  name: 'ws',
+  role: 'assistant' as const,
+  permissions: [],
+};
 const ACTOR = { id: 'usr_1', name: 'Dr Test' };
-const writtenClinical = (update: jest.Mock, call = 0) => update.mock.calls[call][0].data.clinical;
-const writtenSheets = (update: jest.Mock, call = 0) => writtenClinical(update, call).analogueSheets;
+const writtenClinical = (update: jest.Mock, call = 0) =>
+  update.mock.calls[call][0].data.clinical;
+const writtenSheets = (update: jest.Mock, call = 0) =>
+  writtenClinical(update, call).analogueSheets;
 
 describe('IpdService.update — a whole-clinical save must not delete the order-sheet pages', () => {
   it('carries analogueSheets forward when the payload never mentions them', async () => {
-    const { service, update } = makeService({ diagnosis: ['old'], analogueSheets: SHEETS });
+    const { service, update } = makeService({
+      diagnosis: ['old'],
+      analogueSheets: SHEETS,
+    });
 
     await service.update('doc_1', 'adm_1', {
       clinical: { diagnosis: ['febrile convulsion'], plan: ['Bed rest'] },
@@ -90,7 +111,9 @@ describe('IpdService.update — a whole-clinical save must not delete the order-
   it('leaves the payload alone when there is nothing stored to preserve', async () => {
     const { service, update } = makeService({ diagnosis: ['old'] });
 
-    await service.update('doc_1', 'adm_1', { clinical: { diagnosis: ['new'] } } as never);
+    await service.update('doc_1', 'adm_1', {
+      clinical: { diagnosis: ['new'] },
+    } as never);
 
     const written = writtenClinical(update);
     expect(written).toEqual({ diagnosis: ['new'] });
@@ -99,11 +122,16 @@ describe('IpdService.update — a whole-clinical save must not delete the order-
 
   // The column is Json: it can come back as null, or as a shape nobody expects.
   // None of that may throw on a doctor's save.
-  it.each([null, 'a string', [1, 2, 3], 42])('survives a stored clinical of %p', async (stored) => {
-    const { service, update } = makeService(stored);
-    await service.update('doc_1', 'adm_1', { clinical: { diagnosis: ['new'] } } as never);
-    expect(writtenClinical(update)).toEqual({ diagnosis: ['new'] });
-  });
+  it.each([null, 'a string', [1, 2, 3], 42])(
+    'survives a stored clinical of %p',
+    async (stored) => {
+      const { service, update } = makeService(stored);
+      await service.update('doc_1', 'adm_1', {
+        clinical: { diagnosis: ['new'] },
+      } as never);
+      expect(writtenClinical(update)).toEqual({ diagnosis: ['new'] });
+    },
+  );
 
   it('does not touch clinical at all when the payload has no clinical key', async () => {
     const { service, update } = makeService({ analogueSheets: SHEETS });
@@ -130,10 +158,16 @@ describe('IpdService — analogue order-sheet pages', () => {
   const ONE_PAGE = { sheets: [{ url: '/uploads/a.jpg' }] } as never;
 
   it('APPENDS to whatever is stored, so a concurrent upload is never overwritten', async () => {
-    const { service, update } = makeService({ analogueSheets: SHEETS, diagnosis: ['keep me'] });
+    const { service, update } = makeService({
+      analogueSheets: SHEETS,
+      diagnosis: ['keep me'],
+    });
 
     await service.addAnalogueSheets('doc_1', 'adm_1', OWNER, ACTOR, {
-      sheets: [{ url: '/uploads/c.jpg' }, { url: '/uploads/d.jpg', thumbUrl: '/uploads/d-t.jpg' }],
+      sheets: [
+        { url: '/uploads/c.jpg' },
+        { url: '/uploads/d.jpg', thumbUrl: '/uploads/d-t.jpg' },
+      ],
     } as never);
 
     const out = writtenSheets(update);
@@ -172,7 +206,10 @@ describe('IpdService — analogue order-sheet pages', () => {
   });
 
   it('restores a page in place, giving back exactly what was there', async () => {
-    const removed = [{ ...SHEETS[0], removedAt: 't', removedBy: 'usr_1' }, SHEETS[1]];
+    const removed = [
+      { ...SHEETS[0], removedAt: 't', removedBy: 'usr_1' },
+      SHEETS[1],
+    ];
     const { service, update } = makeService({ analogueSheets: removed });
 
     await service.restoreAnalogueSheet('doc_1', 'adm_1', 's1', OWNER, ACTOR);
@@ -194,9 +231,13 @@ describe('IpdService — analogue order-sheet pages', () => {
   });
 
   it('clears a label when given an empty one', async () => {
-    const { service, update } = makeService({ analogueSheets: [{ ...SHEETS[0], label: 'x' }] });
+    const { service, update } = makeService({
+      analogueSheets: [{ ...SHEETS[0], label: 'x' }],
+    });
 
-    await service.updateAnalogueSheet('doc_1', 'adm_1', 's1', OWNER, ACTOR, { label: '' } as never);
+    await service.updateAnalogueSheet('doc_1', 'adm_1', 's1', OWNER, ACTOR, {
+      label: '',
+    } as never);
 
     expect('label' in writtenSheets(update)[0]).toBe(false);
   });
@@ -241,7 +282,12 @@ describe('IpdService — analogue order-sheet pages', () => {
   // built — needs the key. See assertMayEditAnalogue for why it is deliberately
   // not required of assistants.
   it('lets the doctor and assistants in, and holds any other actor to ipd.analogue', async () => {
-    const team = { doctorId: 'doc_1', name: 'ward', role: 'team' as never, permissions: [] };
+    const team = {
+      doctorId: 'doc_1',
+      name: 'ward',
+      role: 'team' as never,
+      permissions: [],
+    };
     const teamWithKey = { ...team, permissions: ['ipd.analogue'] };
 
     for (const ws of [OWNER, ASSISTANT, teamWithKey]) {
@@ -264,11 +310,14 @@ describe('IpdService — analogue order-sheet pages', () => {
     'a string',
     { analogueSheets: 'not a list' },
     { analogueSheets: [null, 7, { noId: 1 }] },
-  ])('starts from an empty list when the stored value is %p', async (stored) => {
-    const { service, update } = makeService(stored);
-    await service.addAnalogueSheets('doc_1', 'adm_1', OWNER, ACTOR, ONE_PAGE);
-    expect(writtenSheets(update)).toHaveLength(1);
-  });
+  ])(
+    'starts from an empty list when the stored value is %p',
+    async (stored) => {
+      const { service, update } = makeService(stored);
+      await service.addAnalogueSheets('doc_1', 'adm_1', OWNER, ACTOR, ONE_PAGE);
+      expect(writtenSheets(update)).toHaveLength(1);
+    },
+  );
 });
 
 // ⚕️ An admission's patientId ties it to a patient RECORD (since 18/10/2026
@@ -278,9 +327,18 @@ describe('IpdService — analogue order-sheet pages', () => {
 // widens access exactly like a forged header would (review, 18/10/2026).
 describe('IpdService.create — the patient must be reachable', () => {
   const build = (reachable: boolean) => {
-    const create = jest.fn().mockImplementation(({ data }) => Promise.resolve({ id: 'adm', ...data }));
-    const patientFind = jest.fn().mockResolvedValue(reachable ? { id: 'p1' } : null);
-    const tx = { ipdAdmission: { findFirst: jest.fn().mockResolvedValue(null), create }, $queryRaw: jest.fn().mockResolvedValue([]) };
+    const create = jest
+      .fn()
+      .mockImplementation(({ data }) =>
+        Promise.resolve({ id: 'adm', ...data }),
+      );
+    const patientFind = jest
+      .fn()
+      .mockResolvedValue(reachable ? { id: 'p1' } : null);
+    const tx = {
+      ipdAdmission: { findFirst: jest.fn().mockResolvedValue(null), create },
+      $queryRaw: jest.fn().mockResolvedValue([]),
+    };
     const prisma = {
       $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
       patient: { findFirst: patientFind },
@@ -291,30 +349,40 @@ describe('IpdService.create — the patient must be reachable', () => {
 
   it('links a patient this practice can reach', async () => {
     const { service, create, patientFind } = build(true);
-    await service.create('doc_1', { bed: 'B-3', name: 'Rahim', patientId: 'p1' });
+    await service.create('doc_1', {
+      bed: 'B-3',
+      name: 'Rahim',
+      patientId: 'p1',
+    });
     // The reach is `patientReachWhere` — the ONE definition (own, supervising, or
     // opened with the patient's own code), shared with the patient routes, the OPD
     // queue and prescription create (patients/reach.ts, 16/11/2026).
     const where = patientFind.mock.calls[0][0].where;
     expect(where).toEqual({ id: 'p1', ...patientReachWhere('doc_1') });
     // …and it is still at least the two ways this test used to name:
-    expect(where.OR).toEqual(expect.arrayContaining([
-      { doctorId: 'doc_1' },
-      { supervisors: { some: { doctorId: 'doc_1' } } },
-    ]));
+    expect(where.OR).toEqual(
+      expect.arrayContaining([
+        { doctorId: 'doc_1' },
+        { supervisors: { some: { doctorId: 'doc_1' } } },
+      ]),
+    );
     expect(create).toHaveBeenCalledTimes(1);
   });
 
   it("refuses another practice's patient, and admits nobody", async () => {
     const { service, create } = build(false);
-    await expect(service.create('doc_1', { bed: 'B-3', name: 'Rahim', patientId: 'p9' })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.create('doc_1', { bed: 'B-3', name: 'Rahim', patientId: 'p9' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(create).not.toHaveBeenCalled();
   });
 
   // Second review, 18/10/2026: an empty id skipped the check.
   it('refuses an empty patientId instead of skipping the check', async () => {
     const { service, create } = build(false);
-    await expect(service.create('doc_1', { bed: 'B-3', name: 'Rahim', patientId: '' })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.create('doc_1', { bed: 'B-3', name: 'Rahim', patientId: '' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(create).not.toHaveBeenCalled();
   });
 

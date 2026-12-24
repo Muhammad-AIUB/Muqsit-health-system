@@ -11,11 +11,17 @@ describe('PatientChatService.listMessages', () => {
       { id: 'm2', authorId: 'u2', createdAt: new Date('2026-09-29T10:02:00Z') },
     ]);
     const prisma = {
-      patient: { findUnique: jest.fn().mockResolvedValue({ id: 'p1', doctorId: 'd1' }) },
+      patient: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'p1', doctorId: 'd1' }),
+      },
       patientChatMessage: { findMany },
     } as unknown as PrismaService;
 
-    const rows = await new PatientChatService(prisma).listMessages('p1', 'u1', 'd1');
+    const rows = await new PatientChatService(prisma).listMessages(
+      'p1',
+      'u1',
+      'd1',
+    );
 
     expect(findMany.mock.calls[0][0].orderBy).toEqual({ createdAt: 'desc' });
     expect(rows.map((r) => r.id)).toEqual(['m2', 'm3']);
@@ -31,7 +37,9 @@ describe('PatientChatService.removeSupervisor', () => {
   const make = (draftDelete: jest.Mock) => {
     const linkDelete = jest.fn().mockResolvedValue({ count: 1 });
     const prisma = {
-      patient: { findUnique: jest.fn().mockResolvedValue({ doctorId: 'owner' }) },
+      patient: {
+        findUnique: jest.fn().mockResolvedValue({ doctorId: 'owner' }),
+      },
       patientSupervisor: { deleteMany: linkDelete },
       supervisedDraft: { deleteMany: draftDelete },
     } as unknown as PrismaService;
@@ -40,11 +48,20 @@ describe('PatientChatService.removeSupervisor', () => {
 
   it('takes the link away even when the parked-visit table is missing', async () => {
     const { Prisma } = jest.requireActual('@prisma/client');
-    const missing = new Prisma.PrismaClientKnownRequestError('missing', { code: 'P2021', clientVersion: 'x' });
+    const missing = new Prisma.PrismaClientKnownRequestError('missing', {
+      code: 'P2021',
+      clientVersion: 'x',
+    });
     const { service, linkDelete } = make(jest.fn().mockRejectedValue(missing));
-    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-    await expect(service.removeSupervisor('p1', 'owner', 'sup')).resolves.toEqual({ doctorId: 'sup' });
-    expect(linkDelete).toHaveBeenCalledWith({ where: { patientId: 'p1', doctorId: 'sup' } });
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    await expect(
+      service.removeSupervisor('p1', 'owner', 'sup'),
+    ).resolves.toEqual({ doctorId: 'sup' });
+    expect(linkDelete).toHaveBeenCalledWith({
+      where: { patientId: 'p1', doctorId: 'sup' },
+    });
     warn.mockRestore();
   });
 
@@ -52,7 +69,8 @@ describe('PatientChatService.removeSupervisor', () => {
     const draftDelete = jest.fn().mockResolvedValue({ count: 1 });
     const { service } = make(draftDelete);
     await service.removeSupervisor('p1', 'owner', 'sup');
-    expect(draftDelete).toHaveBeenCalledWith({ where: { patientId: 'p1', doctorId: 'sup' } });
+    expect(draftDelete).toHaveBeenCalledWith({
+      where: { patientId: 'p1', doctorId: 'sup' },
+    });
   });
 });
-

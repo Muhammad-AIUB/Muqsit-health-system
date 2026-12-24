@@ -11,7 +11,10 @@ import { Transform } from 'class-transformer';
 
 // A ward name is matched exactly (per practice) and printed on admissions, so
 // trim it here rather than storing "Ward 3" and " Ward 3" as two wards.
-const trim = () => Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value));
+const trim = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  );
 
 export class CreateWardDto {
   @trim()

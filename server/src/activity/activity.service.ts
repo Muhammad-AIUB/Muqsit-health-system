@@ -24,7 +24,11 @@ export class ActivityService {
   // scoping ever looks wrong, fix `WorkstationGuard`, which is the one place
   // that is allowed to decide whose practice a request acts on.
 
-  async create(doctorId: string, actorName: string, dto: CreateActivityDto): Promise<ActivityLog> {
+  async create(
+    doctorId: string,
+    actorName: string,
+    dto: CreateActivityDto,
+  ): Promise<ActivityLog> {
     return this.prisma.activityLog.create({
       data: {
         doctorId,
@@ -42,13 +46,20 @@ export class ActivityService {
   // Most recent first, capped — the feed shows a rolling window, shared across
   // the whole practice (doctor + assistants). When `patientId` is given, it's
   // scoped to that one patient's entries.
-  async list(doctorId: string, limit = 50, patientId?: string): Promise<ActivityLog[]> {
+  async list(
+    doctorId: string,
+    limit = 50,
+    patientId?: string,
+  ): Promise<ActivityLog[]> {
     return this.prisma.activityLog.findMany({
       where: { doctorId, ...(patientId ? { patientId } : {}) },
       orderBy: { createdAt: 'desc' },
       // A non-numeric ?limit= arrives as NaN, which slips past min/max and
       // makes Prisma throw a 500 — fall back to the default instead.
-      take: Math.min(Math.max(Number.isFinite(limit) ? Math.trunc(limit) : 50, 1), 200),
+      take: Math.min(
+        Math.max(Number.isFinite(limit) ? Math.trunc(limit) : 50, 1),
+        200,
+      ),
     });
   }
 }

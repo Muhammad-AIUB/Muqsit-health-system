@@ -37,7 +37,9 @@ export class MirrorController {
     return subject.asObservable().pipe(
       // First event tells the client its own connId (so it can be excluded from
       // its own broadcasts).
-      startWith({ data: JSON.stringify({ type: 'hello', payload: { connId } }) }),
+      startWith({
+        data: JSON.stringify({ type: 'hello', payload: { connId } }),
+      }),
       map((e) => ({ data: e.data }) as MessageEvent),
       finalize(() => this.mirror.unregister(user.id, connId)),
     );

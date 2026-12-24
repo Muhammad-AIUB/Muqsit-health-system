@@ -29,7 +29,8 @@ export class PatientChatService {
     });
     if (!patient) throw new NotFoundException('Patient not found');
 
-    if (patient.doctorId && patient.doctorId === effectiveDoctorId) return patient;
+    if (patient.doctorId && patient.doctorId === effectiveDoctorId)
+      return patient;
 
     const supervises = await this.prisma.patientSupervisor.findFirst({
       where: { patientId, doctorId: userId },
@@ -48,11 +49,17 @@ export class PatientChatService {
     });
     if (!patient) throw new NotFoundException('Patient not found');
     if (patient.doctorId !== userId)
-      throw new ForbiddenException('Only the owning doctor can manage supervisors.');
+      throw new ForbiddenException(
+        'Only the owning doctor can manage supervisors.',
+      );
   }
 
   // ── Chat ──────────────────────────────────────────────────────────────────
-  async listMessages(patientId: string, userId: string, effectiveDoctorId: string) {
+  async listMessages(
+    patientId: string,
+    userId: string,
+    effectiveDoctorId: string,
+  ) {
     await this.assertAccess(patientId, userId, effectiveDoctorId);
     const rows = await this.prisma.patientChatMessage.findMany({
       where: { patientId },
@@ -87,7 +94,11 @@ export class PatientChatService {
   }
 
   // ── Supervising doctors ───────────────────────────────────────────────────
-  async listSupervisors(patientId: string, userId: string, effectiveDoctorId: string) {
+  async listSupervisors(
+    patientId: string,
+    userId: string,
+    effectiveDoctorId: string,
+  ) {
     await this.assertAccess(patientId, userId, effectiveDoctorId);
     const rows = await this.prisma.patientSupervisor.findMany({
       where: { patientId },
@@ -113,17 +124,16 @@ export class PatientChatService {
 
     const doctor = await this.prisma.user.findFirst({
       where: {
-        OR: [
-          { email: { equals: id, mode: 'insensitive' } },
-          { mobile: id },
-        ],
+        OR: [{ email: { equals: id, mode: 'insensitive' } }, { mobile: id }],
         role: 'professional',
         deletedAt: null,
       },
       select: { id: true, name: true, displayName: true, email: true },
     });
     if (!doctor)
-      throw new BadRequestException('No registered doctor found with that email or mobile.');
+      throw new BadRequestException(
+        'No registered doctor found with that email or mobile.',
+      );
     if (doctor.id === ownerId)
       throw new BadRequestException('You already own this patient.');
 
@@ -141,16 +151,22 @@ export class PatientChatService {
 
   async removeSupervisor(patientId: string, ownerId: string, doctorId: string) {
     await this.assertOwner(patientId, ownerId);
-    await this.prisma.patientSupervisor.deleteMany({ where: { patientId, doctorId } });
+    await this.prisma.patientSupervisor.deleteMany({
+      where: { patientId, doctorId },
+    });
     // Their unprinted visit for this patient goes after the link (19/10/2026):
     // they can no longer reach it, and kept, a re-assignment months later
     // reopened it as that day's visit. After, and on its own: in one
     // transaction, a missing SupervisedDraft table (its SQL applied by hand)
     // failed the whole removal and the supervisor kept access (third review).
     try {
-      await this.prisma.supervisedDraft.deleteMany({ where: { patientId, doctorId } });
+      await this.prisma.supervisedDraft.deleteMany({
+        where: { patientId, doctorId },
+      });
     } catch (e) {
-      this.log.warn(`supervisor ${doctorId} removed from ${patientId}; their parked visit was not: ${String(e)}`);
+      this.log.warn(
+        `supervisor ${doctorId} removed from ${patientId}; their parked visit was not: ${String(e)}`,
+      );
     }
     return { doctorId };
   }
@@ -164,8 +180,14 @@ export class PatientChatService {
       select: {
         patient: {
           select: {
-            id: true, name: true, age: true, ageAsOfYear: true, dob: true,
-            sex: true, mobile: true, hospitalId: true,
+            id: true,
+            name: true,
+            age: true,
+            ageAsOfYear: true,
+            dob: true,
+            sex: true,
+            mobile: true,
+            hospitalId: true,
             doctor: { select: { name: true, displayName: true } },
           },
         },
@@ -175,7 +197,10 @@ export class PatientChatService {
       .filter((r) => r.patient)
       .map((r) => ({
         ...r.patient,
-        ownerName: r.patient!.doctor?.displayName?.trim() || r.patient!.doctor?.name || '',
+        ownerName:
+          r.patient!.doctor?.displayName?.trim() ||
+          r.patient!.doctor?.name ||
+          '',
       }));
   }
 }

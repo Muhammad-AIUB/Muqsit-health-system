@@ -3,7 +3,7 @@
 import { PlusLabel } from "@/components/common/AddCircleButton";
 import ChamberPicker from "@/components/layout/ChamberPicker";
 import { useRef, useState } from "react";
-import { C, colorOf, font } from "@/theme";
+import { C, colorOf } from "@/theme";
 import { btnDisabled, btnPrimary, btnSecondary, inputMd, pageTitle } from "@/theme/styles";
 import { useMuqsit } from "@/context/MuqsitContext";
 import type { Patient } from "@/lib/api";

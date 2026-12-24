@@ -11,7 +11,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AssistantsService } from './assistants.service';
-import { AddAssistantDto, SetDefaultsDto, UpdateAssistantDto } from './dto/assistant.dto';
+import {
+  AddAssistantDto,
+  SetDefaultsDto,
+  UpdateAssistantDto,
+} from './dto/assistant.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import {
   CurrentUser,
@@ -39,7 +43,10 @@ export class AssistantsController {
   }
 
   @Put('defaults')
-  setDefaults(@CurrentUser() user: AuthenticatedUser, @Body() dto: SetDefaultsDto) {
+  setDefaults(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: SetDefaultsDto,
+  ) {
     return this.assistants.setDefaults(user.id, dto);
   }
 

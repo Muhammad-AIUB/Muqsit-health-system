@@ -1,10 +1,23 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
 import { ChambersService } from './chambers.service';
 import { CreateChamberDto, UpdateChamberDto } from './dto/chamber.dto';
 import { UpsertPrescriptionLayoutDto } from '../prescription-layout/dto/prescription-layout.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { WorkstationGuard } from '../workstations/workstation.guard';
-import { ActiveWorkstation, WorkstationDoctorId } from '../workstations/workstation.decorator';
+import {
+  ActiveWorkstation,
+  WorkstationDoctorId,
+} from '../workstations/workstation.decorator';
 import type { Workstation } from '../workstations/workstations.service';
 
 // The practice's OPD chambers (multi-chamber, 01/11/2026). Scoped to the
@@ -22,7 +35,11 @@ export class ChambersController {
   }
 
   @Post()
-  create(@WorkstationDoctorId() doctorId: string, @ActiveWorkstation() ws: Workstation, @Body() dto: CreateChamberDto) {
+  create(
+    @WorkstationDoctorId() doctorId: string,
+    @ActiveWorkstation() ws: Workstation,
+    @Body() dto: CreateChamberDto,
+  ) {
     return this.chambers.create(doctorId, ws, dto.name, dto.address);
   }
 
@@ -38,7 +55,11 @@ export class ChambersController {
 
   // Soft removal (the row and its visits stay).
   @Delete(':id')
-  remove(@WorkstationDoctorId() doctorId: string, @ActiveWorkstation() ws: Workstation, @Param('id') id: string) {
+  remove(
+    @WorkstationDoctorId() doctorId: string,
+    @ActiveWorkstation() ws: Workstation,
+    @Param('id') id: string,
+  ) {
     return this.chambers.remove(doctorId, ws, id);
   }
 
@@ -60,7 +81,11 @@ export class ChambersController {
   }
 
   @Delete(':id/layout')
-  clearLayout(@WorkstationDoctorId() doctorId: string, @ActiveWorkstation() ws: Workstation, @Param('id') id: string) {
+  clearLayout(
+    @WorkstationDoctorId() doctorId: string,
+    @ActiveWorkstation() ws: Workstation,
+    @Param('id') id: string,
+  ) {
     return this.chambers.clearLayout(doctorId, ws, id);
   }
 }

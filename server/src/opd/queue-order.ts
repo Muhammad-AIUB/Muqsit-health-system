@@ -34,7 +34,11 @@ export function renumber(rows: QueueRow[]): PositionUpdate[] {
  *  patient still WAITING in that direction. Someone already seen keeps their
  *  place in the list, and is not moved. `rows` is the day's queue in the order
  *  shown. */
-export function planMove(rows: QueueRow[], id: string, direction: 'up' | 'down'): MovePlan {
+export function planMove(
+  rows: QueueRow[],
+  id: string,
+  direction: 'up' | 'down',
+): MovePlan {
   const from = rows.findIndex((r) => r.id === id);
   if (from < 0) return { ok: false, reason: 'not-found' };
   if (rows[from].status === 'done') return { ok: false, reason: 'done' };

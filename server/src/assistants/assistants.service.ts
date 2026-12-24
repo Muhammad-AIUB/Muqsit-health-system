@@ -6,7 +6,11 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { AddAssistantDto, SetDefaultsDto, UpdateAssistantDto } from './dto/assistant.dto';
+import {
+  AddAssistantDto,
+  SetDefaultsDto,
+  UpdateAssistantDto,
+} from './dto/assistant.dto';
 
 // Shape returned to the client — the link plus the assistant's public
 // profile fields. Never exposes password hashes or unrelated user data.
@@ -41,7 +45,12 @@ export class AssistantsService {
     assistantId: string;
     status: string;
     permissions: string[];
-    assistant: { name: string; email: string; mobile: string | null; profession: string | null };
+    assistant: {
+      name: string;
+      email: string;
+      mobile: string | null;
+      profession: string | null;
+    };
   }): AssistantView {
     return {
       id: row.id,
@@ -60,7 +69,9 @@ export class AssistantsService {
       where: { doctorId },
       orderBy: { createdAt: 'asc' },
       include: {
-        assistant: { select: { name: true, email: true, mobile: true, profession: true } },
+        assistant: {
+          select: { name: true, email: true, mobile: true, profession: true },
+        },
       },
     });
     return rows.map((r) => AssistantsService.view(r));
@@ -93,7 +104,13 @@ export class AssistantsService {
       },
       orderBy: { name: 'asc' },
       take: 10,
-      select: { id: true, name: true, email: true, mobile: true, profession: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        mobile: true,
+        profession: true,
+      },
     });
     return users;
   }
@@ -141,14 +158,23 @@ export class AssistantsService {
           added.forEach((p) => set.add(p));
           removed.forEach((p) => set.delete(p));
           // Only write when the set actually changed.
-          if (set.size !== link.permissions.length || link.permissions.some((p) => !set.has(p))) {
-            await tx.assistant.update({ where: { id: link.id }, data: { permissions: { set: [...set] } } });
+          if (
+            set.size !== link.permissions.length ||
+            link.permissions.some((p) => !set.has(p))
+          ) {
+            await tx.assistant.update({
+              where: { id: link.id },
+              data: { permissions: { set: [...set] } },
+            });
             updatedAssistants += 1;
           }
         }
       }
 
-      return { permissions: updated.assistantDefaultPermissions, updatedAssistants };
+      return {
+        permissions: updated.assistantDefaultPermissions,
+        updatedAssistants,
+      };
     });
   }
 
@@ -162,12 +188,14 @@ export class AssistantsService {
       where: { id: assistantId, role: 'professional' },
       select: { id: true },
     });
-    if (!user) throw new NotFoundException('No registered user found for that account.');
+    if (!user)
+      throw new NotFoundException('No registered user found for that account.');
 
     const existing = await this.prisma.assistant.findUnique({
       where: { doctorId_assistantId: { doctorId, assistantId } },
     });
-    if (existing) throw new ConflictException('This user is already your assistant.');
+    if (existing)
+      throw new ConflictException('This user is already your assistant.');
 
     // New assistants inherit the doctor's current default permission set.
     const { permissions } = await this.getDefaults(doctorId);
@@ -175,23 +203,32 @@ export class AssistantsService {
     const row = await this.prisma.assistant.create({
       data: { doctorId, assistantId, permissions, status: 'active' },
       include: {
-        assistant: { select: { name: true, email: true, mobile: true, profession: true } },
+        assistant: {
+          select: { name: true, email: true, mobile: true, profession: true },
+        },
       },
     });
     return AssistantsService.view(row);
   }
 
-  async update(doctorId: string, id: string, dto: UpdateAssistantDto): Promise<AssistantView> {
+  async update(
+    doctorId: string,
+    id: string,
+    dto: UpdateAssistantDto,
+  ): Promise<AssistantView> {
     await this.ensureOwned(doctorId, id);
     const data: Prisma.AssistantUpdateInput = {};
-    if (dto.permissions !== undefined) data.permissions = { set: dto.permissions };
+    if (dto.permissions !== undefined)
+      data.permissions = { set: dto.permissions };
     if (dto.status !== undefined) data.status = dto.status;
 
     const row = await this.prisma.assistant.update({
       where: { id },
       data,
       include: {
-        assistant: { select: { name: true, email: true, mobile: true, profession: true } },
+        assistant: {
+          select: { name: true, email: true, mobile: true, profession: true },
+        },
       },
     });
     return AssistantsService.view(row);
@@ -204,7 +241,10 @@ export class AssistantsService {
   }
 
   private async ensureOwned(doctorId: string, id: string): Promise<void> {
-    const row = await this.prisma.assistant.findFirst({ where: { id, doctorId }, select: { id: true } });
+    const row = await this.prisma.assistant.findFirst({
+      where: { id, doctorId },
+      select: { id: true },
+    });
     if (!row) throw new NotFoundException('Assistant not found');
   }
 }

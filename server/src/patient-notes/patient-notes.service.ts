@@ -58,13 +58,23 @@ export class PatientNotesService implements OnModuleInit {
     }
   }
 
-  async get(userId: string, workstationDoctorId: string, patientId: string): Promise<PatientNoteView | null> {
+  async get(
+    userId: string,
+    workstationDoctorId: string,
+    patientId: string,
+  ): Promise<PatientNoteView | null> {
     await this.patients.get(workstationDoctorId, patientId); // 404 when unreachable
     const row = await this.prisma.doctorPatientNote.findUnique({
       where: { userId_patientId: { userId, patientId } },
       select: { patientInfo: true, html: true, updatedAt: true },
     });
-    return row ? { patientInfo: row.patientInfo as PatientInfoDto, html: row.html, updatedAt: row.updatedAt } : null;
+    return row
+      ? {
+          patientInfo: row.patientInfo as PatientInfoDto,
+          html: row.html,
+          updatedAt: row.updatedAt,
+        }
+      : null;
   }
 
   /**
@@ -75,29 +85,53 @@ export class PatientNotesService implements OnModuleInit {
    * A missing sharing table must not break the private note: it reads as "not
    * shared" (the migration is applied by hand).
    */
-  async bundle(userId: string, workstationDoctorId: string, patientId: string): Promise<PatientNotesBundle> {
+  async bundle(
+    userId: string,
+    workstationDoctorId: string,
+    patientId: string,
+  ): Promise<PatientNotesBundle> {
     const note = await this.get(userId, workstationDoctorId, patientId);
     let shared = false;
     try {
-      shared = !!(await this.prisma.patientNoteSharing.findUnique({ where: { patientId }, select: { patientId: true } }));
+      shared = !!(await this.prisma.patientNoteSharing.findUnique({
+        where: { patientId },
+        select: { patientId: true },
+      }));
     } catch (e) {
-      this.log.error(`PatientNoteSharing unreadable — notes stay private. Apply manual-patient-note-sharing.sql. Cause: ${String(e)}`);
+      this.log.error(
+        `PatientNoteSharing unreadable — notes stay private. Apply manual-patient-note-sharing.sql. Cause: ${String(e)}`,
+      );
     }
     if (!shared) return { note, shared: false, others: [] };
     const rows = await this.prisma.doctorPatientNote.findMany({
       where: { patientId, userId: { not: userId }, NOT: { html: '' } },
       orderBy: { updatedAt: 'desc' },
-      select: { userId: true, html: true, updatedAt: true, user: { select: { name: true, displayName: true } } },
+      select: {
+        userId: true,
+        html: true,
+        updatedAt: true,
+        user: { select: { name: true, displayName: true } },
+      },
     });
     return {
       note,
       shared: true,
-      others: rows.map((r) => ({ authorId: r.userId, authorName: r.user.displayName || r.user.name, html: withoutSensitive(r.html), updatedAt: r.updatedAt })),
+      others: rows.map((r) => ({
+        authorId: r.userId,
+        authorName: r.user.displayName || r.user.name,
+        html: withoutSensitive(r.html),
+        updatedAt: r.updatedAt,
+      })),
     };
   }
 
   /** Turn sharing on or off for the patient. Reaching the patient is the gate. */
-  async setSharing(userId: string, workstationDoctorId: string, patientId: string, shared: boolean): Promise<{ shared: boolean }> {
+  async setSharing(
+    userId: string,
+    workstationDoctorId: string,
+    patientId: string,
+    shared: boolean,
+  ): Promise<{ shared: boolean }> {
     await this.patients.get(workstationDoctorId, patientId);
     if (shared) {
       await this.prisma.patientNoteSharing.upsert({
@@ -111,7 +145,12 @@ export class PatientNotesService implements OnModuleInit {
     return { shared };
   }
 
-  async save(userId: string, workstationDoctorId: string, patientId: string, dto: SavePatientNoteDto): Promise<PatientNoteView> {
+  async save(
+    userId: string,
+    workstationDoctorId: string,
+    patientId: string,
+    dto: SavePatientNoteDto,
+  ): Promise<PatientNoteView> {
     await this.patients.get(workstationDoctorId, patientId);
     const info: PatientInfoDto = {
       name: dto.patientInfo.name ?? '',
@@ -122,11 +161,20 @@ export class PatientNotesService implements OnModuleInit {
     };
     const row = await this.prisma.doctorPatientNote.upsert({
       where: { userId_patientId: { userId, patientId } },
-      create: { userId, patientId, patientInfo: info as unknown as Prisma.InputJsonValue, html: dto.html },
+      create: {
+        userId,
+        patientId,
+        patientInfo: info as unknown as Prisma.InputJsonValue,
+        html: dto.html,
+      },
       // The patient details stay as they were at the first save.
       update: { html: dto.html },
       select: { patientInfo: true, html: true, updatedAt: true },
     });
-    return { patientInfo: row.patientInfo as PatientInfoDto, html: row.html, updatedAt: row.updatedAt };
+    return {
+      patientInfo: row.patientInfo as PatientInfoDto,
+      html: row.html,
+      updatedAt: row.updatedAt,
+    };
   }
 }

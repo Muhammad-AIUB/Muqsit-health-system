@@ -10,7 +10,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function startOfDhakaDay(now: Date = new Date()): Date {
   const local = now.getTime() + DHAKA_OFFSET_MS;
-  return new Date(local - (((local % DAY_MS) + DAY_MS) % DAY_MS) - DHAKA_OFFSET_MS);
+  return new Date(
+    local - (((local % DAY_MS) + DAY_MS) % DAY_MS) - DHAKA_OFFSET_MS,
+  );
 }
 
 // The Dhaka calendar day an OPD visit is queued for, as `yyyy-mm-dd`
@@ -32,8 +34,13 @@ export function dhakaDayStart(day: string): Date {
 // not one — it would roll over to 2 March if read as a date, and a queue must
 // never be filed under a day the doctor did not mean.
 export function isDayKey(text: unknown): text is string {
-  if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text))
+    return false;
   const [y, m, d] = text.split('-').map(Number);
   const probe = new Date(Date.UTC(y, m - 1, d));
-  return probe.getUTCFullYear() === y && probe.getUTCMonth() === m - 1 && probe.getUTCDate() === d;
+  return (
+    probe.getUTCFullYear() === y &&
+    probe.getUTCMonth() === m - 1 &&
+    probe.getUTCDate() === d
+  );
 }

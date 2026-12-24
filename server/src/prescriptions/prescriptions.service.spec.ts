@@ -23,19 +23,46 @@ const RX = {
   // both of its sources to pick apart.
   advice: ['Insulin as before'],
   items: [
-    { id: 'i1', drug: 'Tablet. Napa 500mg', dose: '1+1+1', duration: '7 days', instruction: '', order: 0, isNote: false },
-    { id: 'i2', drug: 'Review sugar chart', dose: '', duration: '', instruction: '', order: 1, isNote: true },
+    {
+      id: 'i1',
+      drug: 'Tablet. Napa 500mg',
+      dose: '1+1+1',
+      duration: '7 days',
+      instruction: '',
+      order: 0,
+      isNote: false,
+    },
+    {
+      id: 'i2',
+      drug: 'Review sugar chart',
+      dose: '',
+      duration: '',
+      instruction: '',
+      order: 1,
+      isNote: true,
+    },
   ],
 };
 
 const DTO = {
   patientId: 'pt_1',
-  items: [{ drug: 'Tablet. Napa 500mg', dose: '1+1+1', duration: '7 days', instruction: '' }],
+  items: [
+    {
+      drug: 'Tablet. Napa 500mg',
+      dose: '1+1+1',
+      duration: '7 days',
+      instruction: '',
+    },
+  ],
 } as never;
 
 // The write runs in a transaction (a save sent again is answered with the one on
 // record — repeat.ts); `onCommit` marks the moment it resolves.
-function txPrisma(create: jest.Mock, patient: unknown = { id: 'pt_1', doctorId: 'doc_1' }, onCommit?: () => void) {
+function txPrisma(
+  create: jest.Mock,
+  patient: unknown = { id: 'pt_1', doctorId: 'doc_1' },
+  onCommit?: () => void,
+) {
   const tx = {
     $executeRaw: jest.fn().mockResolvedValue(1),
     prescription: { findFirst: jest.fn().mockResolvedValue(null), create },
@@ -59,11 +86,16 @@ function makeService(habitImpl: () => Promise<void>) {
   const recordFrom = jest.fn(habitImpl);
   const habits = { recordFrom } as unknown as RxHabitsService;
   const recordPhrases = jest.fn(async () => {});
-  const phrases = { recordFrom: recordPhrases } as unknown as DoctorPhrasesService;
+  const phrases = {
+    recordFrom: recordPhrases,
+  } as unknown as DoctorPhrasesService;
 
   return {
     service: new PrescriptionsService(prisma, habits, phrases),
-    create, recordFrom, recordPhrases, prisma,
+    create,
+    recordFrom,
+    recordPhrases,
+    prisma,
   };
 }
 
@@ -73,7 +105,9 @@ describe('PrescriptionsService.create — the habit write must never cost the re
   beforeEach(() => {
     // The failure has to be visible to the operator, so assert it is logged —
     // but keep it out of the test output.
-    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -86,7 +120,9 @@ describe('PrescriptionsService.create — the habit write must never cost the re
   });
 
   it('returns the prescription when the habit write REJECTS', async () => {
-    const { service } = makeService(() => Promise.reject(new Error('connection lost')));
+    const { service } = makeService(() =>
+      Promise.reject(new Error('connection lost')),
+    );
     await expect(service.create('doc_1', DTO)).resolves.toBe(RX);
   });
 
@@ -123,9 +159,18 @@ describe('PrescriptionsService.create — the habit write must never cost the re
       }),
     } as unknown as RxHabitsService;
 
-    const phrases = { recordFrom: jest.fn(async () => {}) } as unknown as DoctorPhrasesService;
-    await new PrescriptionsService(prisma, habits, phrases).create('doc_1', DTO);
-    expect(order).toEqual(['prescription.create', 'commit', 'habits.recordFrom']);
+    const phrases = {
+      recordFrom: jest.fn(async () => {}),
+    } as unknown as DoctorPhrasesService;
+    await new PrescriptionsService(prisma, habits, phrases).create(
+      'doc_1',
+      DTO,
+    );
+    expect(order).toEqual([
+      'prescription.create',
+      'commit',
+      'habits.recordFrom',
+    ]);
   });
 
   it('passes the committed prescription id so the patient is not double-counted', async () => {
@@ -141,7 +186,7 @@ describe('PrescriptionsService.create — the habit write must never cost the re
     await service.create('doc_1', DTO);
     expect(recordPhrases).toHaveBeenCalledWith('doc_1', 'pt_1', 'rx_1', {
       advice: ['Insulin as before'],
-      noteTexts: ['Review sugar chart'],   // the medicine line is NOT a phrase
+      noteTexts: ['Review sugar chart'], // the medicine line is NOT a phrase
     });
   });
 
@@ -155,10 +200,14 @@ describe('PrescriptionsService.create — the habit write must never cost the re
   it('still refuses a patient that is neither owned nor supervised', async () => {
     const prisma = txPrisma(jest.fn(), null);
     const habits = { recordFrom: jest.fn() } as unknown as RxHabitsService;
-    const phrases = { recordFrom: jest.fn() } as unknown as DoctorPhrasesService;
+    const phrases = {
+      recordFrom: jest.fn(),
+    } as unknown as DoctorPhrasesService;
     const service = new PrescriptionsService(prisma, habits, phrases);
 
-    await expect(service.create('doc_1', DTO)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.create('doc_1', DTO)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
     expect(habits.recordFrom).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -166,11 +215,38 @@ describe('PrescriptionsService.create — the habit write must never cost the re
   // ⚕️ A save sent again (its answer lost on the way back) is answered with the
   // prescription on record: nothing is written, and nothing is learned twice.
   it('answers a repeat with the stored prescription, writes nothing and learns nothing', async () => {
-    const { service, create, recordFrom, recordPhrases, prisma } = makeService(async () => {});
-    const stored = { ...RX, items: [{ ...RX.items[0], sf: null, isCont: null }], advice: [], chiefComplaints: [], previousComplaints: [], history: [], investigation: [], drugHistory: [], onExamination: [], note: [], plan: [], provisionalDiagnosis: [], associatedIllness: [], finalDiagnosis: [], finalDiagnosisNotes: [], adviceTest: [], followUpNum: null, followUpUnit: null, followUpMandatory: false };
-    (prisma as unknown as { tx: { prescription: { findFirst: jest.Mock } } }).tx.prescription.findFirst.mockResolvedValue(stored);
+    const { service, create, recordFrom, recordPhrases, prisma } = makeService(
+      async () => {},
+    );
+    const stored = {
+      ...RX,
+      items: [{ ...RX.items[0], sf: null, isCont: null }],
+      advice: [],
+      chiefComplaints: [],
+      previousComplaints: [],
+      history: [],
+      investigation: [],
+      drugHistory: [],
+      onExamination: [],
+      note: [],
+      plan: [],
+      provisionalDiagnosis: [],
+      associatedIllness: [],
+      finalDiagnosis: [],
+      finalDiagnosisNotes: [],
+      adviceTest: [],
+      followUpNum: null,
+      followUpUnit: null,
+      followUpMandatory: false,
+    };
+    (
+      prisma as unknown as { tx: { prescription: { findFirst: jest.Mock } } }
+    ).tx.prescription.findFirst.mockResolvedValue(stored);
     // …and says it is a repeat, so the client does not log the visit twice.
-    await expect(service.create('doc_1', DTO)).resolves.toEqual({ ...stored, repeat: true });
+    await expect(service.create('doc_1', DTO)).resolves.toEqual({
+      ...stored,
+      repeat: true,
+    });
     expect(create).not.toHaveBeenCalled();
     expect(recordFrom).not.toHaveBeenCalled();
     expect(recordPhrases).not.toHaveBeenCalled();

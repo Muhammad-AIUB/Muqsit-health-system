@@ -80,7 +80,9 @@ export async function loginAs(t: TestApp, user: Pick<User, 'email'>) {
     .post('/api/auth/login')
     .send({ identifier: user.email, password: TEST_PASSWORD });
   if (res.status !== 200) {
-    throw new Error(`login failed for ${user.email}: ${res.status} ${JSON.stringify(res.body)}`);
+    throw new Error(
+      `login failed for ${user.email}: ${res.status} ${JSON.stringify(res.body)}`,
+    );
   }
   return agent;
 }

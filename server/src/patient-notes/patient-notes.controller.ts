@@ -4,7 +4,10 @@ import { SavePatientNoteDto, SetNoteSharingDto } from './dto/patient-note.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { WorkstationGuard } from '../workstations/workstation.guard';
 import { WorkstationDoctorId } from '../workstations/workstation.decorator';
-import { CurrentUser, AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  AuthenticatedUser,
+} from '../auth/decorators/current-user.decorator';
 
 /**
  * ⚕️ Private per-user notes about a patient. The note is keyed by

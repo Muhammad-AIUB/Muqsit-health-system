@@ -36,11 +36,13 @@ export class WorkstationGuard implements CanActivate {
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
-    const req = ctx.switchToHttp().getRequest<Request & {
-      user?: Partial<AuthenticatedUser>;
-      workstation?: Workstation;
-      workstationDoctorId?: string;
-    }>();
+    const req = ctx.switchToHttp().getRequest<
+      Request & {
+        user?: Partial<AuthenticatedUser>;
+        workstation?: Workstation;
+        workstationDoctorId?: string;
+      }
+    >();
 
     const userId = req.user?.id;
     if (!userId) return true; // auth is enforced by JwtAuthGuard; nothing to scope
@@ -49,14 +51,22 @@ export class WorkstationGuard implements CanActivate {
     const requested = Array.isArray(raw) ? raw[0] : raw;
 
     if (!requested || requested === userId) {
-      req.workstation = { doctorId: userId, name: 'My workspace', role: 'owner', permissions: [] };
+      req.workstation = {
+        doctorId: userId,
+        name: 'My workspace',
+        role: 'owner',
+        permissions: [],
+      };
       req.workstationDoctorId = userId;
       // JwtStrategy has just read this doctor's own row: no second query.
       this.refuseWhenOff(ctx, req.user, req.user);
       return true;
     }
 
-    const { subscription, ...ws } = await this.workstations.resolve(userId, requested); // throws 403 if not allowed
+    const { subscription, ...ws } = await this.workstations.resolve(
+      userId,
+      requested,
+    ); // throws 403 if not allowed
     req.workstation = ws;
     req.workstationDoctorId = ws.doctorId;
     this.refuseWhenOff(ctx, req.user, subscription);

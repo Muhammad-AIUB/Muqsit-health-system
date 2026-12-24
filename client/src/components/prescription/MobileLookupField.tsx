@@ -1,6 +1,6 @@
 "use client";
 
-import { C, font } from "@/theme";
+import { C } from "@/theme";
 import { inputSm, fieldLabel, btnSecondary } from "@/theme/styles";
 import { useMuqsit } from "@/context/MuqsitContext";
 import PatientMobileLookup from "./PatientMobileLookup";

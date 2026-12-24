@@ -11,8 +11,19 @@ describe('ChambersService.resolve', () => {
   ];
   const prisma = {
     opdChamber: {
-      findFirst: jest.fn(async ({ where }: { where: { id: string; doctorId: string; removedAt: null } }) =>
-        rows.find((r) => r.id === where.id && r.doctorId === where.doctorId && r.removedAt === null) ?? null),
+      findFirst: jest.fn(
+        async ({
+          where,
+        }: {
+          where: { id: string; doctorId: string; removedAt: null };
+        }) =>
+          rows.find(
+            (r) =>
+              r.id === where.id &&
+              r.doctorId === where.doctorId &&
+              r.removedAt === null,
+          ) ?? null,
+      ),
     },
   };
   const svc = new ChambersService(prisma as never);
@@ -28,9 +39,13 @@ describe('ChambersService.resolve', () => {
   it('another live chamber of the practice is its id', async () => {
     await expect(svc.resolve('d1', 'ibn')).resolves.toBe('ibn');
   });
-  it.each([['a removed chamber', 'gone'], ["another practice's chamber", 'theirs'], ['a made-up id', 'nope']])(
-    '%s is 404, never the default', async (_w, id) => {
-      await expect(svc.resolve('d1', id)).rejects.toBeInstanceOf(NotFoundException);
-    },
-  );
+  it.each([
+    ['a removed chamber', 'gone'],
+    ["another practice's chamber", 'theirs'],
+    ['a made-up id', 'nope'],
+  ])('%s is 404, never the default', async (_w, id) => {
+    await expect(svc.resolve('d1', id)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
 });

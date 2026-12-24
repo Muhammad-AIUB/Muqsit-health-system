@@ -84,11 +84,27 @@ export class MedicinesService {
    * not look like "this medicine has no price".
    */
   async byBrand(words: string[]): Promise<{ rows: PricedRow[] }> {
-    const asked = [...new Set((words ?? []).map((w) => String(w ?? '').trim().toLowerCase()).filter(Boolean))];
+    const asked = [
+      ...new Set(
+        (words ?? [])
+          .map((w) =>
+            String(w ?? '')
+              .trim()
+              .toLowerCase(),
+          )
+          .filter(Boolean),
+      ),
+    ];
     if (asked.length === 0) return { rows: [] };
     const rows = await catalogueRowsByBrandWord(this.prisma, asked);
     return {
-      rows: rows.map((r) => ({ brandName: r.brandName, genericName: r.genericName, dosageForm: r.dosageForm, strength: r.strength, priceRaw: r.priceRaw })),
+      rows: rows.map((r) => ({
+        brandName: r.brandName,
+        genericName: r.genericName,
+        dosageForm: r.dosageForm,
+        strength: r.strength,
+        priceRaw: r.priceRaw,
+      })),
     };
   }
 }

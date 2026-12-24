@@ -51,7 +51,9 @@ describe('a write waiting behind a row lock', () => {
 
     const res = await link;
     expect(res.status).toBe(201);
-    const after = await t.prisma.patient.findUniqueOrThrow({ where: { id: existing.id } });
+    const after = await t.prisma.patient.findUniqueOrThrow({
+      where: { id: existing.id },
+    });
     const tree = (after.familyMembers ?? []) as Array<{ name: string }>;
     expect(tree.map((m) => m.name)).toContain('Made-up Son');
   });

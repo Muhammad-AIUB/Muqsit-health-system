@@ -49,14 +49,18 @@ function pathOf(node: ts.Expression): string | null {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
     raw = node.text;
   } else if (ts.isTemplateExpression(node)) {
-    raw = node.head.text + node.templateSpans.map((s) => HOLE + s.literal.text).join('');
+    raw =
+      node.head.text +
+      node.templateSpans.map((s) => HOLE + s.literal.text).join('');
   } else {
     return null;
   }
   raw = raw.split('?')[0];
   // `/x/${id}` is a path parameter; `/x${cond ? "?a=b" : ""}` is a glued-on
   // query string and is dropped. A hole anywhere else is not resolvable.
-  raw = raw.replace(new RegExp(`/${HOLE}(?=/|$)`, 'g'), '/:p').replace(new RegExp(`${HOLE}+$`), '');
+  raw = raw
+    .replace(new RegExp(`/${HOLE}(?=/|$)`, 'g'), '/:p')
+    .replace(new RegExp(`${HOLE}+$`), '');
   if (raw.includes(HOLE)) return null;
   return `/api${raw.replace(/\/+$/, '')}`;
 }
@@ -77,18 +81,25 @@ function literalValues(type: ts.Type): string[] | null {
  * path per value — `/files/${kind}` is `/files/permission` AND `/files/dicom`,
  * and each of them has to be served; any other hole is `:p`, as in `pathOf`.
  */
-function pathsOf(node: ts.Expression, checker: ts.TypeChecker): (string | null)[] {
+function pathsOf(
+  node: ts.Expression,
+  checker: ts.TypeChecker,
+): (string | null)[] {
   const base = pathOf(node);
   if (base === null || !ts.isTemplateExpression(node)) return [base];
   // The j-th `:p` segment of `base` came from the j-th hole: a hole that was not
   // a whole segment (a glued-on query string) was dropped, and only after the
   // last whole-segment one; any other made the path unresolvable (null above).
-  const values = node.templateSpans.map((s) => literalValues(checker.getTypeAtLocation(s.expression)));
+  const values = node.templateSpans.map((s) =>
+    literalValues(checker.getTypeAtLocation(s.expression)),
+  );
   let hole = 0;
   let paths = [''];
   base.split('/').forEach((seg, i) => {
     const options = seg === ':p' ? (values[hole++] ?? [':p']) : [seg];
-    paths = paths.flatMap((p) => options.map((o) => (i === 0 ? o : `${p}/${o}`)));
+    paths = paths.flatMap((p) =>
+      options.map((o) => (i === 0 ? o : `${p}/${o}`)),
+    );
   });
   return paths;
 }
@@ -99,12 +110,22 @@ export function readClientApi(): ClientApi {
   const parsed = ts.parseJsonConfigFileContent(cfg.config, ts.sys, CLIENT);
   const program = ts.createProgram({
     rootNames: [CLIENT_API_FILE],
-    options: { ...parsed.options, noEmit: true, incremental: false, composite: false, plugins: undefined },
+    options: {
+      ...parsed.options,
+      noEmit: true,
+      incremental: false,
+      composite: false,
+      plugins: undefined,
+    },
   });
   const checker = program.getTypeChecker();
-  const sf = program.getSourceFiles().find(
-    (f) => f.fileName.replace(/\\/g, '/').toLowerCase() === CLIENT_API_FILE.replace(/\\/g, '/').toLowerCase(),
-  );
+  const sf = program
+    .getSourceFiles()
+    .find(
+      (f) =>
+        f.fileName.replace(/\\/g, '/').toLowerCase() ===
+        CLIENT_API_FILE.replace(/\\/g, '/').toLowerCase(),
+    );
   if (!sf) throw new Error(`could not load ${CLIENT_API_FILE}`);
 
   const where = (node: ts.Node): string => {
@@ -135,7 +156,8 @@ export function readClientApi(): ClientApi {
               continue;
             }
             if (p.name.text === 'method') {
-              if (ts.isStringLiteralLike(p.initializer)) method = p.initializer.text.toUpperCase();
+              if (ts.isStringLiteralLike(p.initializer))
+                method = p.initializer.text.toUpperCase();
               else optsReadable = false;
             }
             if (p.name.text === 'body') {
@@ -157,7 +179,8 @@ export function readClientApi(): ClientApi {
         }
       }
       // The recursive retry inside apiFetch itself forwards `path, options`.
-      const isSelfRetry = ts.isIdentifier(pathArg) && !!opts && ts.isIdentifier(opts);
+      const isSelfRetry =
+        ts.isIdentifier(pathArg) && !!opts && ts.isIdentifier(opts);
       if (!isSelfRetry) {
         for (const path of pathsOf(pathArg, checker)) {
           calls.push({
@@ -175,7 +198,8 @@ export function readClientApi(): ClientApi {
   };
   visit(sf);
 
-  const NULLISH = ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void;
+  const NULLISH =
+    ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void;
 
   const elementOf = (type: ts.Type): ts.Type => {
     let t = type;
@@ -200,21 +224,32 @@ export function readClientApi(): ClientApi {
     if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) {
       return { kind: 'opaque', why: checker.typeToString(type) };
     }
-    if (type.flags & ts.TypeFlags.TypeParameter) return { kind: 'opaque', why: 'type parameter' };
+    if (type.flags & ts.TypeFlags.TypeParameter)
+      return { kind: 'opaque', why: 'type parameter' };
     if (type.isUnion()) {
-      const members = type.types.filter((m) => !(m.flags & NULLISH)).map(shapeOf);
+      const members = type.types
+        .filter((m) => !(m.flags & NULLISH))
+        .map(shapeOf);
       const opaque = members.find((m) => m.kind === 'opaque');
       if (opaque) return opaque;
-      const objects = members.filter((m) => m.kind === 'object') as Extract<Shape, { kind: 'object' }>[];
+      const objects = members.filter((m) => m.kind === 'object') as Extract<
+        Shape,
+        { kind: 'object' }
+      >[];
       if (!objects.length) return { kind: 'scalar' };
       const props = new Map<string, { type: ts.Type; at: string }>();
-      for (const o of objects) for (const [k, v] of o.props) if (!props.has(k)) props.set(k, v);
+      for (const o of objects)
+        for (const [k, v] of o.props) if (!props.has(k)) props.set(k, v);
       return { kind: 'object', props };
     }
-    if (!(type.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection))) return { kind: 'scalar' };
+    if (!(type.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection)))
+      return { kind: 'scalar' };
     const symbols = checker.getPropertiesOfType(type);
     if (!symbols.length && checker.getIndexInfosOfType(type).length) {
-      return { kind: 'opaque', why: `index signature (${checker.typeToString(type)})` };
+      return {
+        kind: 'opaque',
+        why: `index signature (${checker.typeToString(type)})`,
+      };
     }
     const props = new Map<string, { type: ts.Type; at: string }>();
     for (const s of symbols) {
@@ -233,6 +268,9 @@ export function readClientApi(): ClientApi {
     shapeOf,
     elementOf,
     typeOf: (node) => checker.getTypeAtLocation(node),
-    typeName: (type) => checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation).slice(0, 80),
+    typeName: (type) =>
+      checker
+        .typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation)
+        .slice(0, 80),
   };
 }

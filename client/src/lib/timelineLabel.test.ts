@@ -1635,7 +1635,6 @@ describe("nameLines — free text (a symptom, a test's name)", () => {
 describe("nameLines — for any name", () => {
   const word = fc.stringMatching(/^[A-Za-z0-9.+/()%-]{1,14}$/);
   const anyName = fc.array(word, { minLength: 1, maxLength: 8 }).map((ws) => ws.join(" "));
-  const strip = (s: string) => s.replace(/^…/, "").replace(/…$/, "");
 
   it("never more than two lines, and none longer than the column", () => {
     fc.assert(

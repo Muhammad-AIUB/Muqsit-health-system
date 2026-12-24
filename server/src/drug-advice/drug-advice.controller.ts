@@ -1,9 +1,19 @@
-import { Body, Controller, ForbiddenException, Get, Put, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
 import { DrugAdviceService } from './drug-advice.service';
 import { SaveDrugAdviceDto } from './dto/drug-advice.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { WorkstationGuard } from '../workstations/workstation.guard';
-import { ActiveWorkstation, WorkstationDoctorId } from '../workstations/workstation.decorator';
+import {
+  ActiveWorkstation,
+  WorkstationDoctorId,
+} from '../workstations/workstation.decorator';
 import type { Workstation } from '../workstations/workstations.service';
 
 /**

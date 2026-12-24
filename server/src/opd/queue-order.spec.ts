@@ -9,9 +9,20 @@ import { planMove, renumber, type QueueRow } from './queue-order';
 //   - rows an older build wrote with no position are numbered in the order shown
 //     before anything is moved, so the order the doctor saw is the one kept.
 
-const waiting = (id: string, position: number | null): QueueRow => ({ id, position, status: 'waiting' });
-const done = (id: string, position: number | null): QueueRow => ({ id, position, status: 'done' });
-const apply = (rows: QueueRow[], updates: { id: string; position: number }[]) => {
+const waiting = (id: string, position: number | null): QueueRow => ({
+  id,
+  position,
+  status: 'waiting',
+});
+const done = (id: string, position: number | null): QueueRow => ({
+  id,
+  position,
+  status: 'done',
+});
+const apply = (
+  rows: QueueRow[],
+  updates: { id: string; position: number }[],
+) => {
   const next = new Map(updates.map((u) => [u.id, u.position]));
   return rows
     .map((r) => ({ id: r.id, position: next.get(r.id) ?? r.position }))
@@ -52,15 +63,24 @@ describe('planMove', () => {
   });
 
   it('a patient already seen is not moved', () => {
-    expect(planMove([waiting('a', 1), done('b', 2)], 'b', 'up')).toEqual({ ok: false, reason: 'done' });
+    expect(planMove([waiting('a', 1), done('b', 2)], 'b', 'up')).toEqual({
+      ok: false,
+      reason: 'done',
+    });
   });
 
   it('with only seen patients above, a waiting patient is at the edge', () => {
-    expect(planMove([done('a', 1), waiting('b', 2)], 'b', 'up')).toEqual({ ok: false, reason: 'edge' });
+    expect(planMove([done('a', 1), waiting('b', 2)], 'b', 'up')).toEqual({
+      ok: false,
+      reason: 'edge',
+    });
   });
 
   it('an unknown id is not found', () => {
-    expect(planMove(rows, 'zzz', 'up')).toEqual({ ok: false, reason: 'not-found' });
+    expect(planMove(rows, 'zzz', 'up')).toEqual({
+      ok: false,
+      reason: 'not-found',
+    });
   });
 
   it('numbers rows with no position in the order shown, then moves', () => {
@@ -82,7 +102,9 @@ describe('renumber', () => {
   });
 
   it('closes a gap, keeping the order', () => {
-    expect(renumber([waiting('a', 1), waiting('b', 5)])).toEqual([{ id: 'b', position: 2 }]);
+    expect(renumber([waiting('a', 1), waiting('b', 5)])).toEqual([
+      { id: 'b', position: 2 },
+    ]);
   });
 
   it('numbers rows that have none, in the order given', () => {

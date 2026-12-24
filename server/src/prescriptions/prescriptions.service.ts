@@ -19,7 +19,10 @@ export class PrescriptionsService {
     private readonly phrases: DoctorPhrasesService,
   ) {}
 
-  async create(doctorId: string, dto: CreatePrescriptionDto): Promise<Prescription> {
+  async create(
+    doctorId: string,
+    dto: CreatePrescriptionDto,
+  ): Promise<Prescription> {
     // The patient must belong to this doctor OR be supervised by them (4.docx —
     // a supervising doctor prescribes fresh; the row carries their own doctorId,
     // so each doctor's prescriptions stay scoped to themselves).
@@ -43,11 +46,16 @@ export class PrescriptionsService {
     const { rx, repeat } = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`rx:${doctorId}:${patientId}`}))`;
       const latest = await tx.prescription.findFirst({
-        where: { doctorId, patientId, createdAt: { gte: new Date(Date.now() - REPEAT_WINDOW_MS) } },
+        where: {
+          doctorId,
+          patientId,
+          createdAt: { gte: new Date(Date.now() - REPEAT_WINDOW_MS) },
+        },
         orderBy: { createdAt: 'desc' },
         include: { items: { orderBy: { order: 'asc' } } },
       });
-      if (latest && sameContent(latest, fields, lines)) return { rx: latest, repeat: true };
+      if (latest && sameContent(latest, fields, lines))
+        return { rx: latest, repeat: true };
       const created = await tx.prescription.create({
         data: { ...fields, patientId, doctorId, items: { create: lines } },
         include: { items: { orderBy: { order: 'asc' } } },
@@ -55,7 +63,9 @@ export class PrescriptionsService {
       return { rx: created, repeat: false };
     }, ROW_LOCK_TX);
     if (repeat) {
-      this.log.log(`prescription ${rx.id} sent again — answered with the one on record`);
+      this.log.log(
+        `prescription ${rx.id} sent again — answered with the one on record`,
+      );
       // Said, so the client does not write this visit's audit lines twice.
       return { ...rx, repeat: true } as Prescription;
     }
@@ -74,7 +84,8 @@ export class PrescriptionsService {
     //
     // Never allowed to fail the request — the catch is the whole point.
     try {
-      const rxItems = (rx as Prescription & { items?: PrescriptionItem[] }).items ?? [];
+      const rxItems =
+        (rx as Prescription & { items?: PrescriptionItem[] }).items ?? [];
       await this.habits.recordFrom(doctorId, patientId, rx.id, rxItems);
       // The free-text sibling: the ADVICE lines and the ℞ note lines this
       // doctor wrote, learned under the same rules (completed prescriptions
@@ -85,7 +96,9 @@ export class PrescriptionsService {
         noteTexts: rxItems.filter((i) => i.isNote).map((i) => i.drug),
       });
     } catch (e) {
-      this.log.warn(`habit write failed for prescription ${rx.id}: ${String(e)}`);
+      this.log.warn(
+        `habit write failed for prescription ${rx.id}: ${String(e)}`,
+      );
     }
 
     return rx;
@@ -108,6 +121,8 @@ export class PrescriptionsService {
     // A supervisor's own Rx on another practice's patient must not carry
     // that owner's in-progress draft along with the patient row.
     // (The declared return type omits the included relations; the object keeps them.)
-    return rx.patient ? ({ ...rx, patient: forViewer(rx.patient, doctorId) } as Prescription) : rx;
+    return rx.patient
+      ? ({ ...rx, patient: forViewer(rx.patient, doctorId) } as Prescription)
+      : rx;
   }
 }

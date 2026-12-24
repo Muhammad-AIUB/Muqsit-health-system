@@ -6,7 +6,10 @@ import * as request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { MailService } from '../../src/mail/mail.service';
-import { PAYMENT_GATEWAY, PaymentGateway } from '../../src/payments/payment-gateway';
+import {
+  PAYMENT_GATEWAY,
+  PaymentGateway,
+} from '../../src/payments/payment-gateway';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { SmsService } from '../../src/sms/sms.service';
 import { FakeMailService, noThrottleStorage } from './doubles';
@@ -35,7 +38,12 @@ export interface TestApp {
 // failed CI run 48175876707 so; reproduced on node:22, about half the bursts).
 // A server already listening is used as it is and never closed by supertest.
 export async function createTestApp(
-  opts: { throttle?: boolean; sms?: Partial<SmsService>; gateway?: PaymentGateway; port?: number } = {},
+  opts: {
+    throttle?: boolean;
+    sms?: Partial<SmsService>;
+    gateway?: PaymentGateway;
+    port?: number;
+  } = {},
 ): Promise<TestApp> {
   assertTestDbUrl(process.env.DATABASE_URL);
 
@@ -50,7 +58,9 @@ export async function createTestApp(
     builder = builder.overrideProvider(PAYMENT_GATEWAY).useValue(opts.gateway);
   }
   if (!opts.throttle) {
-    builder = builder.overrideProvider(ThrottlerStorage).useValue(noThrottleStorage);
+    builder = builder
+      .overrideProvider(ThrottlerStorage)
+      .useValue(noThrottleStorage);
   }
   const moduleRef = await builder.compile();
 

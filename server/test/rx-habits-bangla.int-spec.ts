@@ -6,7 +6,11 @@ import type { Patient, User } from '@prisma/client';
 import { createTestApp, TestApp } from './support/app';
 import { loginAs, makeDoctor, makePatient } from './support/fixtures';
 import { resetDb } from './support/test-db';
-import { normaliseDrugKey, searchKeyOf, signatureOf } from '../src/rx-habits/normalise';
+import {
+  normaliseDrugKey,
+  searchKeyOf,
+  signatureOf,
+} from '../src/rx-habits/normalise';
 
 // ⚕️ "Your usual" must not learn the same instruction twice because it was
 // written in BAN once and in EN once (physician's decision, 2026-10-14: BAN
@@ -33,9 +37,15 @@ describe('rx-habits — Bangla and English are one habit', () => {
   let P1: Patient, P2: Patient, P3: Patient;
   let d: Browser;
 
-  const save = async (patient: Patient, l: { dose: string; food: string; duration: string }) => {
-    const res = await d.post('/api/prescriptions').send({ patientId: patient.id, items: [line(l)] });
-    if (res.status >= 300) throw new Error(`save failed: ${res.status} ${JSON.stringify(res.body)}`);
+  const save = async (
+    patient: Patient,
+    l: { dose: string; food: string; duration: string },
+  ) => {
+    const res = await d
+      .post('/api/prescriptions')
+      .send({ patientId: patient.id, items: [line(l)] });
+    if (res.status >= 300)
+      throw new Error(`save failed: ${res.status} ${JSON.stringify(res.body)}`);
   };
   const habits = () =>
     t.prisma.doctorRxHabit.findMany({
@@ -93,7 +103,12 @@ describe('rx-habits — Bangla and English are one habit', () => {
     const run = (args: string[] = []) =>
       execFileSync(
         process.execPath,
-        ['-r', preload, join(server, 'scripts', 'rebuild-rx-habits.js'), ...args],
+        [
+          '-r',
+          preload,
+          join(server, 'scripts', 'rebuild-rx-habits.js'),
+          ...args,
+        ],
         { cwd: server, env: process.env, encoding: 'utf8' },
       );
 
@@ -119,14 +134,19 @@ describe('rx-habits — Bangla and English are one habit', () => {
       // OLD ones — Bangla kept as typed.
       await t.prisma.doctorRxHabit.deleteMany({ where: { doctorId: D.id } });
       const US = '\u001F';
-      const old = (l: { dose: string; food: string; duration: string }, flags: { hidden?: boolean; pinned?: boolean }) =>
+      const old = (
+        l: { dose: string; food: string; duration: string },
+        flags: { hidden?: boolean; pinned?: boolean },
+      ) =>
         t.prisma.doctorRxHabit.create({
           data: {
             doctorId: D.id,
             drugKey: normaliseDrugKey(NAPA),
             searchKey: searchKeyOf(NAPA),
             drugLabel: NAPA,
-            signature: [l.dose, l.food, l.duration].map((v) => v.toLowerCase()).join(US),
+            signature: [l.dose, l.food, l.duration]
+              .map((v) => v.toLowerCase())
+              .join(US),
             algoVersion: 1,
             ...l,
             contLines: [],
@@ -155,7 +175,10 @@ describe('rx-habits — Bangla and English are one habit', () => {
       run();
       const rows = await habits();
       expect(rows).toHaveLength(2); // "before meal" (folded) and "after meal" (P3)
-      const before = rows.find((r) => r.food.toLowerCase().includes('before') || r.food.includes('আগে'))!;
+      const before = rows.find(
+        (r) =>
+          r.food.toLowerCase().includes('before') || r.food.includes('আগে'),
+      )!;
       expect(before.patientCount).toBe(2);
       expect(before.hidden).toBe(true); // a dose the doctor hid does not come back
       expect(before.pinned).toBe(true);
@@ -167,9 +190,19 @@ describe('rx-habits — Bangla and English are one habit', () => {
     });
 
     it('is idempotent: a second run leaves the same rows', async () => {
-      const first = (await habits()).map((r) => [r.signature, r.patientCount, r.hidden, r.pinned]);
+      const first = (await habits()).map((r) => [
+        r.signature,
+        r.patientCount,
+        r.hidden,
+        r.pinned,
+      ]);
       run();
-      const second = (await habits()).map((r) => [r.signature, r.patientCount, r.hidden, r.pinned]);
+      const second = (await habits()).map((r) => [
+        r.signature,
+        r.patientCount,
+        r.hidden,
+        r.pinned,
+      ]);
       expect(second).toEqual(first);
     });
   });

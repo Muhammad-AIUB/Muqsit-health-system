@@ -31,7 +31,12 @@ export class MirrorService {
   }
 
   // Fan out to every connection of this user EXCEPT the sender.
-  publish(userId: string, senderConnId: string, type: string, payload: unknown): void {
+  publish(
+    userId: string,
+    senderConnId: string,
+    type: string,
+    payload: unknown,
+  ): void {
     const conns = this.byUser.get(userId);
     if (!conns) return;
     const data = JSON.stringify({ type, payload });

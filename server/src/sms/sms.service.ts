@@ -65,11 +65,19 @@ export class SmsService {
     const started = Date.now();
     const mobile = normaliseBdMobile(to);
     if (!mobile) {
-      return { ok: false, detail: `Not a valid Bangladeshi mobile number: "${to}"`, ms: 0 };
+      return {
+        ok: false,
+        detail: `Not a valid Bangladeshi mobile number: "${to}"`,
+        ms: 0,
+      };
     }
     if (!this.configured) {
       this.logger.log(`[sms:dev] to=${mobile} message=${message}`);
-      return { ok: true, detail: 'SMS not configured — logged to console (dev)', ms: 0 };
+      return {
+        ok: true,
+        detail: 'SMS not configured — logged to console (dev)',
+        ms: 0,
+      };
     }
 
     const body = new URLSearchParams({
@@ -97,13 +105,23 @@ export class SmsService {
       }
 
       if (!res.ok) {
-        return { ok: false, detail: `Gateway returned HTTP ${res.status}`, ms, raw };
+        return {
+          ok: false,
+          detail: `Gateway returned HTTP ${res.status}`,
+          ms,
+          raw,
+        };
       }
       // The gateway answers 200 for business-level failures too (bad key, no
       // balance), so HTTP status alone is not proof of delivery. Treat an
       // explicit error word in the body as failure and surface the body.
       if (/error|fail|invalid|insufficient|unauthor/i.test(raw)) {
-        return { ok: false, detail: `Gateway rejected the message: ${raw}`, ms, raw };
+        return {
+          ok: false,
+          detail: `Gateway rejected the message: ${raw}`,
+          ms,
+          raw,
+        };
       }
       return { ok: true, detail: 'Sent', ms, raw };
     } catch (e) {

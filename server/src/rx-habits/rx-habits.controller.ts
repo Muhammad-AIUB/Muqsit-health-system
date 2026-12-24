@@ -1,10 +1,21 @@
-import { Body, Controller, Get, Param, Patch, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { RxHabitsService } from './rx-habits.service';
 import { UpdateRxHabitDto } from './dto/rx-habit.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { WorkstationGuard } from '../workstations/workstation.guard';
 import { WorkstationDoctorId } from '../workstations/workstation.decorator';
-import { CurrentUser, AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  AuthenticatedUser,
+} from '../auth/decorators/current-user.decorator';
 
 /**
  * Prescribing habit suggestions ("my usual dose") for the ℞ pad.
@@ -32,7 +43,10 @@ export class RxHabitsController {
   // any `:id` route so the two can never collide.
   @Get('all')
   // `?for=ipd` is the IPD sheet's box: what the doctor ordered on the ward first.
-  listAll(@WorkstationDoctorId() doctorId: string, @Query('for') forWard?: string) {
+  listAll(
+    @WorkstationDoctorId() doctorId: string,
+    @Query('for') forWard?: string,
+  ) {
     return this.habits.listAll(doctorId, forWard === 'ipd' ? 'ipd' : 'opd');
   }
 

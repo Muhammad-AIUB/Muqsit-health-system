@@ -21,7 +21,12 @@ const make = (user: unknown, earlier: { createdAt: Date }[] = []) => {
   };
   const users = { findByEmailOrMobile: jest.fn().mockResolvedValue(user) };
   const mail = { sendPasswordResetOtp: jest.fn().mockResolvedValue(undefined) };
-  const service = new PasswordResetService(prisma as never, users as never, mail as never, { get: () => undefined } as never);
+  const service = new PasswordResetService(
+    prisma as never,
+    users as never,
+    mail as never,
+    { get: () => undefined } as never,
+  );
   return { service, prisma, mail };
 };
 
@@ -31,9 +36,15 @@ describe('PasswordResetService.issueCode', () => {
   it('sends the account a code, stored apart from sign-up codes', async () => {
     const { service, prisma, mail } = make(doctor);
     await service.issueCode('01700000000');
-    expect(prisma.emailOtp.create.mock.calls[0][0].data.email).toBe('reset:u1:dr.rahim@gmail.com');
+    expect(prisma.emailOtp.create.mock.calls[0][0].data.email).toBe(
+      'reset:u1:dr.rahim@gmail.com',
+    );
     expect(resetKey(doctor)).not.toBe(doctor.email);
-    expect(mail.sendPasswordResetOtp).toHaveBeenCalledWith('Dr.Rahim@gmail.com', expect.stringMatching(/^\d{6}$/), 10);
+    expect(mail.sendPasswordResetOtp).toHaveBeenCalledWith(
+      'Dr.Rahim@gmail.com',
+      expect.stringMatching(/^\d{6}$/),
+      10,
+    );
   });
 
   it.each([

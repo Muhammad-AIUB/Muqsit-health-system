@@ -18,6 +18,7 @@ export async function resolveChamberScope(
   raw: unknown,
 ): Promise<ChamberScope> {
   if (raw === undefined || raw === '' || raw === 'all') return { kind: 'all' };
-  if (typeof raw !== 'string') throw new BadRequestException('Choose one chamber, or all.');
+  if (typeof raw !== 'string')
+    throw new BadRequestException('Choose one chamber, or all.');
   return { kind: 'one', chamberId: await chambers.resolve(doctorId, raw) };
 }

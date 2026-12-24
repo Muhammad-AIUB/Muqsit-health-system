@@ -35,7 +35,14 @@ describe('/api/revision-notes', () => {
 
   it('is refused without a session', async () => {
     expect((await t.agent().get('/api/revision-notes')).status).toBe(401);
-    expect((await t.agent().put('/api/revision-notes').send({ html: 'x', baseUpdatedAt: null })).status).toBe(401);
+    expect(
+      (
+        await t
+          .agent()
+          .put('/api/revision-notes')
+          .send({ html: 'x', baseUpdatedAt: null })
+      ).status,
+    ).toBe(401);
   });
 
   it('starts with no notebook', async () => {
@@ -45,9 +52,17 @@ describe('/api/revision-notes', () => {
   });
 
   it('saves, reads back, and saves over the copy it was written from', async () => {
-    const first = await a.put('/api/revision-notes').send({ html: '<p><b>Hepatitis B</b> — page 1</p>', baseUpdatedAt: null, expectedUserId: A.id });
+    const first = await a.put('/api/revision-notes').send({
+      html: '<p><b>Hepatitis B</b> — page 1</p>',
+      baseUpdatedAt: null,
+      expectedUserId: A.id,
+    });
     expect(first.status).toBe(200);
-    const second = await a.put('/api/revision-notes').send({ html: '<p>page 2</p>', baseUpdatedAt: first.body.updatedAt, expectedUserId: A.id });
+    const second = await a.put('/api/revision-notes').send({
+      html: '<p>page 2</p>',
+      baseUpdatedAt: first.body.updatedAt,
+      expectedUserId: A.id,
+    });
     expect(second.status).toBe(200);
     const read = await a.get('/api/revision-notes');
     expect(read.body.note.html).toBe('<p>page 2</p>');
@@ -59,25 +74,47 @@ describe('/api/revision-notes', () => {
   // `updatedAt` on (review, 18/10/2026).
   it('refuses a second save from the same copy', async () => {
     const base = (await a.get('/api/revision-notes')).body.note.updatedAt;
-    const one = await a.put('/api/revision-notes').send({ html: '<p>screen one</p>', baseUpdatedAt: base, expectedUserId: A.id });
+    const one = await a.put('/api/revision-notes').send({
+      html: '<p>screen one</p>',
+      baseUpdatedAt: base,
+      expectedUserId: A.id,
+    });
     expect(one.status).toBe(200);
     expect(one.body.updatedAt).not.toBe(base);
-    const two = await a.put('/api/revision-notes').send({ html: '<p>screen two</p>', baseUpdatedAt: base, expectedUserId: A.id });
+    const two = await a.put('/api/revision-notes').send({
+      html: '<p>screen two</p>',
+      baseUpdatedAt: base,
+      expectedUserId: A.id,
+    });
     expect(two.status).toBe(409);
-    expect((await a.get('/api/revision-notes')).body.note.html).toBe('<p>screen one</p>');
+    expect((await a.get('/api/revision-notes')).body.note.html).toBe(
+      '<p>screen one</p>',
+    );
     // Put back what the later cases read.
-    await a.put('/api/revision-notes').send({ html: '<p>page 2</p>', baseUpdatedAt: one.body.updatedAt, expectedUserId: A.id });
+    await a.put('/api/revision-notes').send({
+      html: '<p>page 2</p>',
+      baseUpdatedAt: one.body.updatedAt,
+      expectedUserId: A.id,
+    });
   });
 
   it('refuses a notebook longer than the client sends', async () => {
     const now = (await a.get('/api/revision-notes')).body.note;
-    const res = await a.put('/api/revision-notes').send({ html: 'x'.repeat(2_000_001), baseUpdatedAt: now.updatedAt, expectedUserId: A.id });
+    const res = await a.put('/api/revision-notes').send({
+      html: 'x'.repeat(2_000_001),
+      baseUpdatedAt: now.updatedAt,
+      expectedUserId: A.id,
+    });
     expect(res.status).toBe(400);
   });
 
   it('refuses a save from an older copy and keeps what is stored', async () => {
     const now = (await a.get('/api/revision-notes')).body.note;
-    const stale = await a.put('/api/revision-notes').send({ html: 'from an older screen', baseUpdatedAt: '2020-01-01T00:00:00.000Z', expectedUserId: A.id });
+    const stale = await a.put('/api/revision-notes').send({
+      html: 'from an older screen',
+      baseUpdatedAt: '2020-01-01T00:00:00.000Z',
+      expectedUserId: A.id,
+    });
     expect(stale.status).toBe(409);
     expect(stale.body.message).toMatch(/another screen/);
     expect((await a.get('/api/revision-notes')).body.note).toEqual(now);
@@ -89,15 +126,28 @@ describe('/api/revision-notes', () => {
     const inWs = await as.get('/api/revision-notes').set('X-Workstation', A.id);
     expect(inWs.body).toEqual({ note: null });
     // And writing their own does not touch the doctor's.
-    await as.put('/api/revision-notes').set('X-Workstation', A.id).send({ html: 'assistant notes', baseUpdatedAt: null, expectedUserId: asst.id });
-    expect((await a.get('/api/revision-notes')).body.note.html).toBe('<p>page 2</p>');
+    await as.put('/api/revision-notes').set('X-Workstation', A.id).send({
+      html: 'assistant notes',
+      baseUpdatedAt: null,
+      expectedUserId: asst.id,
+    });
+    expect((await a.get('/api/revision-notes')).body.note.html).toBe(
+      '<p>page 2</p>',
+    );
   });
 
   it('drops a field the DTO does not declare', async () => {
     const now = (await a.get('/api/revision-notes')).body.note;
-    const res = await a.put('/api/revision-notes').send({ html: 'kept', baseUpdatedAt: now.updatedAt, expectedUserId: A.id, userId: asst.id });
+    const res = await a.put('/api/revision-notes').send({
+      html: 'kept',
+      baseUpdatedAt: now.updatedAt,
+      expectedUserId: A.id,
+      userId: asst.id,
+    });
     expect(res.status).toBe(200);
-    expect((await as.get('/api/revision-notes')).body.note.html).toBe('assistant notes');
+    expect((await as.get('/api/revision-notes')).body.note.html).toBe(
+      'assistant notes',
+    );
   });
 
   // ⚕️ Two tabs share one login cookie. Tab A still shows doctor A; doctor B
@@ -106,7 +156,11 @@ describe('/api/revision-notes', () => {
   // yet, so the stale-copy check has nothing to refuse — and A's private text
   // became B's notebook (release review, 18/10/2026).
   it("refuses a save written for another user — nothing lands in the signed-in user's notebook", async () => {
-    const res = await b.put('/api/revision-notes').send({ html: "<p>A's private notes</p>", baseUpdatedAt: null, expectedUserId: A.id });
+    const res = await b.put('/api/revision-notes').send({
+      html: "<p>A's private notes</p>",
+      baseUpdatedAt: null,
+      expectedUserId: A.id,
+    });
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('SIGNED_IN_USER_CHANGED');
     expect(res.body.message).toMatch(/signed in/i);
@@ -116,7 +170,14 @@ describe('/api/revision-notes', () => {
 
   it("an assistant naming the workstation's doctor is refused too — the key is who is signed in", async () => {
     const own = (await as.get('/api/revision-notes')).body.note;
-    const res = await as.put('/api/revision-notes').set('X-Workstation', A.id).send({ html: 'into the doctor?', baseUpdatedAt: own.updatedAt, expectedUserId: A.id });
+    const res = await as
+      .put('/api/revision-notes')
+      .set('X-Workstation', A.id)
+      .send({
+        html: 'into the doctor?',
+        baseUpdatedAt: own.updatedAt,
+        expectedUserId: A.id,
+      });
     expect(res.status).toBe(409);
     expect((await as.get('/api/revision-notes')).body.note).toEqual(own);
     expect((await a.get('/api/revision-notes')).body.note.html).toBe('kept');
@@ -127,7 +188,9 @@ describe('/api/revision-notes', () => {
   // typing; a 400 it would word itself, and stop saving (release review of
   // a2d7b93). So: 409, no code, and words that say what to do.
   it('refuses a save from a page that names no user — 409 in words for the doctor, nothing written', async () => {
-    const res = await b.put('/api/revision-notes').send({ html: 'whose?', baseUpdatedAt: null });
+    const res = await b
+      .put('/api/revision-notes')
+      .send({ html: 'whose?', baseUpdatedAt: null });
     expect(res.status).toBe(409);
     expect(res.body.code).toBeUndefined();
     expect(res.body.message).toMatch(/before an update/i);
@@ -140,9 +203,15 @@ describe('/api/revision-notes', () => {
   // offered in place of A's typing (release review of a2d7b93). A page that
   // names a user is answered for that user only.
   it("refuses a read for a page that names another user — the signed-in user's notebook never reaches it", async () => {
-    const own = await b.put('/api/revision-notes').send({ html: "<p>B's private notes</p>", baseUpdatedAt: null, expectedUserId: B.id });
+    const own = await b.put('/api/revision-notes').send({
+      html: "<p>B's private notes</p>",
+      baseUpdatedAt: null,
+      expectedUserId: B.id,
+    });
     expect(own.status).toBe(200);
-    const res = await b.get('/api/revision-notes').query({ expectedUserId: A.id });
+    const res = await b
+      .get('/api/revision-notes')
+      .query({ expectedUserId: A.id });
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('SIGNED_IN_USER_CHANGED');
     expect(res.body.message).toMatch(/signed in/i);
@@ -151,14 +220,21 @@ describe('/api/revision-notes', () => {
   });
 
   it('reads for a page that names the signed-in user, and as before for one that names nobody', async () => {
-    const named = await b.get('/api/revision-notes').query({ expectedUserId: B.id });
+    const named = await b
+      .get('/api/revision-notes')
+      .query({ expectedUserId: B.id });
     expect(named.status).toBe(200);
     expect(named.body.note.html).toBe("<p>B's private notes</p>");
-    expect((await b.get('/api/revision-notes')).body.note.html).toBe("<p>B's private notes</p>");
+    expect((await b.get('/api/revision-notes')).body.note.html).toBe(
+      "<p>B's private notes</p>",
+    );
   });
 
   it("an assistant's page naming the workstation's doctor is not answered with anyone's notebook", async () => {
-    const res = await as.get('/api/revision-notes').set('X-Workstation', A.id).query({ expectedUserId: A.id });
+    const res = await as
+      .get('/api/revision-notes')
+      .set('X-Workstation', A.id)
+      .query({ expectedUserId: A.id });
     expect(res.status).toBe(409);
     expect(res.body.note).toBeUndefined();
   });

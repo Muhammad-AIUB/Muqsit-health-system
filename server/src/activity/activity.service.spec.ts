@@ -28,7 +28,10 @@ const prismaWith = () => {
   return {
     prisma: {
       activityLog: { findMany, create },
-      assistant: { findFirst: assistantFindFirst, findMany: assistantFindFirst },
+      assistant: {
+        findFirst: assistantFindFirst,
+        findMany: assistantFindFirst,
+      },
     } as unknown as PrismaService,
     findMany,
     create,
@@ -62,7 +65,10 @@ describe('ActivityService — the practice is already resolved', () => {
     const { prisma, assistantFindFirst } = prismaWith();
     const svc = new ActivityService(prisma);
     await svc.list(OWN, 10, 'patient-1');
-    await svc.create(OWN, 'Dr Someone', { section: 'IPD', detail: 'Added a note' });
+    await svc.create(OWN, 'Dr Someone', {
+      section: 'IPD',
+      detail: 'Added a note',
+    });
 
     expect(assistantFindFirst).not.toHaveBeenCalled();
   });

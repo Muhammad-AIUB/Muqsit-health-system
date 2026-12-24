@@ -2,7 +2,11 @@ import { createTestApp, TestApp } from './support/app';
 import { loginAs, makeDoctor } from './support/fixtures';
 import { admissionBody } from './support/fixtures-clinical';
 import { resetDb } from './support/test-db';
-import { normaliseDrugKey, searchKeyOf, signatureOf } from '../src/rx-habits/normalise';
+import {
+  normaliseDrugKey,
+  searchKeyOf,
+  signatureOf,
+} from '../src/rx-habits/normalise';
 
 // GET /api/rx-habits/all?for=ipd — the IPD sheet's "Add Bulk Medicine" list
 // (physician, 24/11/2026): what the doctor ordered on the WARD comes first, the
@@ -23,12 +27,27 @@ describe('GET /api/rx-habits/all?for=ipd', () => {
     await t.close();
   });
 
-  const opdHabit = (doctorId: string, drugLabel: string, patientCount: number) =>
+  const opdHabit = (
+    doctorId: string,
+    drugLabel: string,
+    patientCount: number,
+  ) =>
     t.prisma.doctorRxHabit.create({
       data: {
-        doctorId, drugKey: normaliseDrugKey(drugLabel), searchKey: searchKeyOf(drugLabel), drugLabel,
-        signature: signatureOf({ dose: '1+0+1', food: '', duration: '5 days' }, []),
-        dose: '1+0+1', food: '', duration: '5 days', contLines: [], patientCount, lastUsedAt: new Date(),
+        doctorId,
+        drugKey: normaliseDrugKey(drugLabel),
+        searchKey: searchKeyOf(drugLabel),
+        drugLabel,
+        signature: signatureOf(
+          { dose: '1+0+1', food: '', duration: '5 days' },
+          [],
+        ),
+        dose: '1+0+1',
+        food: '',
+        duration: '5 days',
+        contLines: [],
+        patientCount,
+        lastUsedAt: new Date(),
       },
     });
 
@@ -41,15 +60,36 @@ describe('GET /api/rx-habits/all?for=ipd', () => {
     const sheet = async (items: unknown[]) => {
       const adm = await browser.post('/api/ipd').send(admissionBody());
       expect(adm.status).toBe(201);
-      return browser.patch(`/api/ipd/${adm.body.id}`).send({ clinical: { rxItems: items } });
+      return browser
+        .patch(`/api/ipd/${adm.body.id}`)
+        .send({ clinical: { rxItems: items } });
     };
-    const cef = { drug: CEF, dose: '1+0+1', duration: '5 days', instruction: 'IV' };
+    const cef = {
+      drug: CEF,
+      dose: '1+0+1',
+      duration: '5 days',
+      instruction: 'IV',
+    };
     expect((await sheet([cef])).status).toBe(200);
-    expect((await sheet([cef, { drug: BARCAVIR, dose: '0+0+1', duration: '7 days', instruction: '' }])).status).toBe(200);
+    expect(
+      (
+        await sheet([
+          cef,
+          {
+            drug: BARCAVIR,
+            dose: '0+0+1',
+            duration: '7 days',
+            instruction: '',
+          },
+        ])
+      ).status,
+    ).toBe(200);
 
     const ward = await browser.get('/api/rx-habits/all').query({ for: 'ipd' });
     expect(ward.status).toBe(200);
-    const labels = ward.body.medicines.map((m: { drugLabel: string }) => m.drugLabel);
+    const labels = ward.body.medicines.map(
+      (m: { drugLabel: string }) => m.drugLabel,
+    );
     // … but the ward's own come first: Ceftriaxone (2 admissions), Barcavir (1), then Napa.
     expect(labels).toEqual([CEF, BARCAVIR, NAPA]);
     const bar = ward.body.medicines[1];
@@ -57,7 +97,9 @@ describe('GET /api/rx-habits/all?for=ipd', () => {
     expect(bar.generic).toBe('Entecavir'); // the generic still travels with it
 
     const opd = await browser.get('/api/rx-habits/all');
-    expect(opd.body.medicines.map((m: { drugLabel: string }) => m.drugLabel)).toEqual([NAPA, BARCAVIR]);
+    expect(
+      opd.body.medicines.map((m: { drugLabel: string }) => m.drugLabel),
+    ).toEqual([NAPA, BARCAVIR]);
   });
 
   it("⚕️ never reads another doctor's admissions", async () => {
@@ -65,7 +107,13 @@ describe('GET /api/rx-habits/all?for=ipd', () => {
     const b = await makeDoctor(t.prisma);
     const bb = await loginAs(t, b);
     const adm = await bb.post('/api/ipd').send(admissionBody());
-    await bb.patch(`/api/ipd/${adm.body.id}`).send({ clinical: { rxItems: [{ drug: CEF, dose: '1+0+1', duration: '5 days', instruction: '' }] } });
+    await bb.patch(`/api/ipd/${adm.body.id}`).send({
+      clinical: {
+        rxItems: [
+          { drug: CEF, dose: '1+0+1', duration: '5 days', instruction: '' },
+        ],
+      },
+    });
     const aa = await loginAs(t, a);
     const res = await aa.get('/api/rx-habits/all').query({ for: 'ipd' });
     expect(res.body.medicines).toEqual([]);

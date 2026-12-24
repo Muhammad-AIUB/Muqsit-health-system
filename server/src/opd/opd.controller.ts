@@ -43,30 +43,62 @@ export class OpdController {
 
   // A day's queue, `?date=yyyy-mm-dd` (default today), in the order shown.
   @Get()
-  async list(@WorkstationDoctorId() doctorId: string, @ChamberHeader() raw?: string, @Query('date') date?: string) {
+  async list(
+    @WorkstationDoctorId() doctorId: string,
+    @ChamberHeader() raw?: string,
+    @Query('date') date?: string,
+  ) {
     return this.opd.list(doctorId, date, await this.chamber(doctorId, raw));
   }
 
   @Post()
-  async create(@WorkstationDoctorId() doctorId: string, @ChamberHeader() raw: string | undefined, @Body() dto: CreateOpdVisitDto) {
+  async create(
+    @WorkstationDoctorId() doctorId: string,
+    @ChamberHeader() raw: string | undefined,
+    @Body() dto: CreateOpdVisitDto,
+  ) {
     return this.opd.create(doctorId, dto, await this.chamber(doctorId, raw));
   }
 
   // A day's chamber schedule (start, break, minutes per patient).
   @Get('schedule')
-  async schedule(@WorkstationDoctorId() doctorId: string, @ChamberHeader() raw?: string, @Query('date') date?: string) {
-    return this.opd.getSchedule(doctorId, date, await this.chamber(doctorId, raw));
+  async schedule(
+    @WorkstationDoctorId() doctorId: string,
+    @ChamberHeader() raw?: string,
+    @Query('date') date?: string,
+  ) {
+    return this.opd.getSchedule(
+      doctorId,
+      date,
+      await this.chamber(doctorId, raw),
+    );
   }
 
   @Put('schedule')
-  async saveSchedule(@WorkstationDoctorId() doctorId: string, @ChamberHeader() raw: string | undefined, @Body() dto: SaveOpdScheduleDto) {
-    return this.opd.saveSchedule(doctorId, dto, await this.chamber(doctorId, raw));
+  async saveSchedule(
+    @WorkstationDoctorId() doctorId: string,
+    @ChamberHeader() raw: string | undefined,
+    @Body() dto: SaveOpdScheduleDto,
+  ) {
+    return this.opd.saveSchedule(
+      doctorId,
+      dto,
+      await this.chamber(doctorId, raw),
+    );
   }
 
   // Flag a patient's queue entry incomplete / complete (upsert today's visit).
   @Post('rx-status')
-  async setRxStatus(@WorkstationDoctorId() doctorId: string, @ChamberHeader() raw: string | undefined, @Body() dto: SetRxStatusDto) {
-    return this.opd.setRxStatusByPatient(doctorId, dto, await this.chamber(doctorId, raw));
+  async setRxStatus(
+    @WorkstationDoctorId() doctorId: string,
+    @ChamberHeader() raw: string | undefined,
+    @Body() dto: SetRxStatusDto,
+  ) {
+    return this.opd.setRxStatusByPatient(
+      doctorId,
+      dto,
+      await this.chamber(doctorId, raw),
+    );
   }
 
   @Patch(':id/status')

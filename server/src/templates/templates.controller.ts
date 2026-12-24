@@ -23,17 +23,27 @@ export class TemplatesController {
   constructor(private readonly templates: TemplatesService) {}
 
   @Get()
-  list(@CurrentUser() user: AuthenticatedUser, @Query('category') category?: string) {
+  list(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('category') category?: string,
+  ) {
     return this.templates.list(user.id, category);
   }
 
   @Post()
-  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateTemplateDto) {
+  create(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateTemplateDto,
+  ) {
     return this.templates.create(user.id, dto);
   }
 
   @Patch(':id')
-  update(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: UpdateTemplateDto) {
+  update(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateTemplateDto,
+  ) {
     return this.templates.update(user.id, id, dto);
   }
 

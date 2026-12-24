@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CatalogueRow, catalogueRowsByBrandWord } from '../medicines/catalogue';
@@ -185,7 +190,8 @@ function brandWord(drugLabel: string): string | null {
 
 // Two spellings of one generic — a capital, a space — are one generic.
 const sameGeneric = (a: string, b: string): boolean =>
-  a.replace(/\s+/g, ' ').trim().toLowerCase() === b.replace(/\s+/g, ' ').trim().toLowerCase();
+  a.replace(/\s+/g, ' ').trim().toLowerCase() ===
+  b.replace(/\s+/g, ' ').trim().toLowerCase();
 
 /** Raw row shape returned by the whole-list query. */
 interface AllRow {
@@ -216,10 +222,15 @@ export function sanitiseContLines(value: unknown): HabitLine[] | null {
   if (!Array.isArray(value)) return null;
   const out: HabitLine[] = [];
   for (const entry of value) {
-    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry))
+      return null;
     const e = entry as Record<string, unknown>;
     const { dose, food, duration } = e;
-    if (typeof dose !== 'string' || typeof food !== 'string' || typeof duration !== 'string') {
+    if (
+      typeof dose !== 'string' ||
+      typeof food !== 'string' ||
+      typeof duration !== 'string'
+    ) {
       return null;
     }
     out.push({ dose, food, duration });
@@ -323,8 +334,7 @@ export function blocksFrom(items: RxItemLike[]): HabitBlock[] {
 
 // Escape the LIKE metacharacters so a doctor typing "%" does not match every
 // medicine they have ever prescribed.
-const likePrefix = (s: string): string =>
-  `${s.replace(/([\\%_])/g, '\\$1')}%`;
+const likePrefix = (s: string): string => `${s.replace(/([\\%_])/g, '\\$1')}%`;
 
 @Injectable()
 export class RxHabitsService implements OnModuleInit {
@@ -386,12 +396,18 @@ export class RxHabitsService implements OnModuleInit {
 
     // Which of these blocks has this patient already contributed, on an EARLIER
     // prescription? One query, then a set lookup per block.
-    const priorKeys = await this.priorBlockKeys(doctorId, patientId, prescriptionId);
+    const priorKeys = await this.priorBlockKeys(
+      doctorId,
+      patientId,
+      prescriptionId,
+    );
     const now = new Date();
 
     await this.prisma.$transaction(
       blocks.map((b) => {
-        const isNewPatientForBlock = !priorKeys.has(blockKey(b.drugKey, b.signature));
+        const isNewPatientForBlock = !priorKeys.has(
+          blockKey(b.drugKey, b.signature),
+        );
         return this.prisma.doctorRxHabit.upsert({
           where: {
             doctorId_drugKey_signature: {
@@ -442,13 +458,22 @@ export class RxHabitsService implements OnModuleInit {
       select: {
         items: {
           orderBy: { order: 'asc' },
-          select: { drug: true, dose: true, duration: true, instruction: true, isNote: true, isCont: true, order: true },
+          select: {
+            drug: true,
+            dose: true,
+            duration: true,
+            instruction: true,
+            isNote: true,
+            isCont: true,
+            order: true,
+          },
         },
       },
     });
     const keys = new Set<string>();
     for (const rx of prior) {
-      for (const b of blocksFrom(rx.items)) keys.add(blockKey(b.drugKey, b.signature));
+      for (const b of blocksFrom(rx.items))
+        keys.add(blockKey(b.drugKey, b.signature));
     }
     return keys;
   }
@@ -539,7 +564,9 @@ export class RxHabitsService implements OnModuleInit {
       // partially. Half a taper is worse than no suggestion.
       const contLines = sanitiseContLines(r.contLines);
       if (contLines === null) {
-        this.log.warn(`habit ${r.id} has unreadable contLines — dropped from the response`);
+        this.log.warn(
+          `habit ${r.id} has unreadable contLines — dropped from the response`,
+        );
         continue;
       }
       let g = groups.get(r.drugKey);
@@ -568,7 +595,9 @@ export class RxHabitsService implements OnModuleInit {
       else g.items.push(item);
     }
     // A group left with nothing to show and nothing to restore is not a group.
-    const out = [...groups.values()].filter((g) => g.items.length > 0 || g.hiddenCount > 0);
+    const out = [...groups.values()].filter(
+      (g) => g.items.length > 0 || g.hiddenCount > 0,
+    );
     // ⚕️ Silent HERE, and only here. Without a generic the suggestion behaves
     // like a hand-typed brand, and the ℞ pad has a second, partial source for
     // it: the medicine results loaded for what was typed (`resolveGeneric` on
@@ -577,7 +606,9 @@ export class RxHabitsService implements OnModuleInit {
     try {
       await this.attachGenerics(out);
     } catch (e) {
-      this.log.warn(`generic lookup failed for ${out.length} medicines: ${String(e)}`);
+      this.log.warn(
+        `generic lookup failed for ${out.length} medicines: ${String(e)}`,
+      );
     }
     return out;
   }
@@ -603,7 +634,10 @@ export class RxHabitsService implements OnModuleInit {
    * instead; here one row stands for the medicine, so it is not listed — and
    * the box says how many are not.
    */
-  async listAll(doctorId: string, scope: 'opd' | 'ipd' = 'opd'): Promise<HabitMedicineList> {
+  async listAll(
+    doctorId: string,
+    scope: 'opd' | 'ipd' = 'opd',
+  ): Promise<HabitMedicineList> {
     const rows = await this.prisma.$queryRaw<AllRow[]>`
       WITH ranked AS (
         SELECT h.*, ROW_NUMBER() OVER (
@@ -627,7 +661,9 @@ export class RxHabitsService implements OnModuleInit {
       // Dropped WHOLE, as in the dropdown: half a taper is worse than none.
       const contLines = sanitiseContLines(r.contLines);
       if (contLines === null) {
-        this.log.warn(`habit ${r.id} has unreadable contLines — left out of the bulk list`);
+        this.log.warn(
+          `habit ${r.id} has unreadable contLines — left out of the bulk list`,
+        );
         unreadable++;
         continue;
       }
@@ -659,9 +695,16 @@ export class RxHabitsService implements OnModuleInit {
       });
       const ward = ipdMedicines(admissions);
       const onWard = new Set(ward.map((m) => m.drugKey));
-      const merged = [...ward, ...medicines.filter((m) => !onWard.has(m.drugKey))];
+      const merged = [
+        ...ward,
+        ...medicines.filter((m) => !onWard.has(m.drugKey)),
+      ];
       truncated = truncated || merged.length > MAX_ALL_MEDICINES;
-      medicines.splice(0, medicines.length, ...merged.slice(0, MAX_ALL_MEDICINES));
+      medicines.splice(
+        0,
+        medicines.length,
+        ...merged.slice(0, MAX_ALL_MEDICINES),
+      );
     }
     // ⚕️ NOT caught, unlike in `list()`: the box has no second source for a
     // generic. Offered without the one the catalogue holds for it, a medicine
@@ -765,7 +808,13 @@ export class RxHabitsService implements OnModuleInit {
     targets: { drugKey: string; drugLabel: string; generic?: string }[],
   ): Promise<void> {
     if (targets.length === 0) return;
-    const words = [...new Set(targets.map((g) => brandWord(g.drugLabel)).filter((w): w is string => w !== null))];
+    const words = [
+      ...new Set(
+        targets
+          .map((g) => brandWord(g.drugLabel))
+          .filter((w): w is string => w !== null),
+      ),
+    ];
     if (words.length === 0) return;
 
     const byKey = new Map<string, string>();
@@ -780,7 +829,8 @@ export class RxHabitsService implements OnModuleInit {
         byKey.set(k, m.genericName);
       } else if (!sameGeneric(had, m.genericName)) {
         const met = twoGenerics.get(k) ?? [had];
-        if (!met.some((g) => sameGeneric(g, m.genericName as string))) met.push(m.genericName);
+        if (!met.some((g) => sameGeneric(g, m.genericName as string)))
+          met.push(m.genericName);
         twoGenerics.set(k, met);
       }
     }
@@ -825,7 +875,9 @@ export class RxHabitsService implements OnModuleInit {
     id: string,
     flags: { hidden?: boolean; pinned?: boolean },
   ): Promise<HabitItem> {
-    const row = await this.prisma.doctorRxHabit.findFirst({ where: { id, doctorId } });
+    const row = await this.prisma.doctorRxHabit.findFirst({
+      where: { id, doctorId },
+    });
     if (!row) throw new NotFoundException('Suggestion not found');
 
     const updated = await this.prisma.doctorRxHabit.update({
@@ -837,11 +889,17 @@ export class RxHabitsService implements OnModuleInit {
     });
 
     if (flags.hidden !== undefined && flags.hidden !== row.hidden) {
-      await this.logFlagChange(doctorId, actorName, updated.drugLabel, {
-        dose: updated.dose,
-        food: updated.food,
-        duration: updated.duration,
-      }, flags.hidden);
+      await this.logFlagChange(
+        doctorId,
+        actorName,
+        updated.drugLabel,
+        {
+          dose: updated.dose,
+          food: updated.food,
+          duration: updated.duration,
+        },
+        flags.hidden,
+      );
     }
 
     return {
@@ -898,7 +956,9 @@ export class RxHabitsService implements OnModuleInit {
         },
       });
     } catch (e) {
-      this.log.warn(`habit audit log failed for doctor ${doctorId}: ${String(e)}`);
+      this.log.warn(
+        `habit audit log failed for doctor ${doctorId}: ${String(e)}`,
+      );
     }
   }
 }

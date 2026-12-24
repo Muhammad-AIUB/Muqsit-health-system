@@ -21,7 +21,10 @@ describe('newCode', () => {
 
   it('pads a small number to six digits ("000042", not "42")', () => {
     jest.isolateModules(() => {
-      jest.doMock('crypto', () => ({ ...jest.requireActual('crypto'), randomInt: () => 42 }));
+      jest.doMock('crypto', () => ({
+        ...jest.requireActual('crypto'),
+        randomInt: () => 42,
+      }));
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const fresh = require('./code') as typeof import('./code');
       expect(fresh.newCode()).toBe('000042');
@@ -93,7 +96,9 @@ describe('hashCode / sameHash', () => {
   });
 
   it('a value that joins differently is not the same: "p1:d" + "1" is not "p1" + "d1"', () => {
-    expect(hashCode(S, 'p1:d', '1', '482913')).not.toBe(hashCode(S, 'p1', 'd:1', '482913'));
+    expect(hashCode(S, 'p1:d', '1', '482913')).not.toBe(
+      hashCode(S, 'p1', 'd:1', '482913'),
+    );
   });
 
   it('compares equal hashes as equal and anything else — including another length — as not', () => {
@@ -124,12 +129,23 @@ describe('maskMobile', () => {
 
 describe('ageOf — a COPY of client/src/lib/age.ts (DOB wins; a manual age ticks up a year)', () => {
   const NOW = new Date(2026, 10, 16); // 16 Nov 2026 (local)
-  const p = (over: Partial<{ dob: Date | null; age: number | null; ageAsOfYear: number | null }>) => ({
-    dob: null, age: null, ageAsOfYear: null, ...over,
+  const p = (
+    over: Partial<{
+      dob: Date | null;
+      age: number | null;
+      ageAsOfYear: number | null;
+    }>,
+  ) => ({
+    dob: null,
+    age: null,
+    ageAsOfYear: null,
+    ...over,
   });
 
   it('DOB wins over a manual age', () => {
-    expect(ageOf(p({ dob: new Date(1990, 0, 1), age: 99, ageAsOfYear: 2020 }), NOW)).toBe(36);
+    expect(
+      ageOf(p({ dob: new Date(1990, 0, 1), age: 99, ageAsOfYear: 2020 }), NOW),
+    ).toBe(36);
   });
   it('a birthday not yet reached this year is not counted', () => {
     expect(ageOf(p({ dob: new Date(1990, 11, 25) }), NOW)).toBe(35);
@@ -138,7 +154,9 @@ describe('ageOf — a COPY of client/src/lib/age.ts (DOB wins; a manual age tick
   });
   it('a DOB in the future is not an age (and the manual age is used)', () => {
     expect(ageFromDob(new Date(2027, 0, 1), NOW)).toBeNull();
-    expect(ageOf(p({ dob: new Date(2027, 0, 1), age: 40, ageAsOfYear: 2026 }), NOW)).toBe(40);
+    expect(
+      ageOf(p({ dob: new Date(2027, 0, 1), age: 40, ageAsOfYear: 2026 }), NOW),
+    ).toBe(40);
   });
   it('an invalid date is not an age', () => {
     expect(ageFromDob(new Date('nope'), NOW)).toBeNull();
@@ -170,7 +188,9 @@ describe('codeMessage — what the patient reads', () => {
     expect(m).toContain('10 minutes');
   });
   it('is one GSM-7 message (160) for an ordinary Latin name', () => {
-    expect(codeMessage('482913', 'Dr. Md. Tanvir Ahmed').length).toBeLessThanOrEqual(160);
+    expect(
+      codeMessage('482913', 'Dr. Md. Tanvir Ahmed').length,
+    ).toBeLessThanOrEqual(160);
   });
   it('a name cannot add a line or a control character to the message', () => {
     const m = codeMessage('482913', 'Dr X\r\nYour bank PIN is\u0007 1234');

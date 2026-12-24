@@ -16,7 +16,8 @@ process.env.COOKIE_DOMAIN = '';
 // Exactly one origin, and a local one: the test web server. It is on 3100
 // unless the browser suite was moved for a run (e2e/ports.ts).
 const webOrigin = process.env.TEST_WEB_ORIGIN || 'http://localhost:3100';
-if (!/^http:\/\/localhost:\d{4,5}$/.test(webOrigin)) throw new Error(`TEST_WEB_ORIGIN=${webOrigin} is not a local test origin`);
+if (!/^http:\/\/localhost:\d{4,5}$/.test(webOrigin))
+  throw new Error(`TEST_WEB_ORIGIN=${webOrigin} is not a local test origin`);
 process.env.CORS_ORIGIN = webOrigin;
 process.env.PUBLIC_URL = 'http://localhost:4100';
 // The test database is genuinely local-only, which is the one case this flag
@@ -30,7 +31,14 @@ process.env.SMS_CUSTOMER_ID = '';
 process.env.SMS_API_KEY = '';
 // Nor open a real payment: a test that pays puts its own gateway in (app.ts).
 process.env.CLIENT_URL = webOrigin;
-for (const k of ['BASE_URL', 'USERNAME', 'PASSWORD', 'HASH_KEY', 'MERCHANT_ID', 'STORE_ID'])
+for (const k of [
+  'BASE_URL',
+  'USERNAME',
+  'PASSWORD',
+  'HASH_KEY',
+  'MERCHANT_ID',
+  'STORE_ID',
+])
   process.env[`EPS_${k}`] = '';
 
 assertTestDbUrl(process.env.DATABASE_URL);

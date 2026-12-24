@@ -19,32 +19,55 @@ describe('admin → Suspend', () => {
     await resetDb(t.prisma);
     adm = await loginAs(t, await makeAdmin(t.prisma));
   });
-  afterAll(async () => { await t.close(); });
+  afterAll(async () => {
+    await t.close();
+  });
 
   const suspended = (over: Partial<User> = {}) =>
-    makeDoctor(t.prisma, { approvalStatus: 'suspended', accountTier: 'premium', ...over });
+    makeDoctor(t.prisma, {
+      approvalStatus: 'suspended',
+      accountTier: 'premium',
+      ...over,
+    });
   const move = (id: string, tier: string) =>
     adm.patch(`/api/admin/registrations/${id}/tier`).send({ tier });
   const login = (identifier: string) =>
-    t.agent().post('/api/auth/login').send({ identifier, password: TEST_PASSWORD });
-  const row = (id: string) => t.prisma.user.findUniqueOrThrow({ where: { id } });
+    t
+      .agent()
+      .post('/api/auth/login')
+      .send({ identifier, password: TEST_PASSWORD });
+  const row = (id: string) =>
+    t.prisma.user.findUniqueOrThrow({ where: { id } });
 
-  it.each(['primary', 'secondary', 'premium'])('a move to %s ends the suspension and the doctor can sign in', async (tier) => {
-    const doctor = await suspended({ accountTier: tier === 'premium' ? 'primary' : 'premium' });
-    expect((await login(doctor.email)).status).toBe(403);
+  it.each(['primary', 'secondary', 'premium'])(
+    'a move to %s ends the suspension and the doctor can sign in',
+    async (tier) => {
+      const doctor = await suspended({
+        accountTier: tier === 'premium' ? 'primary' : 'premium',
+      });
+      expect((await login(doctor.email)).status).toBe(403);
 
-    expect((await move(doctor.id, tier)).status).toBe(200);
+      expect((await move(doctor.id, tier)).status).toBe(200);
 
-    expect(await row(doctor.id)).toMatchObject({ approvalStatus: 'approved', accountTier: tier });
-    expect((await login(doctor.email)).status).toBe(200);
-  });
+      expect(await row(doctor.id)).toMatchObject({
+        approvalStatus: 'approved',
+        accountTier: tier,
+      });
+      expect((await login(doctor.email)).status).toBe(200);
+    },
+  );
 
   it('removing the suspension (approve) ends it and keeps the tier', async () => {
     const doctor = await suspended();
 
-    expect((await adm.patch(`/api/admin/registrations/${doctor.id}/approve`)).status).toBe(200);
+    expect(
+      (await adm.patch(`/api/admin/registrations/${doctor.id}/approve`)).status,
+    ).toBe(200);
 
-    expect(await row(doctor.id)).toMatchObject({ approvalStatus: 'approved', accountTier: 'premium' });
+    expect(await row(doctor.id)).toMatchObject({
+      approvalStatus: 'approved',
+      accountTier: 'premium',
+    });
   });
 
   it('a move still does not lift a rejection', async () => {
@@ -84,6 +107,9 @@ describe('admin → Suspend', () => {
     });
 
     expect(again.status).toBe(201);
-    expect(await row(doctor.id)).toMatchObject({ name: 'Dr Again', approvalStatus: 'suspended' });
+    expect(await row(doctor.id)).toMatchObject({
+      name: 'Dr Again',
+      approvalStatus: 'suspended',
+    });
   });
 });

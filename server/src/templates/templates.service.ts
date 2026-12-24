@@ -16,7 +16,10 @@ export class TemplatesService {
     });
   }
 
-  create(doctorId: string, dto: CreateTemplateDto): Promise<PrescriptionTemplate> {
+  create(
+    doctorId: string,
+    dto: CreateTemplateDto,
+  ): Promise<PrescriptionTemplate> {
     return this.prisma.prescriptionTemplate.create({
       data: {
         doctorId,
@@ -29,15 +32,25 @@ export class TemplatesService {
     });
   }
 
-  async update(doctorId: string, id: string, dto: UpdateTemplateDto): Promise<PrescriptionTemplate> {
+  async update(
+    doctorId: string,
+    id: string,
+    dto: UpdateTemplateDto,
+  ): Promise<PrescriptionTemplate> {
     await this.owned(doctorId, id);
     return this.prisma.prescriptionTemplate.update({
       where: { id },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
-        ...(dto.items !== undefined ? { items: dto.items as unknown as Prisma.InputJsonValue } : {}),
-        ...(dto.advice !== undefined ? { advice: dto.advice as unknown as Prisma.InputJsonValue } : {}),
-        ...(dto.adviceTest !== undefined ? { adviceTest: dto.adviceTest as unknown as Prisma.InputJsonValue } : {}),
+        ...(dto.items !== undefined
+          ? { items: dto.items as unknown as Prisma.InputJsonValue }
+          : {}),
+        ...(dto.advice !== undefined
+          ? { advice: dto.advice as unknown as Prisma.InputJsonValue }
+          : {}),
+        ...(dto.adviceTest !== undefined
+          ? { adviceTest: dto.adviceTest as unknown as Prisma.InputJsonValue }
+          : {}),
       },
     });
   }
@@ -49,7 +62,9 @@ export class TemplatesService {
   }
 
   private async owned(doctorId: string, id: string): Promise<void> {
-    const row = await this.prisma.prescriptionTemplate.findFirst({ where: { id, doctorId } });
+    const row = await this.prisma.prescriptionTemplate.findFirst({
+      where: { id, doctorId },
+    });
     if (!row) throw new NotFoundException('Template not found');
   }
 }

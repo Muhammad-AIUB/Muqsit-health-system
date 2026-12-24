@@ -14,8 +14,12 @@ import {
 
 describe('phraseSignature — folds typography', () => {
   it('folds letter case', () => {
-    expect(phraseSignature('Insulin as before')).toBe(phraseSignature('insulin as before'));
-    expect(phraseSignature('INSULIN AS BEFORE')).toBe(phraseSignature('Insulin as before'));
+    expect(phraseSignature('Insulin as before')).toBe(
+      phraseSignature('insulin as before'),
+    );
+    expect(phraseSignature('INSULIN AS BEFORE')).toBe(
+      phraseSignature('Insulin as before'),
+    );
   });
 
   it('folds leading, trailing and repeated whitespace', () => {
@@ -30,7 +34,11 @@ describe('phraseSignature — folds typography', () => {
   });
 
   it('gives the doctor the same key however they typed it that day', () => {
-    const forms = ['Insulin as before', 'insulin as before.', '  INSULIN   as before  '];
+    const forms = [
+      'Insulin as before',
+      'insulin as before.',
+      '  INSULIN   as before  ',
+    ];
     expect(new Set(forms.map(phraseSignature)).size).toBe(1);
   });
 });
@@ -39,29 +47,42 @@ describe('phraseSignature — DOES NOT fold anything that carries meaning', () =
   // ⚕️ The medicine key keeps the strength for exactly this reason: two doses
   // that fold into one are two clinical facts reported as one.
   it('keeps a dosage-form prefix', () => {
-    expect(phraseSignature('Inj. Insulin as before'))
-      .not.toBe(phraseSignature('Insulin as before'));
+    expect(phraseSignature('Inj. Insulin as before')).not.toBe(
+      phraseSignature('Insulin as before'),
+    );
   });
 
   it('keeps numbers', () => {
-    expect(phraseSignature('Review after 7 days')).not.toBe(phraseSignature('Review after 15 days'));
-    expect(phraseSignature('Insulin 10 units')).not.toBe(phraseSignature('Insulin 20 units'));
+    expect(phraseSignature('Review after 7 days')).not.toBe(
+      phraseSignature('Review after 15 days'),
+    );
+    expect(phraseSignature('Insulin 10 units')).not.toBe(
+      phraseSignature('Insulin 20 units'),
+    );
   });
 
   it('keeps units and parenthesised qualifiers', () => {
-    expect(phraseSignature('Insulin 10 u')).not.toBe(phraseSignature('Insulin 10 mg'));
-    expect(phraseSignature('Insulin (short acting) as before'))
-      .not.toBe(phraseSignature('Insulin as before'));
+    expect(phraseSignature('Insulin 10 u')).not.toBe(
+      phraseSignature('Insulin 10 mg'),
+    );
+    expect(phraseSignature('Insulin (short acting) as before')).not.toBe(
+      phraseSignature('Insulin as before'),
+    );
   });
 
   it('keeps internal punctuation, and a dot that is not the last character', () => {
-    expect(phraseSignature('Stop. Review in 3 days')).toBe('stop. review in 3 days');
-    expect(phraseSignature('Insulin as before, recheck sugar'))
-      .not.toBe(phraseSignature('Insulin as before recheck sugar'));
+    expect(phraseSignature('Stop. Review in 3 days')).toBe(
+      'stop. review in 3 days',
+    );
+    expect(phraseSignature('Insulin as before, recheck sugar')).not.toBe(
+      phraseSignature('Insulin as before recheck sugar'),
+    );
   });
 
   it('keeps negation — the difference a patient would feel', () => {
-    expect(phraseSignature('Continue insulin')).not.toBe(phraseSignature('Do not continue insulin'));
+    expect(phraseSignature('Continue insulin')).not.toBe(
+      phraseSignature('Do not continue insulin'),
+    );
   });
 });
 

@@ -17,7 +17,10 @@ import {
   UpdateWardDto,
 } from './dto/ward.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { CurrentUser, AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  AuthenticatedUser,
+} from '../auth/decorators/current-user.decorator';
 
 // ⚕️ Owner-only by construction: every handler passes the signed-in user's OWN
 // id, never a workstation doctor id. Deciding who may reach admitted patients

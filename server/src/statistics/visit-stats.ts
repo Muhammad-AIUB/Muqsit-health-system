@@ -52,7 +52,12 @@ export function monthsOfYear(year: string): string[] {
   return Array.from({ length: 12 }, (_, i) => `${year}-${pad2(i + 1)}`);
 }
 
-const dayMs = (day: string) => Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)));
+const dayMs = (day: string) =>
+  Date.UTC(
+    Number(day.slice(0, 4)),
+    Number(day.slice(5, 7)) - 1,
+    Number(day.slice(8, 10)),
+  );
 
 // Calendar days from `from` to `to`, both included (a closed day counts too).
 export function countDaysInclusive(from: string, to: string): number {
@@ -61,7 +66,11 @@ export function countDaysInclusive(from: string, to: string): number {
 
 // Calendar months from `from` to `to`, both included.
 export function countMonthsInclusive(from: string, to: string): number {
-  return (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + (Number(to.slice(5)) - Number(from.slice(5))) + 1;
+  return (
+    (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 +
+    (Number(to.slice(5)) - Number(from.slice(5))) +
+    1
+  );
 }
 
 // One entry for EVERY day of the month — a day with no visit is 0 and 0, never
@@ -75,7 +84,10 @@ export function fillDays(month: string, rows: readonly DayCount[]): DayCount[] {
   });
 }
 
-export function fillMonths(year: string, rows: readonly MonthCount[]): MonthCount[] {
+export function fillMonths(
+  year: string,
+  rows: readonly MonthCount[],
+): MonthCount[] {
   const byMonth = new Map(rows.map((r) => [r.month, r]));
   return monthsOfYear(year).map((month) => {
     const r = byMonth.get(month);
@@ -118,7 +130,9 @@ export function overallFigures(input: OverallInput, today: string): Overall {
   const { seenTotal, firstSeenDay } = input;
   const usable = firstSeenDay !== null && firstSeenDay <= today;
   const days = usable ? countDaysInclusive(firstSeenDay, today) : 0;
-  const months = usable ? countMonthsInclusive(monthOf(firstSeenDay), monthOf(today)) : 0;
+  const months = usable
+    ? countMonthsInclusive(monthOf(firstSeenDay), monthOf(today))
+    : 0;
   return {
     totalVisits: seenTotal,
     averageMonthly: months > 0 ? oneDecimal(seenTotal / months) : null,
@@ -143,7 +157,11 @@ export function foldDiagnosis(text: string): string {
   return text.replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
-export type DiagnosisLine = { patientId: string; name: string; createdAt: Date };
+export type DiagnosisLine = {
+  patientId: string;
+  name: string;
+  createdAt: Date;
+};
 export type DiagnosisCount = { name: string; patients: number };
 
 // How many DIFFERENT patients have each final diagnosis on a prescription
@@ -151,15 +169,24 @@ export type DiagnosisCount = { name: string; patients: number };
 // A patient with DM on five prescriptions is one; a patient who has both `dm` and
 // `DM` is one. The name shown is the wording of the newest prescription that
 // carries it, as written. Most patients first, then A to Z by the folded name.
-export function rankDiagnoses(lines: readonly DiagnosisLine[]): DiagnosisCount[] {
-  const groups = new Map<string, { name: string; at: number; patients: Set<string> }>();
+export function rankDiagnoses(
+  lines: readonly DiagnosisLine[],
+): DiagnosisCount[] {
+  const groups = new Map<
+    string,
+    { name: string; at: number; patients: Set<string> }
+  >();
   for (const line of lines) {
     const key = foldDiagnosis(line.name);
     if (!key) continue;
     const at = line.createdAt.getTime();
     const g = groups.get(key);
     if (!g) {
-      groups.set(key, { name: line.name.trim(), at, patients: new Set([line.patientId]) });
+      groups.set(key, {
+        name: line.name.trim(),
+        at,
+        patients: new Set([line.patientId]),
+      });
       continue;
     }
     g.patients.add(line.patientId);
@@ -169,6 +196,9 @@ export function rankDiagnoses(lines: readonly DiagnosisLine[]): DiagnosisCount[]
     }
   }
   return Array.from(groups.entries())
-    .sort(([ka, a], [kb, b]) => b.patients.size - a.patients.size || (ka < kb ? -1 : ka > kb ? 1 : 0))
+    .sort(
+      ([ka, a], [kb, b]) =>
+        b.patients.size - a.patients.size || (ka < kb ? -1 : ka > kb ? 1 : 0),
+    )
     .map(([, g]) => ({ name: g.name, patients: g.patients.size }));
 }

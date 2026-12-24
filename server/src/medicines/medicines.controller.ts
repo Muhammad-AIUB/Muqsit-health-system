@@ -1,4 +1,12 @@
-import { Body, Controller, Get, HttpCode, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { MedicinesService } from './medicines.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { MedicinesByBrandDto } from './dto/by-brand.dto';

@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma, User } from '@prisma/client';
 import { ChambersService } from '../chambers/chambers.service';
 import { isDayKey } from '../opd/dhaka-day';
@@ -7,7 +12,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { resolveChamberScope } from '../statistics/chamber-scope';
 import { StatisticsService } from '../statistics/statistics.service';
 import { DoctorSettingsDto } from './dto/doctor-settings.dto';
-import { checkScores, POINT_CRITERIA, readStoredScores, type PointScores } from './point-system';
+import {
+  checkScores,
+  POINT_CRITERIA,
+  readStoredScores,
+  type PointScores,
+} from './point-system';
 
 export interface DoctorSettings {
   isolated: boolean;
@@ -65,7 +75,8 @@ export class AdminDoctorService {
       where: { id },
       select: { id: true, role: true, ...SETTINGS },
     });
-    if (!user || user.role !== 'professional') throw new NotFoundException('Registration not found');
+    if (!user || user.role !== 'professional')
+      throw new NotFoundException('Registration not found');
     return user;
   }
 
@@ -74,25 +85,34 @@ export class AdminDoctorService {
     return toSettings(await this.doctor(id));
   }
 
-  async updateSettings(id: string, dto: DoctorSettingsDto, adminId: string): Promise<DoctorSettings> {
+  async updateSettings(
+    id: string,
+    dto: DoctorSettingsDto,
+    adminId: string,
+  ): Promise<DoctorSettings> {
     await this.doctor(id);
     // `typeof … === 'boolean'`, not `!== undefined`: `@IsOptional()` lets a null
     // through validation, and a null written to a NOT NULL column is a 500.
     const data: Prisma.UserUpdateInput = {};
     if (typeof dto.isolated === 'boolean') data.isolated = dto.isolated;
-    if (typeof dto.hideMhsLogo === 'boolean') data.hideMhsLogo = dto.hideMhsLogo;
+    if (typeof dto.hideMhsLogo === 'boolean')
+      data.hideMhsLogo = dto.hideMhsLogo;
     if (typeof dto.freeAccess === 'boolean') data.freeAccess = dto.freeAccess;
     // For these two a null is an answer: "not set".
     if (dto.monthlyFee !== undefined) data.monthlyFee = dto.monthlyFee;
     if (dto.subscriptionEndsOn !== undefined) {
       const day = dto.subscriptionEndsOn;
       if (day !== null && !isDayKey(day)) {
-        throw new BadRequestException('The end date must be a real day, written yyyy-mm-dd.');
+        throw new BadRequestException(
+          'The end date must be a real day, written yyyy-mm-dd.',
+        );
       }
       data.subscriptionEndsAt = day === null ? null : endOfDhakaDay(day);
     }
     if (Object.keys(data).length === 0) {
-      throw new BadRequestException('Send isolated, hideMhsLogo, freeAccess, monthlyFee or subscriptionEndsOn.');
+      throw new BadRequestException(
+        'Send isolated, hideMhsLogo, freeAccess, monthlyFee or subscriptionEndsOn.',
+      );
     }
     const u = await this.prisma.user.update({
       where: { id },
@@ -108,7 +128,9 @@ export class AdminDoctorService {
   // ── Point system ─────────────────────────────────────────────────────
   async getPointScores(id: string): Promise<DoctorPointScores> {
     await this.doctor(id);
-    const row = await this.prisma.doctorPointScore.findUnique({ where: { userId: id } });
+    const row = await this.prisma.doctorPointScore.findUnique({
+      where: { userId: id },
+    });
     return {
       criteria: POINT_CRITERIA.map((c) => ({ key: c.key, label: c.label })),
       scores: readStoredScores(row?.scores),
@@ -119,7 +141,11 @@ export class AdminDoctorService {
   // The WHOLE set is saved (see `checkScores`): what the admin sees in the ten
   // boxes is what is kept, so there is nothing to merge and no read-modify-write
   // for two admins to race on — the last save wins, and says when.
-  async savePointScores(id: string, input: unknown, adminId: string): Promise<DoctorPointScores> {
+  async savePointScores(
+    id: string,
+    input: unknown,
+    adminId: string,
+  ): Promise<DoctorPointScores> {
     await this.doctor(id);
     const verdict = checkScores(input);
     // (`in`, not `!verdict.ok`: this tsconfig is not strict, so `ok` does not narrow.)
@@ -152,17 +178,28 @@ export class AdminDoctorService {
 
   async visitsByDay(id: string, chamber: unknown, month?: string) {
     await this.doctor(id);
-    return this.stats.visitsByDay(id, await resolveChamberScope(this.chambers, id, chamber), month);
+    return this.stats.visitsByDay(
+      id,
+      await resolveChamberScope(this.chambers, id, chamber),
+      month,
+    );
   }
 
   async visitsByMonth(id: string, chamber: unknown, year?: string) {
     await this.doctor(id);
-    return this.stats.visitsByMonth(id, await resolveChamberScope(this.chambers, id, chamber), year);
+    return this.stats.visitsByMonth(
+      id,
+      await resolveChamberScope(this.chambers, id, chamber),
+      year,
+    );
   }
 
   async overall(id: string, chamber: unknown) {
     await this.doctor(id);
-    return this.stats.overall(id, await resolveChamberScope(this.chambers, id, chamber));
+    return this.stats.overall(
+      id,
+      await resolveChamberScope(this.chambers, id, chamber),
+    );
   }
 
   async diseases(id: string) {

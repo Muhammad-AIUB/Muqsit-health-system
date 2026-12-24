@@ -52,7 +52,10 @@ export class IpdService {
     });
   }
 
-  async create(doctorId: string, dto: CreateAdmissionDto): Promise<IpdAdmission> {
+  async create(
+    doctorId: string,
+    dto: CreateAdmissionDto,
+  ): Promise<IpdAdmission> {
     // ⚕️ A linked patient must be one this practice can reach — owner or
     // supervising doctor, the reach of `PatientsService.get`. A foreign id in a
     // body widens access exactly like a forged header would (review, 18/10/2026).
@@ -119,7 +122,8 @@ export class IpdService {
         ...(excludeId ? { id: { not: excludeId } } : {}),
       },
     });
-    if (occupant) throw new ConflictException(`Bed ${bed} is already occupied.`);
+    if (occupant)
+      throw new ConflictException(`Bed ${bed} is already occupied.`);
   }
 
   /**
@@ -145,14 +149,17 @@ export class IpdService {
     incoming: Record<string, unknown>,
   ): Record<string, unknown> {
     if ('analogueSheets' in incoming) return incoming;
-    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return incoming;
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored))
+      return incoming;
     const sheets = (stored as Record<string, unknown>).analogueSheets;
     if (sheets === undefined) return incoming;
     return { ...incoming, analogueSheets: sheets };
   }
 
   private async owned(doctorId: string, id: string): Promise<IpdAdmission> {
-    const admission = await this.prisma.ipdAdmission.findFirst({ where: { id, doctorId } });
+    const admission = await this.prisma.ipdAdmission.findFirst({
+      where: { id, doctorId },
+    });
     if (!admission) throw new NotFoundException('Admission not found');
     return admission;
   }
@@ -162,7 +169,11 @@ export class IpdService {
   // photographing pages, or a PATCH racing an upload) each read the same
   // sheets and the later write erase the earlier page — while both filed an
   // "added" audit line. Same pattern as the family-tree link (FOR UPDATE).
-  private async lockAdmission(tx: Prisma.TransactionClient, id: string, doctorId: string) {
+  private async lockAdmission(
+    tx: Prisma.TransactionClient,
+    id: string,
+    doctorId: string,
+  ) {
     await tx.$queryRaw`SELECT 1 FROM "IpdAdmission" WHERE "id" = ${id} AND "doctorId" = ${doctorId} FOR UPDATE`;
     return tx.ipdAdmission.findFirst({ where: { id, doctorId } });
   }
@@ -182,7 +193,10 @@ export class IpdService {
       if (admission.status === 'Discharge' && dto.status !== 'Discharge') {
         await this.assertBedFree(tx, doctorId, admission.bed, id);
       }
-      return tx.ipdAdmission.update({ where: { id }, data: { status: dto.status } });
+      return tx.ipdAdmission.update({
+        where: { id },
+        data: { status: dto.status },
+      });
     }, ROW_LOCK_TX); // waits its turn behind the row lock — prisma/row-lock.ts
   }
 
@@ -204,7 +218,8 @@ export class IpdService {
       const data = { ...dto, ...ward } as Record<string, unknown>;
       if (dto.clinical !== undefined) {
         data.clinical = this.preserveAnalogueSheets(
-          (admission as unknown as { clinical: Prisma.JsonValue | null }).clinical,
+          (admission as unknown as { clinical: Prisma.JsonValue | null })
+            .clinical,
           dto.clinical,
         );
       }
@@ -253,14 +268,17 @@ export class IpdService {
   }
 
   private readSheets(clinical: Prisma.JsonValue | null): AnalogueSheet[] {
-    if (!clinical || typeof clinical !== 'object' || Array.isArray(clinical)) return [];
+    if (!clinical || typeof clinical !== 'object' || Array.isArray(clinical))
+      return [];
     const raw = (clinical as Record<string, unknown>).analogueSheets;
     // Json column: anything could be in there. Skip what cannot be read rather
     // than throwing on a doctor's upload.
     if (!Array.isArray(raw)) return [];
     return raw.filter(
       (s): s is AnalogueSheet =>
-        !!s && typeof s === 'object' && typeof (s as AnalogueSheet).id === 'string',
+        !!s &&
+        typeof s === 'object' &&
+        typeof (s as AnalogueSheet).id === 'string',
     );
   }
 
@@ -274,14 +292,19 @@ export class IpdService {
     id: string,
     ws: Workstation,
     actor: Actor,
-    mutate: (sheets: AnalogueSheet[]) => { sheets: AnalogueSheet[]; note: string },
+    mutate: (sheets: AnalogueSheet[]) => {
+      sheets: AnalogueSheet[];
+      note: string;
+    },
   ): Promise<IpdAdmission> {
     this.assertMayEditAnalogue(ws);
     return this.prisma.$transaction(async (tx) => {
       const admission = await this.lockAdmission(tx, id, doctorId);
       if (!admission) throw new NotFoundException('Admission not found');
 
-      const stored = (admission as unknown as { clinical: Prisma.JsonValue | null }).clinical;
+      const stored = (
+        admission as unknown as { clinical: Prisma.JsonValue | null }
+      ).clinical;
       const { sheets, note } = mutate(this.readSheets(stored));
 
       const base =
@@ -300,7 +323,12 @@ export class IpdService {
       // hands without a record of who changed it is exactly what this feature
       // must not produce.
       await tx.ipdEvent.create({
-        data: { admissionId: id, author: actor.name, role: actor.role ?? null, note },
+        data: {
+          admissionId: id,
+          author: actor.name,
+          role: actor.role ?? null,
+          note,
+        },
       });
 
       return updated;

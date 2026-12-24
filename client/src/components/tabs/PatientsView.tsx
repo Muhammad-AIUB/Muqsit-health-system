@@ -2,7 +2,7 @@
 
 import { PlusLabel } from "@/components/common/AddCircleButton";
 import type { ReactNode } from "react";
-import { C, colorOf, font } from "@/theme";
+import { C, colorOf } from "@/theme";
 import { btnPrimary, btnSecondary, pageTitle } from "@/theme/styles";
 import { useMuqsit } from "@/context/MuqsitContext";
 import { usePatients } from "@/hooks/usePatients";

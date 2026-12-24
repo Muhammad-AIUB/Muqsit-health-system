@@ -18,7 +18,10 @@ export class PrescriptionLayoutController {
   }
 
   @Put()
-  upsert(@CurrentUser() user: AuthenticatedUser, @Body() dto: UpsertPrescriptionLayoutDto) {
+  upsert(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpsertPrescriptionLayoutDto,
+  ) {
     return this.layout.upsert(user.id, dto);
   }
 }

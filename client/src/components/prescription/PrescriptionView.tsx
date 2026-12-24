@@ -4,7 +4,7 @@ import { printableOnExamination, type OeFinding } from "@/lib/onExaminationSumma
 import { patientHistory, printableHistory, type HxKind, type PatientHxEntry } from "@/lib/patientHistory";
 import { patientsApi } from "@/lib/api";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { C, font } from "@/theme";
+import { C } from "@/theme";
 import { confirmAction, tell } from "@/lib/dialogs";
 import { btnDisabled, btnPrimary, btnSecondary, btnTonal } from "@/theme/styles";
 import { useMuqsit, UNWRITABLE_PAD } from "@/context/MuqsitContext";

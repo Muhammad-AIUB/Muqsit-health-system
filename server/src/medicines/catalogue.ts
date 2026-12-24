@@ -46,7 +46,10 @@ export interface CatalogueRow {
  * itself. The rows come in a stated order (brand, form, strength, generic),
  * so the same medicine is read the same way on every request.
  */
-export function catalogueRowsByBrandWord(prisma: PrismaService, words: string[]): Promise<CatalogueRow[]> {
+export function catalogueRowsByBrandWord(
+  prisma: PrismaService,
+  words: string[],
+): Promise<CatalogueRow[]> {
   return prisma.$queryRawUnsafe<CatalogueRow[]>(
     `SELECT "brandName", "genericName", "dosageForm", strength, "priceRaw"
      FROM medicines

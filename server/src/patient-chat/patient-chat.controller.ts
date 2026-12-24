@@ -43,7 +43,13 @@ export class PatientChatController {
     @WorkstationDoctorId() doctorId: string,
     @Body() dto: SendChatDto,
   ) {
-    return this.chat.sendMessage(patientId, user.id, nameOf(user), doctorId, dto);
+    return this.chat.sendMessage(
+      patientId,
+      user.id,
+      nameOf(user),
+      doctorId,
+      dto,
+    );
   }
 
   @Get(':id/supervisors')

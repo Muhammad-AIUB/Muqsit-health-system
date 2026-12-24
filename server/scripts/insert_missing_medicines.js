@@ -35,7 +35,6 @@ const keyOf = (r) => [norm(r.brandName), norm(r.strength), norm(r.dosageForm), n
     console.log(`Will insert: ${rows.length} rows (skipped ${all.length - rows.length} already-present/dupe)`);
     if (rows.length === 0) { await p.$disconnect(); return; }
 
-    const cols = ["genericName", "brandName", "dosageForm", "strength", "company", "priceRaw", "price"];
     const stmts = [];
     for (let i = 0; i < rows.length; i += BATCH) {
       const slice = rows.slice(i, i + BATCH);

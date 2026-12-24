@@ -100,7 +100,11 @@ export class MailService {
     });
   }
 
-  async sendPasswordResetOtp(email: string, code: string, minutes: number): Promise<void> {
+  async sendPasswordResetOtp(
+    email: string,
+    code: string,
+    minutes: number,
+  ): Promise<void> {
     const subject = `${code} is your Muqsit Health System password reset code`;
     const text =
       `Your Muqsit Health System password reset code is ${code}. It expires in ${minutes} minutes.\n\n` +
@@ -119,7 +123,14 @@ export class MailService {
       return;
     }
 
-    await this.transporter.sendMail({ from: this.from, to: email, subject, text, html, replyTo: this.replyTo });
+    await this.transporter.sendMail({
+      from: this.from,
+      to: email,
+      subject,
+      text,
+      html,
+      replyTo: this.replyTo,
+    });
   }
 
   // Tells the owner of the address that the password was changed by a reset.
@@ -135,6 +146,12 @@ export class MailService {
       return;
     }
 
-    await this.transporter.sendMail({ from: this.from, to: email, subject, text, replyTo: this.replyTo });
+    await this.transporter.sendMail({
+      from: this.from,
+      to: email,
+      subject,
+      text,
+      replyTo: this.replyTo,
+    });
   }
 }

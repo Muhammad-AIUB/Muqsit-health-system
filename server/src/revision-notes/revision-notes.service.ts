@@ -1,4 +1,9 @@
-import { ConflictException, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  OnModuleInit,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveRevisionNoteDto } from './dto/revision-note.dto';
@@ -27,7 +32,12 @@ const OUTDATED_PAGE =
   'This page is from before an update. Copy what you typed, reload the page, then paste it back. Do not press "Show that version" — it would replace what you typed.';
 
 const otherUser = (message: string) =>
-  new ConflictException({ statusCode: 409, error: 'Conflict', message, code: SIGNED_IN_USER_CHANGED });
+  new ConflictException({
+    statusCode: 409,
+    error: 'Conflict',
+    message,
+    code: SIGNED_IN_USER_CHANGED,
+  });
 
 /**
  * "Revision Notes" — the SIGNED-IN user's own notebook (physician's sheet,
@@ -75,12 +85,19 @@ export class RevisionNotesService implements OnModuleInit {
   }
 
   /** GET: for a page that names its user, that user's notebook or nothing. A page that names nobody predates the check. */
-  async read(userId: string, expectedUserId: string | string[] | undefined): Promise<RevisionNoteView | null> {
-    if (expectedUserId !== undefined && expectedUserId !== userId) throw otherUser(OTHER_USER_READ);
+  async read(
+    userId: string,
+    expectedUserId: string | string[] | undefined,
+  ): Promise<RevisionNoteView | null> {
+    if (expectedUserId !== undefined && expectedUserId !== userId)
+      throw otherUser(OTHER_USER_READ);
     return this.get(userId);
   }
 
-  async save(userId: string, dto: SaveRevisionNoteDto): Promise<RevisionNoteView> {
+  async save(
+    userId: string,
+    dto: SaveRevisionNoteDto,
+  ): Promise<RevisionNoteView> {
     if (dto.expectedUserId == null) throw new ConflictException(OUTDATED_PAGE);
     if (dto.expectedUserId !== userId) throw otherUser(OTHER_USER);
     const stored = await this.get(userId);
@@ -96,12 +113,20 @@ export class RevisionNotesService implements OnModuleInit {
         return { html: row.html, updatedAt: row.updatedAt };
       } catch (e) {
         // Two first saves at once: the second finds the first's row.
-        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ConflictException(STALE);
+        if (
+          e instanceof Prisma.PrismaClientKnownRequestError &&
+          e.code === 'P2002'
+        )
+          throw new ConflictException(STALE);
         throw e;
       }
     }
 
-    if (base === null || new Date(base).getTime() !== stored.updatedAt.getTime()) throw new ConflictException(STALE);
+    if (
+      base === null ||
+      new Date(base).getTime() !== stored.updatedAt.getTime()
+    )
+      throw new ConflictException(STALE);
     // ONE statement: written only while the stored copy is still that one, and
     // answered with the row it wrote — never a second read that another save
     // could land before (review, 18/10/2026).
@@ -113,7 +138,11 @@ export class RevisionNotesService implements OnModuleInit {
       });
       return { html: row.html, updatedAt: row.updatedAt };
     } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') throw new ConflictException(STALE);
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2025'
+      )
+        throw new ConflictException(STALE);
       throw e;
     }
   }

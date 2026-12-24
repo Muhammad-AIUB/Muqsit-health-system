@@ -12,7 +12,10 @@ import { PrescriptionsService } from './prescriptions.service';
 import { CreatePrescriptionDto } from './dto/prescription.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { WorkstationGuard } from '../workstations/workstation.guard';
-import { WorkstationDoctorId, ActiveWorkstation } from '../workstations/workstation.decorator';
+import {
+  WorkstationDoctorId,
+  ActiveWorkstation,
+} from '../workstations/workstation.decorator';
 import type { Workstation } from '../workstations/workstations.service';
 
 // Prescriptions belong to the active workstation's doctor.
@@ -30,7 +33,9 @@ export class PrescriptionsController {
     // Server-side backstop: an assistant must hold the "Save and print" grant to
     // save a prescription, even if the UI lock were bypassed.
     if (ws.role === 'assistant' && !ws.permissions.includes('rx.savePrint')) {
-      throw new ForbiddenException('You do not have permission to save prescriptions');
+      throw new ForbiddenException(
+        'You do not have permission to save prescriptions',
+      );
     }
     return this.prescriptions.create(doctorId, dto);
   }

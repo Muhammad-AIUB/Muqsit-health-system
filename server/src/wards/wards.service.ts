@@ -144,14 +144,21 @@ export class WardsService {
    * touched: they were never linked, and rewriting them would move a patient
    * between wards on a guess.
    */
-  async rename(doctorId: string, id: string, dto: UpdateWardDto): Promise<WardView> {
+  async rename(
+    doctorId: string,
+    id: string,
+    dto: UpdateWardDto,
+  ): Promise<WardView> {
     const ward = await this.ensureOwned(doctorId, id);
     if (ward.name === dto.name) return this.get(doctorId, id);
     await this.ensureNameFree(doctorId, dto.name, id);
 
     await this.prisma.$transaction([
       this.prisma.ward.update({ where: { id }, data: { name: dto.name } }),
-      this.prisma.ipdAdmission.updateMany({ where: { wardId: id }, data: { wardNo: dto.name } }),
+      this.prisma.ipdAdmission.updateMany({
+        where: { wardId: id },
+        data: { wardNo: dto.name },
+      }),
     ]);
     return this.get(doctorId, id);
   }
@@ -162,9 +169,14 @@ export class WardsService {
    * text, and simply stops being under a team. Losing a patient row because a
    * ward was reorganised would be unforgivable.
    */
-  async remove(doctorId: string, id: string): Promise<{ id: string; unlinkedAdmissions: number }> {
+  async remove(
+    doctorId: string,
+    id: string,
+  ): Promise<{ id: string; unlinkedAdmissions: number }> {
     await this.ensureOwned(doctorId, id);
-    const unlinkedAdmissions = await this.prisma.ipdAdmission.count({ where: { wardId: id } });
+    const unlinkedAdmissions = await this.prisma.ipdAdmission.count({
+      where: { wardId: id },
+    });
     await this.prisma.ward.delete({ where: { id } });
     return { id, unlinkedAdmissions };
   }
@@ -175,7 +187,11 @@ export class WardsService {
    * assistants. Soft-deleted accounts are excluded: an account in Trash must
    * not be handed access to admitted patients.
    */
-  async search(doctorId: string, wardId: string, q?: string): Promise<DirectoryUser[]> {
+  async search(
+    doctorId: string,
+    wardId: string,
+    q?: string,
+  ): Promise<DirectoryUser[]> {
     const term = q?.trim();
     if (!term) return [];
     await this.ensureOwned(doctorId, wardId);
@@ -199,29 +215,41 @@ export class WardsService {
       orderBy: { name: 'asc' },
       take: 10,
       select: {
-        id: true, name: true, email: true, mobile: true,
-        profession: true, accountTier: true,
+        id: true,
+        name: true,
+        email: true,
+        mobile: true,
+        profession: true,
+        accountTier: true,
       },
     });
   }
 
-  async addMember(doctorId: string, wardId: string, dto: AddTeamMemberDto): Promise<WardView> {
+  async addMember(
+    doctorId: string,
+    wardId: string,
+    dto: AddTeamMemberDto,
+  ): Promise<WardView> {
     await this.ensureOwned(doctorId, wardId);
     if (dto.userId === doctorId) {
-      throw new BadRequestException('You already have full access to your own ward.');
+      throw new BadRequestException(
+        'You already have full access to your own ward.',
+      );
     }
 
     const user = await this.prisma.user.findFirst({
       where: { id: dto.userId, role: 'professional', deletedAt: null },
       select: { id: true },
     });
-    if (!user) throw new NotFoundException('No registered user found for that account.');
+    if (!user)
+      throw new NotFoundException('No registered user found for that account.');
 
     const existing = await this.prisma.ipdTeamMember.findUnique({
       where: { wardId_userId: { wardId, userId: dto.userId } },
       select: { id: true },
     });
-    if (existing) throw new ConflictException('This user is already on the ward team.');
+    if (existing)
+      throw new ConflictException('This user is already on the ward team.');
 
     await this.prisma.ipdTeamMember.create({
       data: {
@@ -244,14 +272,20 @@ export class WardsService {
     await this.prisma.ipdTeamMember.update({
       where: { id: memberId },
       data: {
-        ...(dto.permissions !== undefined ? { permissions: { set: [...new Set(dto.permissions)] } } : {}),
+        ...(dto.permissions !== undefined
+          ? { permissions: { set: [...new Set(dto.permissions)] } }
+          : {}),
         ...(dto.status !== undefined ? { status: dto.status } : {}),
       },
     });
     return this.get(doctorId, wardId);
   }
 
-  async removeMember(doctorId: string, wardId: string, memberId: string): Promise<WardView> {
+  async removeMember(
+    doctorId: string,
+    wardId: string,
+    memberId: string,
+  ): Promise<WardView> {
     await this.ensureMember(doctorId, wardId, memberId);
     await this.prisma.ipdTeamMember.delete({ where: { id: memberId } });
     return this.get(doctorId, wardId);
@@ -266,7 +300,10 @@ export class WardsService {
     return WardsService.view(row);
   }
 
-  private async ensureOwned(doctorId: string, id: string): Promise<{ id: string; name: string }> {
+  private async ensureOwned(
+    doctorId: string,
+    id: string,
+  ): Promise<{ id: string; name: string }> {
     const row = await this.prisma.ward.findFirst({
       where: { id, doctorId },
       select: { id: true, name: true },
@@ -275,7 +312,11 @@ export class WardsService {
     return row;
   }
 
-  private async ensureMember(doctorId: string, wardId: string, memberId: string): Promise<void> {
+  private async ensureMember(
+    doctorId: string,
+    wardId: string,
+    memberId: string,
+  ): Promise<void> {
     await this.ensureOwned(doctorId, wardId);
     const row = await this.prisma.ipdTeamMember.findFirst({
       where: { id: memberId, wardId },
@@ -287,7 +328,11 @@ export class WardsService {
   // Two wards called "Ward 3" in one practice would silently split a team, so
   // the clash is reported to the doctor instead of relying on the unique index
   // to surface as a 500.
-  private async ensureNameFree(doctorId: string, name: string, excludeId?: string): Promise<void> {
+  private async ensureNameFree(
+    doctorId: string,
+    name: string,
+    excludeId?: string,
+  ): Promise<void> {
     // excludeId: a rename that only changes capitalisation must not clash with itself.
     const clash = await this.prisma.ward.findFirst({
       where: {
@@ -297,6 +342,7 @@ export class WardsService {
       },
       select: { id: true },
     });
-    if (clash) throw new ConflictException(`You already have a ward called "${name}".`);
+    if (clash)
+      throw new ConflictException(`You already have a ward called "${name}".`);
   }
 }

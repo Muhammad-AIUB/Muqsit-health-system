@@ -38,7 +38,11 @@ export const routeKey = (method: string, path: string): string =>
  * a `kind` typed "permission" | "dicom") lands on its own literal route or on a
  * `:kind` param. Where both fit, the one with the fewest params wins.
  */
-export function findRoute<T>(routes: Map<string, T>, method: string, path: string): T | undefined {
+export function findRoute<T>(
+  routes: Map<string, T>,
+  method: string,
+  path: string,
+): T | undefined {
   const want = routeKey(method, path).split('/');
   let best: { route: T; params: number } | undefined;
   for (const [key, route] of routes) {
@@ -61,7 +65,7 @@ const asList = (v: unknown): string[] =>
   Array.isArray(v) ? (v as string[]) : [typeof v === 'string' ? v : ''];
 
 const guardName = (g: unknown): string =>
-  typeof g === 'function' ? g.name : (g as object)?.constructor?.name ?? '?';
+  typeof g === 'function' ? g.name : ((g as object)?.constructor?.name ?? '?');
 
 /** Every route handler Nest knows about, read from decorator metadata. */
 export function discoverRoutes(
@@ -75,9 +79,14 @@ export function discoverRoutes(
       const cls = wrapper.metatype as (new (...a: unknown[]) => unknown) | null;
       if (!cls || seen.has(cls)) continue;
       seen.add(cls);
-      const classGuards: unknown[] = Reflect.getMetadata(GUARDS_METADATA, cls) ?? [];
+      const classGuards: unknown[] =
+        Reflect.getMetadata(GUARDS_METADATA, cls) ?? [];
       const names = new Set<string>();
-      for (let p = cls.prototype; p && p !== Object.prototype; p = Object.getPrototypeOf(p)) {
+      for (
+        let p = cls.prototype;
+        p && p !== Object.prototype;
+        p = Object.getPrototypeOf(p)
+      ) {
         Object.getOwnPropertyNames(p).forEach((n) => names.add(n));
       }
       for (const name of names) {
@@ -85,9 +94,12 @@ export function discoverRoutes(
         const desc = Object.getOwnPropertyDescriptor(cls.prototype, name);
         const fn = desc ? desc.value : cls.prototype[name];
         if (typeof fn !== 'function') continue;
-        const method = Reflect.getMetadata(METHOD_METADATA, fn) as RequestMethod | undefined;
+        const method = Reflect.getMetadata(METHOD_METADATA, fn) as
+          | RequestMethod
+          | undefined;
         if (method === undefined) continue;
-        const methodGuards: unknown[] = Reflect.getMetadata(GUARDS_METADATA, fn) ?? [];
+        const methodGuards: unknown[] =
+          Reflect.getMetadata(GUARDS_METADATA, fn) ?? [];
 
         const args: Record<string, { index: number; data?: unknown }> =
           Reflect.getMetadata(ROUTE_ARGS_METADATA, cls, name) ?? {};
@@ -107,7 +119,10 @@ export function discoverRoutes(
               controller: cls.name,
               handler: name,
               guards: [...classGuards, ...methodGuards].map(guardName),
-              bodyType: body ? ((paramTypes[body.index] as DiscoveredRoute['bodyType']) ?? null) : null,
+              bodyType: body
+                ? ((paramTypes[body.index] as DiscoveredRoute['bodyType']) ??
+                  null)
+                : null,
               bodyIsPartial: !!body && body.data !== undefined,
             });
           }

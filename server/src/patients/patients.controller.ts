@@ -25,7 +25,10 @@ import {
 } from './dto/patient.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { WorkstationGuard } from '../workstations/workstation.guard';
-import { WorkstationDoctorId, ActiveWorkstation } from '../workstations/workstation.decorator';
+import {
+  WorkstationDoctorId,
+  ActiveWorkstation,
+} from '../workstations/workstation.decorator';
 import type { Workstation } from '../workstations/workstations.service';
 
 // All patient data is scoped to the ACTIVE workstation's doctor (own account, or
@@ -36,7 +39,10 @@ export class PatientsController {
   constructor(private readonly patients: PatientsService) {}
 
   @Get()
-  list(@WorkstationDoctorId() doctorId: string, @Query('search') search?: string) {
+  list(
+    @WorkstationDoctorId() doctorId: string,
+    @Query('search') search?: string,
+  ) {
     return this.patients.list(doctorId, search);
   }
 
@@ -48,13 +54,19 @@ export class PatientsController {
   // Every patient on a given phone number (prescription mobile-lookup dropdown).
   // Declared before ':id' so the literal path isn't captured as an id.
   @Get('by-mobile')
-  byMobile(@WorkstationDoctorId() doctorId: string, @Query('mobile') mobile = '') {
+  byMobile(
+    @WorkstationDoctorId() doctorId: string,
+    @Query('mobile') mobile = '',
+  ) {
     return this.patients.findByMobile(doctorId, mobile);
   }
 
   // Family-tree members across the doctor's patients matching a number (info only).
   @Get('relatives-by-mobile')
-  relativesByMobile(@WorkstationDoctorId() doctorId: string, @Query('mobile') mobile = '') {
+  relativesByMobile(
+    @WorkstationDoctorId() doctorId: string,
+    @Query('mobile') mobile = '',
+  ) {
     return this.patients.relativesByMobile(doctorId, mobile);
   }
 
@@ -70,7 +82,10 @@ export class PatientsController {
   }
 
   @Post()
-  create(@WorkstationDoctorId() doctorId: string, @Body() dto: CreatePatientDto) {
+  create(
+    @WorkstationDoctorId() doctorId: string,
+    @Body() dto: CreatePatientDto,
+  ) {
     return this.patients.create(doctorId, dto);
   }
 
@@ -97,8 +112,13 @@ export class PatientsController {
     // ValidationPipe({ whitelist: true }) strips them everywhere else. This is
     // the single door.
     const HM_OVERRIDE_KEYS = new Set(['hmDrugDates', 'hmSymptomDates']);
-    if (ws.role !== 'owner' && Object.keys(dto).some((k) => HM_OVERRIDE_KEYS.has(k))) {
-      throw new ForbiddenException('Only the owner doctor can edit health-monitoring durations');
+    if (
+      ws.role !== 'owner' &&
+      Object.keys(dto).some((k) => HM_OVERRIDE_KEYS.has(k))
+    ) {
+      throw new ForbiddenException(
+        'Only the owner doctor can edit health-monitoring durations',
+      );
     }
 
     // ── Assistant per-field gate ──────────────────────────────────────────
@@ -110,22 +130,38 @@ export class PatientsController {
     // them, so we don't 403 those on pt.info (finding #3).
     if (ws.role === 'assistant') {
       const RX_LIFECYCLE = new Set([
-        'incompleteRx', 'drugHistory', 'investigationSummary',
-        'onExaminationSummary', 'hmSelectedDrugs',
+        'incompleteRx',
+        'drugHistory',
+        'investigationSummary',
+        'onExaminationSummary',
+        'hmSelectedDrugs',
       ]);
       const keys = Object.keys(dto);
-      const touchesInfo = keys.some((k) => k !== 'familyMembers' && !RX_LIFECYCLE.has(k));
+      const touchesInfo = keys.some(
+        (k) => k !== 'familyMembers' && !RX_LIFECYCLE.has(k),
+      );
       const touchesFamily = keys.includes('familyMembers');
       const touchesRx = keys.some((k) => RX_LIFECYCLE.has(k));
       const has = (p: string) => ws.permissions.includes(p);
       if (touchesInfo && !has('pt.info')) {
-        throw new ForbiddenException('You do not have permission to edit patient information');
+        throw new ForbiddenException(
+          'You do not have permission to edit patient information',
+        );
       }
       if (touchesFamily && !has('pt.family')) {
-        throw new ForbiddenException('You do not have permission to edit the family tree');
+        throw new ForbiddenException(
+          'You do not have permission to edit the family tree',
+        );
       }
-      if (touchesRx && !touchesInfo && !touchesFamily && !ws.permissions.some((p) => p.startsWith('rx.'))) {
-        throw new ForbiddenException('You do not have permission to update prescriptions');
+      if (
+        touchesRx &&
+        !touchesInfo &&
+        !touchesFamily &&
+        !ws.permissions.some((p) => p.startsWith('rx.'))
+      ) {
+        throw new ForbiddenException(
+          'You do not have permission to update prescriptions',
+        );
       }
     }
     return this.patients.update(doctorId, id, dto);
@@ -142,8 +178,13 @@ export class PatientsController {
     @Param('id') id: string,
     @Body() dto: SupervisedDraftDto,
   ) {
-    if (ws.role === 'assistant' && !ws.permissions.some((p) => p.startsWith('rx.'))) {
-      throw new ForbiddenException('You do not have permission to update prescriptions');
+    if (
+      ws.role === 'assistant' &&
+      !ws.permissions.some((p) => p.startsWith('rx.'))
+    ) {
+      throw new ForbiddenException(
+        'You do not have permission to update prescriptions',
+      );
     }
     return this.patients.setSupervisedDraft(doctorId, id, dto.data);
   }
@@ -159,8 +200,13 @@ export class PatientsController {
     @Param('id') id: string,
     @Body() dto: AppendDrugHistoryDto,
   ) {
-    if (ws.role === 'assistant' && !ws.permissions.some((p) => p.startsWith('rx.'))) {
-      throw new ForbiddenException('You do not have permission to update prescriptions');
+    if (
+      ws.role === 'assistant' &&
+      !ws.permissions.some((p) => p.startsWith('rx.'))
+    ) {
+      throw new ForbiddenException(
+        'You do not have permission to update prescriptions',
+      );
     }
     return this.patients.appendDrugHistory(doctorId, id, dto.entries);
   }
@@ -177,10 +223,20 @@ export class PatientsController {
     @Param('id') id: string,
     @Body() dto: ReplaceDrugHistoryBlockDto,
   ) {
-    if (ws.role === 'assistant' && !ws.permissions.some((p) => p.startsWith('rx.'))) {
-      throw new ForbiddenException('You do not have permission to update prescriptions');
+    if (
+      ws.role === 'assistant' &&
+      !ws.permissions.some((p) => p.startsWith('rx.'))
+    ) {
+      throw new ForbiddenException(
+        'You do not have permission to update prescriptions',
+      );
     }
-    return this.patients.replaceDrugHistoryBlock(doctorId, id, dto.replace, dto.replacement);
+    return this.patients.replaceDrugHistoryBlock(
+      doctorId,
+      id,
+      dto.replace,
+      dto.replacement,
+    );
   }
 
   // ⚕️ On-examination findings of a saved visit, appended to the patient's
@@ -196,8 +252,13 @@ export class PatientsController {
     @Param('id') id: string,
     @Body() dto: AppendOnExaminationDto,
   ) {
-    if (ws.role === 'assistant' && !ws.permissions.some((p) => p.startsWith('rx.'))) {
-      throw new ForbiddenException('You do not have permission to update prescriptions');
+    if (
+      ws.role === 'assistant' &&
+      !ws.permissions.some((p) => p.startsWith('rx.'))
+    ) {
+      throw new ForbiddenException(
+        'You do not have permission to update prescriptions',
+      );
     }
     return this.patients.appendOnExamination(doctorId, id, dto.entries);
   }
@@ -215,10 +276,21 @@ export class PatientsController {
     @Param('id') id: string,
     @Body() dto: HistoryEntryRefDto,
   ) {
-    if (ws.role === 'assistant' && !ws.permissions.some((p) => p.startsWith('rx.'))) {
-      throw new ForbiddenException('You do not have permission to update prescriptions');
+    if (
+      ws.role === 'assistant' &&
+      !ws.permissions.some((p) => p.startsWith('rx.'))
+    ) {
+      throw new ForbiddenException(
+        'You do not have permission to update prescriptions',
+      );
     }
-    return this.patients.setHistoryEntryRemoved(doctorId, id, dto.kind, dto.text, true);
+    return this.patients.setHistoryEntryRemoved(
+      doctorId,
+      id,
+      dto.kind,
+      dto.text,
+      true,
+    );
   }
 
   @Post(':id/on-examination/restore')
@@ -229,10 +301,21 @@ export class PatientsController {
     @Param('id') id: string,
     @Body() dto: HistoryEntryRefDto,
   ) {
-    if (ws.role === 'assistant' && !ws.permissions.some((p) => p.startsWith('rx.'))) {
-      throw new ForbiddenException('You do not have permission to update prescriptions');
+    if (
+      ws.role === 'assistant' &&
+      !ws.permissions.some((p) => p.startsWith('rx.'))
+    ) {
+      throw new ForbiddenException(
+        'You do not have permission to update prescriptions',
+      );
     }
-    return this.patients.setHistoryEntryRemoved(doctorId, id, dto.kind, dto.text, false);
+    return this.patients.setHistoryEntryRemoved(
+      doctorId,
+      id,
+      dto.kind,
+      dto.text,
+      false,
+    );
   }
 
   @Delete(':id')
@@ -244,7 +327,9 @@ export class PatientsController {
     // Deletion is irreversible and there is no "delete" permission key — restrict
     // it to the practice owner (never an assistant, never a supervising doctor).
     if (ws.role !== 'owner') {
-      throw new ForbiddenException('Only the practice owner can delete a patient');
+      throw new ForbiddenException(
+        'Only the practice owner can delete a patient',
+      );
     }
     return this.patients.remove(doctorId, id);
   }

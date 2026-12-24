@@ -31,15 +31,21 @@ function parseClock(text: string | null | undefined): number | null {
 
 /** What is wrong with a schedule, in the doctor's words — or `null`. */
 export function scheduleProblem(s: OpdSchedule): string | null {
-  if (parseClock(s.startTime) === null) return 'Enter the start time, for example 18:00.';
+  if (parseClock(s.startTime) === null)
+    return 'Enter the start time, for example 18:00.';
   const n = s.minutesPerPatient;
-  if (!Number.isInteger(n) || n < MIN_MINUTES_PER_PATIENT || n > MAX_MINUTES_PER_PATIENT) {
+  if (
+    !Number.isInteger(n) ||
+    n < MIN_MINUTES_PER_PATIENT ||
+    n > MAX_MINUTES_PER_PATIENT
+  ) {
     return `Time for each patient must be a whole number of minutes, from ${MIN_MINUTES_PER_PATIENT} to ${MAX_MINUTES_PER_PATIENT}.`;
   }
   if (s.breakStart === null && s.breakEnd === null) return null;
   const from = parseClock(s.breakStart);
   const to = parseClock(s.breakEnd);
-  if (from === null || to === null) return 'A break needs both its start and its end.';
+  if (from === null || to === null)
+    return 'A break needs both its start and its end.';
   if (to <= from) return 'The break must end after it starts.';
   return null;
 }
@@ -53,9 +59,11 @@ export function scheduleProblem(s: OpdSchedule): string | null {
 export function slotTimes(count: number, s: OpdSchedule): number[] {
   if (!(count > 0) || scheduleProblem(s) !== null) return [];
   const start = parseClock(s.startTime) as number;
-  const from = s.breakStart === null ? null : (parseClock(s.breakStart) as number);
+  const from =
+    s.breakStart === null ? null : (parseClock(s.breakStart) as number);
   const to = s.breakEnd === null ? null : (parseClock(s.breakEnd) as number);
-  const outOfBreak = (t: number) => (from !== null && to !== null && t >= from && t < to ? to : t);
+  const outOfBreak = (t: number) =>
+    from !== null && to !== null && t >= from && t < to ? to : t;
 
   const times: number[] = [];
   let next = outOfBreak(start);

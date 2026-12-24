@@ -7,26 +7,34 @@ import { patientReachWhere } from './reach';
 describe('patientReachWhere — the shape of who can reach a patient', () => {
   const where = patientReachWhere('doc-1') as { OR: Record<string, unknown>[] };
 
-  it('is an OR of exactly three ways in: own, supervising, opened with the patient\'s code', () => {
+  it("is an OR of exactly three ways in: own, supervising, opened with the patient's code", () => {
     expect(where.OR).toHaveLength(3);
   });
 
-  it('1. the patient is the practice\'s own', () => {
+  it("1. the patient is the practice's own", () => {
     expect(where.OR[0]).toEqual({ doctorId: 'doc-1' });
   });
 
   it('2. the practice is assigned as a supervising doctor', () => {
-    expect(where.OR[1]).toEqual({ supervisors: { some: { doctorId: 'doc-1' } } });
+    expect(where.OR[1]).toEqual({
+      supervisors: { some: { doctorId: 'doc-1' } },
+    });
   });
 
   it('3. a grant counts only while the practice holding it is not isolated', () => {
     const and = (where.OR[2] as { AND: unknown[] }).AND;
-    expect(and[0]).toEqual({ accessGrants: { some: { doctorId: 'doc-1', doctor: { isolated: false } } } });
+    expect(and[0]).toEqual({
+      accessGrants: {
+        some: { doctorId: 'doc-1', doctor: { isolated: false } },
+      },
+    });
   });
 
-  it('3. …and only while the patient\'s owner is not isolated — an owner who is gone has none to isolate', () => {
+  it("3. …and only while the patient's owner is not isolated — an owner who is gone has none to isolate", () => {
     const and = (where.OR[2] as { AND: unknown[] }).AND;
-    expect(and[1]).toEqual({ OR: [{ doctorId: null }, { doctor: { isolated: false } }] });
+    expect(and[1]).toEqual({
+      OR: [{ doctorId: null }, { doctor: { isolated: false } }],
+    });
   });
 
   it('names the practice it was asked for, and no other (no id leaks between two calls)', () => {
@@ -37,7 +45,7 @@ describe('patientReachWhere — the shape of who can reach a patient', () => {
     expect(a.split('doc-1')).toHaveLength(4); // own, supervising, grant — each names the practice once
   });
 
-  it('the isolation of the OWNER never closes the owner\'s own door, nor a supervising doctor\'s', () => {
+  it("the isolation of the OWNER never closes the owner's own door, nor a supervising doctor's", () => {
     // isolation sits inside the third way only: ways 1 and 2 carry no `isolated`
     expect(JSON.stringify(where.OR[0])).not.toContain('isolated');
     expect(JSON.stringify(where.OR[1])).not.toContain('isolated');

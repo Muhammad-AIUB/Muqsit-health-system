@@ -23,11 +23,16 @@ export type PointScores = Partial<Record<PointKey, number>>;
 export const POINT_MIN = 1;
 export const POINT_MAX = 10;
 
-const LABEL = new Map<string, string>(POINT_CRITERIA.map((c) => [c.key, c.label]));
+const LABEL = new Map<string, string>(
+  POINT_CRITERIA.map((c) => [c.key, c.label]),
+);
 
 export const isPointKey = (k: string): k is PointKey => LABEL.has(k);
 export const isPointValue = (v: unknown): v is number =>
-  typeof v === 'number' && Number.isInteger(v) && v >= POINT_MIN && v <= POINT_MAX;
+  typeof v === 'number' &&
+  Number.isInteger(v) &&
+  v >= POINT_MIN &&
+  v <= POINT_MAX;
 
 /**
  * The scores as the database holds them, read for display. Tolerant on purpose:
@@ -36,7 +41,8 @@ export const isPointValue = (v: unknown): v is number =>
  * rewritten. What is left out is not what is stored — the next save replaces it.
  */
 export function readStoredScores(json: unknown): PointScores {
-  if (typeof json !== 'object' || json === null || Array.isArray(json)) return {};
+  if (typeof json !== 'object' || json === null || Array.isArray(json))
+    return {};
   const out: PointScores = {};
   for (const c of POINT_CRITERIA) {
     const v = (json as Record<string, unknown>)[c.key];
@@ -45,7 +51,9 @@ export function readStoredScores(json: unknown): PointScores {
   return out;
 }
 
-export type ScoresVerdict = { ok: true; scores: PointScores } | { ok: false; problem: string };
+export type ScoresVerdict =
+  | { ok: true; scores: PointScores }
+  | { ok: false; problem: string };
 
 /**
  * What the admin sent, checked into the set that is stored. The save is the WHOLE
@@ -55,14 +63,21 @@ export type ScoresVerdict = { ok: true; scores: PointScores } | { ok: false; pro
  */
 export function checkScores(input: unknown): ScoresVerdict {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
-    return { ok: false, problem: 'Send the scores as an object: { criterion: value }.' };
+    return {
+      ok: false,
+      problem: 'Send the scores as an object: { criterion: value }.',
+    };
   }
   const scores: PointScores = {};
   for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
-    if (!isPointKey(key)) return { ok: false, problem: `"${key}" is not one of the ten criteria.` };
+    if (!isPointKey(key))
+      return { ok: false, problem: `"${key}" is not one of the ten criteria.` };
     if (value === null) continue; // cleared
     if (!isPointValue(value)) {
-      return { ok: false, problem: `${LABEL.get(key)} must be a whole number from ${POINT_MIN} to ${POINT_MAX}.` };
+      return {
+        ok: false,
+        problem: `${LABEL.get(key)} must be a whole number from ${POINT_MIN} to ${POINT_MAX}.`,
+      };
     }
     scores[key] = value;
   }

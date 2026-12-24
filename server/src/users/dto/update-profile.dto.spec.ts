@@ -12,7 +12,13 @@ const errorsFor = async (body: unknown) =>
 
 describe('UpdateProfileDto — investigationGroups', () => {
   it('accepts well-formed groups', async () => {
-    expect(await errorsFor({ investigationGroups: [{ name: 'DM follow-up', tests: ['FBS', 'HbA1c'] }] })).toHaveLength(0);
+    expect(
+      await errorsFor({
+        investigationGroups: [
+          { name: 'DM follow-up', tests: ['FBS', 'HbA1c'] },
+        ],
+      }),
+    ).toHaveLength(0);
   });
 
   it('accepts an empty list (the doctor removed every group)', async () => {
@@ -26,6 +32,8 @@ describe('UpdateProfileDto — investigationGroups', () => {
     [{ tests: ['FBS'] }],
     [{ name: 'X' }],
   ])('refuses %j', async (group) => {
-    expect((await errorsFor({ investigationGroups: [group] })).length).toBeGreaterThan(0);
+    expect(
+      (await errorsFor({ investigationGroups: [group] })).length,
+    ).toBeGreaterThan(0);
   });
 });

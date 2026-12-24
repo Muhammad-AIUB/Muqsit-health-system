@@ -22,25 +22,35 @@ describe('RxHabitsService.onModuleInit — the boot check', () => {
   let warn: jest.SpyInstance;
 
   beforeEach(() => {
-    error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
-    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    error = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => jest.restoreAllMocks());
 
   it('NEVER throws when the table is missing — a convenience must not take the API down', async () => {
-    const svc = new RxHabitsService(brokenPrisma(new Error('relation "DoctorRxHabit" does not exist')));
+    const svc = new RxHabitsService(
+      brokenPrisma(new Error('relation "DoctorRxHabit" does not exist')),
+    );
     await expect(svc.onModuleInit()).resolves.toBeUndefined();
   });
 
   it('logs exactly one ERROR naming the migration to apply', async () => {
-    const svc = new RxHabitsService(brokenPrisma(new Error('relation "DoctorRxHabit" does not exist')));
+    const svc = new RxHabitsService(
+      brokenPrisma(new Error('relation "DoctorRxHabit" does not exist')),
+    );
     await svc.onModuleInit();
     expect(error).toHaveBeenCalledTimes(1);
     expect(String(error.mock.calls[0][0])).toContain('manual-rx-habits.sql');
   });
 
   it('says nothing at all when the table is readable', async () => {
-    const prisma = { $queryRaw: jest.fn().mockResolvedValue([]) } as unknown as PrismaService;
+    const prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
+    } as unknown as PrismaService;
     await new RxHabitsService(prisma).onModuleInit();
     expect(error).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
@@ -50,7 +60,9 @@ describe('RxHabitsService.onModuleInit — the boot check', () => {
 describe('RxHabitsService.list — a failed lookup is silence, never an error', () => {
   let warn: jest.SpyInstance;
   beforeEach(() => {
-    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -81,13 +93,32 @@ describe('RxHabitsService.list — the generic travels WITH the suggestion', () 
   // the entecavir contraindication behind "Barcavir" then silently does not
   // fire. So it is resolved here, on the same response.
   const habitRow = {
-    id: 'h1', drugKey: 'tablet. barcavir 0.5mg', drugLabel: 'Tablet. Barcavir 0.5 mg',
-    dose: '1+0+0', food: '', duration: 'Continue', contLines: [],
-    patientCount: 1, lastUsedAt: new Date(), pinned: false, hidden: false, hiddenCount: 0,
+    id: 'h1',
+    drugKey: 'tablet. barcavir 0.5mg',
+    drugLabel: 'Tablet. Barcavir 0.5 mg',
+    dose: '1+0+0',
+    food: '',
+    duration: 'Continue',
+    contLines: [],
+    patientCount: 1,
+    lastUsedAt: new Date(),
+    pinned: false,
+    hidden: false,
+    hiddenCount: 0,
   };
   const CATALOGUE = [
-    { brandName: 'Barcavir', genericName: 'Entecavir', dosageForm: 'Tablet', strength: '0.5 mg' },
-    { brandName: 'Barcavir', genericName: 'Entecavir', dosageForm: 'Tablet', strength: '1 mg' },
+    {
+      brandName: 'Barcavir',
+      genericName: 'Entecavir',
+      dosageForm: 'Tablet',
+      strength: '0.5 mg',
+    },
+    {
+      brandName: 'Barcavir',
+      genericName: 'Entecavir',
+      dosageForm: 'Tablet',
+      strength: '1 mg',
+    },
   ];
 
   // The habit lookup is a tagged $queryRaw; the catalogue lookup is a
@@ -99,15 +130,23 @@ describe('RxHabitsService.list — the generic travels WITH the suggestion', () 
     const $queryRawUnsafe = jest
       .fn()
       .mockImplementation(() =>
-        medicines instanceof Error ? Promise.reject(medicines) : Promise.resolve(medicines),
+        medicines instanceof Error
+          ? Promise.reject(medicines)
+          : Promise.resolve(medicines),
       );
     return {
-      svc: new RxHabitsService({ $queryRaw, $queryRawUnsafe } as unknown as PrismaService),
+      svc: new RxHabitsService({
+        $queryRaw,
+        $queryRawUnsafe,
+      } as unknown as PrismaService),
       $queryRawUnsafe,
     };
   };
-  const listWith = (habits: unknown[], medicines: unknown[] | Error, q = 'barcavir') =>
-    svcWith(habits, medicines).svc.list('doc_1', q);
+  const listWith = (
+    habits: unknown[],
+    medicines: unknown[] | Error,
+    q = 'barcavir',
+  ) => svcWith(habits, medicines).svc.list('doc_1', q);
 
   it('attaches the generic matched on the normalised key', async () => {
     const groups = await listWith([habitRow], CATALOGUE);
@@ -117,12 +156,24 @@ describe('RxHabitsService.list — the generic travels WITH the suggestion', () 
   });
 
   it('matches across a spacing difference — "0.5 mg" in both, "0.5mg" in the key', async () => {
-    const groups = await listWith([{ ...habitRow, drugLabel: 'Tablet. Barcavir 0.5mg' }], CATALOGUE);
+    const groups = await listWith(
+      [{ ...habitRow, drugLabel: 'Tablet. Barcavir 0.5mg' }],
+      CATALOGUE,
+    );
     expect(groups[0].generic).toBe('Entecavir');
   });
 
   it('never lends another strength’s generic', async () => {
-    const groups = await listWith([{ ...habitRow, drugKey: 'tablet. barcavir 2mg', drugLabel: 'Tablet. Barcavir 2 mg' }], CATALOGUE);
+    const groups = await listWith(
+      [
+        {
+          ...habitRow,
+          drugKey: 'tablet. barcavir 2mg',
+          drugLabel: 'Tablet. Barcavir 2 mg',
+        },
+      ],
+      CATALOGUE,
+    );
     expect(groups[0].generic).toBeUndefined();
   });
 
@@ -134,7 +185,10 @@ describe('RxHabitsService.list — the generic travels WITH the suggestion', () 
 
   it('still returns the suggestions when the generic lookup FAILS', async () => {
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-    const groups = await listWith([habitRow], new Error('medicines unavailable'));
+    const groups = await listWith(
+      [habitRow],
+      new Error('medicines unavailable'),
+    );
     expect(groups).toHaveLength(1);
     expect(groups[0].generic).toBeUndefined();
     expect(groups[0].items).toHaveLength(1);
@@ -142,7 +196,17 @@ describe('RxHabitsService.list — the generic travels WITH the suggestion', () 
   });
 
   it('ignores a catalogue row with no generic recorded', async () => {
-    const groups = await listWith([habitRow], [{ brandName: 'Barcavir', genericName: null, dosageForm: 'Tablet', strength: '0.5 mg' }]);
+    const groups = await listWith(
+      [habitRow],
+      [
+        {
+          brandName: 'Barcavir',
+          genericName: null,
+          dosageForm: 'Tablet',
+          strength: '0.5 mg',
+        },
+      ],
+    );
     expect(groups[0].generic).toBeUndefined();
   });
 
@@ -155,7 +219,11 @@ describe('RxHabitsService.list — the generic travels WITH the suggestion', () 
       // The drug box holds "Tablet. Barcavir 0.5 mg" the moment a medicine has
       // been picked. That normalises to the search key "barcavir 0.5mg", and a
       // prefix search for "barcavir 0.5mg%" matches no brand at all.
-      const groups = await listWith([habitRow], CATALOGUE, 'Tablet. Barcavir 0.5 mg');
+      const groups = await listWith(
+        [habitRow],
+        CATALOGUE,
+        'Tablet. Barcavir 0.5 mg',
+      );
       expect(groups[0].generic).toBe('Entecavir');
     });
 
@@ -171,11 +239,20 @@ describe('RxHabitsService.list — the generic travels WITH the suggestion', () 
       // outside the LIMIT. Asking for the brand keeps the result set tiny — and
       // since 2026-10-14 it is asked for as a word, with no cap to fall outside.
       const napa = {
-        ...habitRow, drugKey: 'tablet. napa 500mg', drugLabel: 'Tablet. Napa 500 mg',
+        ...habitRow,
+        drugKey: 'tablet. napa 500mg',
+        drugLabel: 'Tablet. Napa 500 mg',
       };
       const { svc, $queryRawUnsafe } = svcWith(
         [napa],
-        [{ brandName: 'Napa', genericName: 'Paracetamol', dosageForm: 'Tablet', strength: '500 mg' }],
+        [
+          {
+            brandName: 'Napa',
+            genericName: 'Paracetamol',
+            dosageForm: 'Tablet',
+            strength: '500 mg',
+          },
+        ],
       );
       const groups = await svc.list('doc_1', 'na');
       expect($queryRawUnsafe.mock.calls[0][1]).toEqual(['napa']);
@@ -186,26 +263,47 @@ describe('RxHabitsService.list — the generic travels WITH the suggestion', () 
       const { svc, $queryRawUnsafe } = svcWith(
         [
           habitRow,
-          { ...habitRow, id: 'h2', drugKey: 'tablet. barcavir 1mg', drugLabel: 'Tablet. Barcavir 1 mg' },
-          { ...habitRow, id: 'h3', drugKey: 'tablet. baraclude 0.5mg', drugLabel: 'Tablet. Baraclude 0.5 mg' },
+          {
+            ...habitRow,
+            id: 'h2',
+            drugKey: 'tablet. barcavir 1mg',
+            drugLabel: 'Tablet. Barcavir 1 mg',
+          },
+          {
+            ...habitRow,
+            id: 'h3',
+            drugKey: 'tablet. baraclude 0.5mg',
+            drugLabel: 'Tablet. Baraclude 0.5 mg',
+          },
         ],
         CATALOGUE,
       );
       await svc.list('doc_1', 'bar');
       expect($queryRawUnsafe).toHaveBeenCalledTimes(1);
-      expect($queryRawUnsafe.mock.calls[0][1].sort()).toEqual(['baraclude', 'barcavir']);
+      expect($queryRawUnsafe.mock.calls[0][1].sort()).toEqual([
+        'baraclude',
+        'barcavir',
+      ]);
     });
 
     it('a % or _ in a brand is text, not a pattern — the brand is compared, not matched', async () => {
       // It used to be a LIKE prefix and had to be escaped. An equality has no
       // metacharacters: the word is bound exactly as it is written.
       const { svc, $queryRawUnsafe } = svcWith(
-        [{ ...habitRow, drugKey: 'tablet. 100%pure_x 5mg', drugLabel: 'Tablet. 100%Pure_x 5 mg' }],
+        [
+          {
+            ...habitRow,
+            drugKey: 'tablet. 100%pure_x 5mg',
+            drugLabel: 'Tablet. 100%Pure_x 5 mg',
+          },
+        ],
         [],
       );
       await svc.list('doc_1', '100%pure');
       expect($queryRawUnsafe.mock.calls[0][1]).toEqual(['100%pure_x']);
-      expect(String($queryRawUnsafe.mock.calls[0][0])).not.toMatch(/\bI?LIKE\b/i);
+      expect(String($queryRawUnsafe.mock.calls[0][0])).not.toMatch(
+        /\bI?LIKE\b/i,
+      );
     });
   });
 });
@@ -214,14 +312,24 @@ describe('RxHabitsService.setFlags — ownership and the audit line', () => {
   afterEach(() => jest.restoreAllMocks());
 
   const row = {
-    id: 'h1', doctorId: 'doc_1', drugLabel: 'Tablet. Napa 500mg',
-    dose: '1+1+1', food: 'after meal', duration: '7 days', contLines: [],
-    patientCount: 2, lastUsedAt: new Date(), pinned: false, hidden: false,
+    id: 'h1',
+    doctorId: 'doc_1',
+    drugLabel: 'Tablet. Napa 500mg',
+    dose: '1+1+1',
+    food: 'after meal',
+    duration: '7 days',
+    contLines: [],
+    patientCount: 2,
+    lastUsedAt: new Date(),
+    pinned: false,
+    hidden: false,
   };
 
   function svcWith(found: unknown) {
     const findFirst = jest.fn().mockResolvedValue(found);
-    const update = jest.fn().mockImplementation(({ data }) => ({ ...row, ...data }));
+    const update = jest
+      .fn()
+      .mockImplementation(({ data }) => ({ ...row, ...data }));
     const create = jest.fn().mockResolvedValue({});
     const prisma = {
       doctorRxHabit: { findFirst, update },
@@ -232,16 +340,18 @@ describe('RxHabitsService.setFlags — ownership and the audit line', () => {
 
   it("404s on another doctor's habit id, and changes nothing", async () => {
     const { svc, update } = svcWith(null);
-    await expect(svc.setFlags('doc_2', 'Dr B', 'h1', { hidden: true })).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      svc.setFlags('doc_2', 'Dr B', 'h1', { hidden: true }),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(update).not.toHaveBeenCalled();
   });
 
   it('scopes the ownership lookup by doctorId, not by id alone', async () => {
     const { svc, findFirst } = svcWith(row);
     await svc.setFlags('doc_1', 'Dr A', 'h1', { hidden: true });
-    expect(findFirst).toHaveBeenCalledWith({ where: { id: 'h1', doctorId: 'doc_1' } });
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 'h1', doctorId: 'doc_1' },
+    });
   });
 
   it('writes an audit line naming who hid what', async () => {
@@ -249,7 +359,11 @@ describe('RxHabitsService.setFlags — ownership and the audit line', () => {
     await svc.setFlags('doc_1', 'Dr A', 'h1', { hidden: true });
     expect(create).toHaveBeenCalledTimes(1);
     const data = create.mock.calls[0][0].data;
-    expect(data).toMatchObject({ doctorId: 'doc_1', actorName: 'Dr A', section: 'Prescribing habits' });
+    expect(data).toMatchObject({
+      doctorId: 'doc_1',
+      actorName: 'Dr A',
+      section: 'Prescribing habits',
+    });
     expect(data.patientId).toBeUndefined(); // not about one patient
     expect(data.detail).toContain('Tablet. Napa 500mg');
     expect(data.detail).toContain('1+1+1 · after meal · 7 days');
@@ -277,7 +391,9 @@ describe('RxHabitsService.setFlags — ownership and the audit line', () => {
       activityLog: { create: jest.fn().mockRejectedValue(new Error('nope')) },
     } as unknown as PrismaService;
     await expect(
-      new RxHabitsService(prisma).setFlags('doc_1', 'Dr A', 'h1', { hidden: true }),
+      new RxHabitsService(prisma).setFlags('doc_1', 'Dr A', 'h1', {
+        hidden: true,
+      }),
     ).resolves.toMatchObject({ id: 'h1' });
   });
 });
@@ -289,31 +405,57 @@ describe('RxHabitsService.setFlags — ownership and the audit line', () => {
 describe('RxHabitsService.listAll — the "Add Bulk Medicine" list', () => {
   let warn: jest.SpyInstance;
   beforeEach(() => {
-    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => jest.restoreAllMocks());
 
   const row = (over: Record<string, unknown> = {}) => ({
-    id: 'h1', drugKey: 'tablet. napa 500mg', drugLabel: 'Tablet. Napa 500 mg',
-    dose: '1+1+1', food: 'After meal', duration: '5 days', contLines: [],
-    patientCount: 30, lastUsedAt: new Date('2026-10-01T00:00:00Z'), ...over,
+    id: 'h1',
+    drugKey: 'tablet. napa 500mg',
+    drugLabel: 'Tablet. Napa 500 mg',
+    dose: '1+1+1',
+    food: 'After meal',
+    duration: '5 days',
+    contLines: [],
+    patientCount: 30,
+    lastUsedAt: new Date('2026-10-01T00:00:00Z'),
+    ...over,
   });
-  const svcWith = (habits: unknown[] | Error, medicines: unknown[] | Error = []) => {
-    const $queryRaw = jest.fn().mockImplementation(() =>
-      habits instanceof Error ? Promise.reject(habits) : Promise.resolve(habits),
-    );
-    const $queryRawUnsafe = jest.fn().mockImplementation(() =>
-      medicines instanceof Error ? Promise.reject(medicines) : Promise.resolve(medicines),
-    );
+  const svcWith = (
+    habits: unknown[] | Error,
+    medicines: unknown[] | Error = [],
+  ) => {
+    const $queryRaw = jest
+      .fn()
+      .mockImplementation(() =>
+        habits instanceof Error
+          ? Promise.reject(habits)
+          : Promise.resolve(habits),
+      );
+    const $queryRawUnsafe = jest
+      .fn()
+      .mockImplementation(() =>
+        medicines instanceof Error
+          ? Promise.reject(medicines)
+          : Promise.resolve(medicines),
+      );
     return {
-      svc: new RxHabitsService({ $queryRaw, $queryRawUnsafe } as unknown as PrismaService),
+      svc: new RxHabitsService({
+        $queryRaw,
+        $queryRawUnsafe,
+      } as unknown as PrismaService),
       $queryRaw,
       $queryRawUnsafe,
     };
   };
   /** The SQL text and the bound values of the one tagged-template call. */
   const sqlOf = ($queryRaw: jest.Mock) => {
-    const [strings, ...values] = $queryRaw.mock.calls[0] as [TemplateStringsArray, ...unknown[]];
+    const [strings, ...values] = $queryRaw.mock.calls[0] as [
+      TemplateStringsArray,
+      ...unknown[],
+    ];
     return { text: strings.join('?'), values };
   };
 
@@ -346,25 +488,48 @@ describe('RxHabitsService.listAll — the "Add Bulk Medicine" list', () => {
     const { svc } = svcWith([
       row(),
       row({
-        id: 'h2', drugKey: 'tablet. deltasone 5mg', drugLabel: 'Tablet. Deltasone 5 mg',
-        dose: '2+0+0', duration: '5 days', patientCount: 6,
+        id: 'h2',
+        drugKey: 'tablet. deltasone 5mg',
+        drugLabel: 'Tablet. Deltasone 5 mg',
+        dose: '2+0+0',
+        duration: '5 days',
+        patientCount: 6,
         contLines: [{ dose: '1+0+0', food: 'After meal', duration: '5 days' }],
       }),
     ]);
     const out = await svc.listAll('doc_1');
     expect(out.truncated).toBe(false);
-    expect(out.medicines.map((m) => m.drugLabel)).toEqual(['Tablet. Napa 500 mg', 'Tablet. Deltasone 5 mg']);
+    expect(out.medicines.map((m) => m.drugLabel)).toEqual([
+      'Tablet. Napa 500 mg',
+      'Tablet. Deltasone 5 mg',
+    ]);
     expect(out.medicines[0]).toMatchObject({
-      id: 'h1', dose: '1+1+1', food: 'After meal', duration: '5 days', contLines: [], patientCount: 30,
+      id: 'h1',
+      dose: '1+1+1',
+      food: 'After meal',
+      duration: '5 days',
+      contLines: [],
+      patientCount: 30,
     });
-    expect(out.medicines[1].contLines).toEqual([{ dose: '1+0+0', food: 'After meal', duration: '5 days' }]);
+    expect(out.medicines[1].contLines).toEqual([
+      { dose: '1+0+0', food: 'After meal', duration: '5 days' },
+    ]);
   });
 
   it('⚕️ drops a medicine whose tapering lines cannot be read — whole, never half a taper — and COUNTS it', async () => {
     const { svc } = svcWith([
       row({ id: 'bad', contLines: [{ dose: '1+0+0' }] }),
-      row({ id: 'h2', drugKey: 'tablet. ace 500mg', drugLabel: 'Tablet. Ace 500 mg' }),
-      row({ id: 'bad2', drugKey: 'tablet. odd 5mg', drugLabel: 'Tablet. Odd 5 mg', contLines: 'not a list' }),
+      row({
+        id: 'h2',
+        drugKey: 'tablet. ace 500mg',
+        drugLabel: 'Tablet. Ace 500 mg',
+      }),
+      row({
+        id: 'bad2',
+        drugKey: 'tablet. odd 5mg',
+        drugLabel: 'Tablet. Odd 5 mg',
+        contLines: 'not a list',
+      }),
     ]);
     const out = await svc.listAll('doc_1');
     expect(out.medicines.map((m) => m.id)).toEqual(['h2']);
@@ -380,7 +545,11 @@ describe('RxHabitsService.listAll — the "Add Bulk Medicine" list', () => {
 
   it('says so when the doctor has more medicines than the cap, and returns the cap', async () => {
     const many = Array.from({ length: 2001 }, (_, i) =>
-      row({ id: `h${i}`, drugKey: `tablet. med${i} 5mg`, drugLabel: `Tablet. Med${i} 5 mg` }),
+      row({
+        id: `h${i}`,
+        drugKey: `tablet. med${i} 5mg`,
+        drugLabel: `Tablet. Med${i} 5 mg`,
+      }),
     );
     const out = await svcWith(many).svc.listAll('doc_1');
     expect(out.truncated).toBe(true);
@@ -392,13 +561,25 @@ describe('RxHabitsService.listAll — the "Add Bulk Medicine" list', () => {
   // for — so a test can tell a brand that was asked for from one that was not.
   const brands = (n: number) =>
     Array.from({ length: n }, (_, i) =>
-      row({ id: `h${i}`, drugKey: `tablet. brand${i}x 5mg`, drugLabel: `Tablet. Brand${i}x 5 mg` }),
+      row({
+        id: `h${i}`,
+        drugKey: `tablet. brand${i}x 5mg`,
+        drugLabel: `Tablet. Brand${i}x 5 mg`,
+      }),
     );
   const catalogueRow = (word: string) => {
     const n = /^brand(\d+)x$/.exec(word)?.[1];
-    return { brandName: `Brand${n}x`, genericName: `Generic${n}`, dosageForm: 'Tablet', strength: '5 mg' };
+    return {
+      brandName: `Brand${n}x`,
+      genericName: `Generic${n}`,
+      dosageForm: 'Tablet',
+      strength: '5 mg',
+    };
   };
-  const answering = ($queryRawUnsafe: jest.Mock, answer: (sql: string, words: string[]) => unknown[] | Error) =>
+  const answering = (
+    $queryRawUnsafe: jest.Mock,
+    answer: (sql: string, words: string[]) => unknown[] | Error,
+  ) =>
     $queryRawUnsafe.mockImplementation((sql: string, words: string[]) => {
       const a = answer(sql, words);
       return a instanceof Error ? Promise.reject(a) : Promise.resolve(a);
@@ -412,7 +593,9 @@ describe('RxHabitsService.listAll — the "Add Bulk Medicine" list', () => {
     expect(($queryRawUnsafe.mock.calls[0][1] as string[]).length).toBe(60);
     // Every one of the sixty — the same generic on every medicine, or only the
     // first few, would not pass.
-    expect(out.medicines.map((m) => m.generic)).toEqual(Array.from({ length: 60 }, (_, i) => `Generic${i}`));
+    expect(out.medicines.map((m) => m.generic)).toEqual(
+      Array.from({ length: 60 }, (_, i) => `Generic${i}`),
+    );
   });
 
   // ⚕️ Measured on 2026-10-14, on a made-up catalogue of 35,000 medicines: one
@@ -431,21 +614,44 @@ describe('RxHabitsService.listAll — the "Add Bulk Medicine" list', () => {
     expect(sql).toMatch(/IN \(SELECT unnest\(\$1::text\[\]\)\)/);
     expect(sql).not.toMatch(/\bI?LIKE\b/i);
     expect(sql).not.toMatch(/\bLIMIT\b/i);
-    expect($queryRawUnsafe.mock.calls[0][1]).toEqual(['brand0x', 'brand1x', 'brand2x']);
+    expect($queryRawUnsafe.mock.calls[0][1]).toEqual([
+      'brand0x',
+      'brand1x',
+      'brand2x',
+    ]);
   });
 
   it('a medicine the catalogue does not have carries no generic — the state of a hand-typed brand', async () => {
     const { svc, $queryRawUnsafe } = svcWith(brands(3));
-    answering($queryRawUnsafe, (_sql, words) => words.filter((w) => w !== 'brand1x').map(catalogueRow));
-    expect((await svc.listAll('doc_1')).medicines.map((m) => m.generic)).toEqual(['Generic0', undefined, 'Generic2']);
+    answering($queryRawUnsafe, (_sql, words) =>
+      words.filter((w) => w !== 'brand1x').map(catalogueRow),
+    );
+    expect(
+      (await svc.listAll('doc_1')).medicines.map((m) => m.generic),
+    ).toEqual(['Generic0', undefined, 'Generic2']);
   });
 
   it('never lends the generic of another strength or form of the same brand', async () => {
     const { svc, $queryRawUnsafe } = svcWith(brands(1));
     answering($queryRawUnsafe, () => [
-      { brandName: 'Brand0x', genericName: 'Wrongstrength', dosageForm: 'Tablet', strength: '50 mg' },
-      { brandName: 'Brand0x', genericName: 'Wrongform', dosageForm: 'Syrup', strength: '5 mg' },
-      { brandName: 'Brand0x Plus', genericName: 'Wrongbrand', dosageForm: 'Tablet', strength: '5 mg' },
+      {
+        brandName: 'Brand0x',
+        genericName: 'Wrongstrength',
+        dosageForm: 'Tablet',
+        strength: '50 mg',
+      },
+      {
+        brandName: 'Brand0x',
+        genericName: 'Wrongform',
+        dosageForm: 'Syrup',
+        strength: '5 mg',
+      },
+      {
+        brandName: 'Brand0x Plus',
+        genericName: 'Wrongbrand',
+        dosageForm: 'Tablet',
+        strength: '5 mg',
+      },
     ]);
     expect((await svc.listAll('doc_1')).medicines[0].generic).toBeUndefined();
   });
@@ -456,18 +662,52 @@ describe('RxHabitsService.listAll — the "Add Bulk Medicine" list', () => {
   // equality on the word is only the brands whose first word IS that letter.
   it('⚕️ a brand whose first word is one letter is asked for like any other', async () => {
     const { svc, $queryRawUnsafe } = svcWith([
-      row({ id: 'e', drugKey: 'capsule. e cap 400mg', drugLabel: 'Capsule. E Cap 400 mg' }),
-      row({ id: 'e1', drugKey: 'capsule. e 400mg', drugLabel: 'Capsule. E 400 mg' }),
-      row({ id: 'n', drugKey: 'tablet. napa 500mg', drugLabel: 'Tablet. Napa 500 mg' }),
+      row({
+        id: 'e',
+        drugKey: 'capsule. e cap 400mg',
+        drugLabel: 'Capsule. E Cap 400 mg',
+      }),
+      row({
+        id: 'e1',
+        drugKey: 'capsule. e 400mg',
+        drugLabel: 'Capsule. E 400 mg',
+      }),
+      row({
+        id: 'n',
+        drugKey: 'tablet. napa 500mg',
+        drugLabel: 'Tablet. Napa 500 mg',
+      }),
     ]);
     answering($queryRawUnsafe, () => [
-      { brandName: 'E', genericName: 'Vitamin E alone', dosageForm: 'Capsule', strength: '400 mg' },
-      { brandName: 'E Cap', genericName: 'Vitamin E', dosageForm: 'Capsule', strength: '400 mg' },
-      { brandName: 'Napa', genericName: 'Paracetamol', dosageForm: 'Tablet', strength: '500 mg' },
+      {
+        brandName: 'E',
+        genericName: 'Vitamin E alone',
+        dosageForm: 'Capsule',
+        strength: '400 mg',
+      },
+      {
+        brandName: 'E Cap',
+        genericName: 'Vitamin E',
+        dosageForm: 'Capsule',
+        strength: '400 mg',
+      },
+      {
+        brandName: 'Napa',
+        genericName: 'Paracetamol',
+        dosageForm: 'Tablet',
+        strength: '500 mg',
+      },
     ]);
     const out = await svc.listAll('doc_1');
-    expect(($queryRawUnsafe.mock.calls[0][1] as string[]).sort()).toEqual(['e', 'napa']);
-    expect(out.medicines.map((m) => m.generic)).toEqual(['Vitamin E', 'Vitamin E alone', 'Paracetamol']);
+    expect(($queryRawUnsafe.mock.calls[0][1] as string[]).sort()).toEqual([
+      'e',
+      'napa',
+    ]);
+    expect(out.medicines.map((m) => m.generic)).toEqual([
+      'Vitamin E',
+      'Vitamin E alone',
+      'Paracetamol',
+    ]);
   });
 
   // The key closes the gap between a number and its unit ("3 G" → "3g"), and
@@ -475,20 +715,46 @@ describe('RxHabitsService.listAll — the "Add Bulk Medicine" list', () => {
   // word of no brand. It is taken from the label as written (fresh review).
   it('⚕️ a brand that begins with a number and a unit-like word is asked for by the word as WRITTEN', async () => {
     const { svc, $queryRawUnsafe } = svcWith([
-      row({ id: 'c', drugKey: 'tablet. 3g cef 250mg', drugLabel: 'Tablet. 3 G Cef 250 mg' }),
-      row({ id: 't', drugKey: 'tablet. napa 500mg', drugLabel: 'Tab   NAPA 500 mg' }),
+      row({
+        id: 'c',
+        drugKey: 'tablet. 3g cef 250mg',
+        drugLabel: 'Tablet. 3 G Cef 250 mg',
+      }),
+      row({
+        id: 't',
+        drugKey: 'tablet. napa 500mg',
+        drugLabel: 'Tab   NAPA 500 mg',
+      }),
     ]);
     answering($queryRawUnsafe, () => [
-      { brandName: '3 G Cef', genericName: 'Cefixime', dosageForm: 'Tablet', strength: '250 mg' },
-      { brandName: 'Napa', genericName: 'Paracetamol', dosageForm: 'Tablet', strength: '500 mg' },
+      {
+        brandName: '3 G Cef',
+        genericName: 'Cefixime',
+        dosageForm: 'Tablet',
+        strength: '250 mg',
+      },
+      {
+        brandName: 'Napa',
+        genericName: 'Paracetamol',
+        dosageForm: 'Tablet',
+        strength: '500 mg',
+      },
     ]);
     const out = await svc.listAll('doc_1');
-    expect(($queryRawUnsafe.mock.calls[0][1] as string[]).sort()).toEqual(['3', 'napa']);
-    expect(out.medicines.map((m) => m.generic)).toEqual(['Cefixime', 'Paracetamol']);
+    expect(($queryRawUnsafe.mock.calls[0][1] as string[]).sort()).toEqual([
+      '3',
+      'napa',
+    ]);
+    expect(out.medicines.map((m) => m.generic)).toEqual([
+      'Cefixime',
+      'Paracetamol',
+    ]);
   });
 
   it('a label with no brand word at all is not asked for', async () => {
-    const { svc, $queryRawUnsafe } = svcWith([row({ id: 'x', drugKey: 'tablet.', drugLabel: 'Tablet.' })]);
+    const { svc, $queryRawUnsafe } = svcWith([
+      row({ id: 'x', drugKey: 'tablet.', drugLabel: 'Tablet.' }),
+    ]);
     const out = await svc.listAll('doc_1');
     expect($queryRawUnsafe).not.toHaveBeenCalled();
     expect(out.medicines[0].generic).toBeUndefined();
@@ -499,28 +765,58 @@ describe('RxHabitsService.listAll — the "Add Bulk Medicine" list', () => {
   // the generic the catalogue holds for it is a contraindication warning that
   // does not fire, on several lines at once, with nothing on screen to say so.
   it('⚕️ THROWS when the catalogue cannot be asked — a medicine is not offered here without the generic its warnings need', async () => {
-    await expect(svcWith([row()], new Error('medicines unreachable')).svc.listAll('doc_1')).rejects.toThrow('medicines unreachable');
+    await expect(
+      svcWith([row()], new Error('medicines unreachable')).svc.listAll('doc_1'),
+    ).rejects.toThrow('medicines unreachable');
   });
 
   it('asks in a stated order, so the same medicine is given the same generic on every request', async () => {
     const { svc, $queryRawUnsafe } = svcWith(brands(1));
     answering($queryRawUnsafe, (_sql, words) => words.map(catalogueRow));
     await svc.listAll('doc_1');
-    expect($queryRawUnsafe.mock.calls[0][0]).toMatch(/ORDER BY "brandName", "dosageForm", strength, "genericName"/);
+    expect($queryRawUnsafe.mock.calls[0][0]).toMatch(
+      /ORDER BY "brandName", "dosageForm", strength, "genericName"/,
+    );
   });
 
   it('names the medicine and the generics in the log when the catalogue lists one medicine under two — once', async () => {
     const { svc, $queryRawUnsafe } = svcWith(brands(2));
     answering($queryRawUnsafe, () => [
-      { brandName: 'Brand0x', genericName: 'Firstgeneric', dosageForm: 'Tablet', strength: '5 mg' },
-      { brandName: 'Brand0x', genericName: 'Secondgeneric', dosageForm: 'Tablet', strength: '5 mg' },
+      {
+        brandName: 'Brand0x',
+        genericName: 'Firstgeneric',
+        dosageForm: 'Tablet',
+        strength: '5 mg',
+      },
+      {
+        brandName: 'Brand0x',
+        genericName: 'Secondgeneric',
+        dosageForm: 'Tablet',
+        strength: '5 mg',
+      },
       // The same generic twice — another company, another spelling of the case — is not two.
-      { brandName: 'Brand1x', genericName: 'Samegeneric', dosageForm: 'Tablet', strength: '5 mg' },
-      { brandName: 'Brand1x', genericName: ' samegeneric ', dosageForm: 'Tablet', strength: '5 mg' },
+      {
+        brandName: 'Brand1x',
+        genericName: 'Samegeneric',
+        dosageForm: 'Tablet',
+        strength: '5 mg',
+      },
+      {
+        brandName: 'Brand1x',
+        genericName: ' samegeneric ',
+        dosageForm: 'Tablet',
+        strength: '5 mg',
+      },
     ]);
     const out = await svc.listAll('doc_1');
-    expect(out.medicines.map((m) => m.generic)).toEqual(['Firstgeneric', 'Samegeneric']);
-    const said = () => warn.mock.calls.map((c) => String(c[0])).filter((m) => m.includes('more than one generic'));
+    expect(out.medicines.map((m) => m.generic)).toEqual([
+      'Firstgeneric',
+      'Samegeneric',
+    ]);
+    const said = () =>
+      warn.mock.calls
+        .map((c) => String(c[0]))
+        .filter((m) => m.includes('more than one generic'));
     // What the operator needs to settle it, without reading the table: which
     // medicine, and which generics. Catalogue data — no patient, no doctor.
     expect(said()).toHaveLength(1);
@@ -534,7 +830,9 @@ describe('RxHabitsService.listAll — the "Add Bulk Medicine" list', () => {
   });
 
   it('THROWS when the list itself cannot be read — a box the doctor opened must be able to say so', async () => {
-    await expect(svcWith(new Error('connection lost')).svc.listAll('doc_1')).rejects.toThrow('connection lost');
+    await expect(
+      svcWith(new Error('connection lost')).svc.listAll('doc_1'),
+    ).rejects.toThrow('connection lost');
   });
 });
 
@@ -542,16 +840,27 @@ describe('RxHabitsService.listAll — the "Add Bulk Medicine" list', () => {
 // must not have changed what it does when the lookup FAILS: it stays silent.
 describe('RxHabitsService.list — still silent where listAll is loud', () => {
   const habitRow = {
-    id: 'h1', drugKey: 'tablet. barcavir 0.5mg', drugLabel: 'Tablet. Barcavir 0.5 mg',
-    dose: '1+0+0', food: '', duration: 'Continue', contLines: [],
-    patientCount: 1, lastUsedAt: new Date(), pinned: false, hidden: false, hiddenCount: 0,
+    id: 'h1',
+    drugKey: 'tablet. barcavir 0.5mg',
+    drugLabel: 'Tablet. Barcavir 0.5 mg',
+    dose: '1+0+0',
+    food: '',
+    duration: 'Continue',
+    contLines: [],
+    patientCount: 1,
+    lastUsedAt: new Date(),
+    pinned: false,
+    hidden: false,
+    hiddenCount: 0,
   };
 
   it('a failed catalogue lookup still returns the suggestions, without a generic', async () => {
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const svc = new RxHabitsService({
       $queryRaw: jest.fn().mockResolvedValue([habitRow]),
-      $queryRawUnsafe: jest.fn().mockRejectedValue(new Error('medicines unreachable')),
+      $queryRawUnsafe: jest
+        .fn()
+        .mockRejectedValue(new Error('medicines unreachable')),
     } as unknown as PrismaService);
     const groups = await svc.list('doc_1', 'barcavir');
     expect(groups).toHaveLength(1);

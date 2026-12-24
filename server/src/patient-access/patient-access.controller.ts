@@ -1,4 +1,13 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { WorkstationGuard } from '../workstations/workstation.guard';
@@ -18,21 +27,34 @@ export class PatientAccessController {
 
   @Get('search')
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  search(@WorkstationDoctorId() doctorId: string, @Query('mobile') mobile = '') {
-    return this.access.search(doctorId, typeof mobile === 'string' ? mobile : '');
+  search(
+    @WorkstationDoctorId() doctorId: string,
+    @Query('mobile') mobile = '',
+  ) {
+    return this.access.search(
+      doctorId,
+      typeof mobile === 'string' ? mobile : '',
+    );
   }
 
   @Post(':patientId/code')
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  requestCode(@WorkstationDoctorId() doctorId: string, @Param('patientId') patientId: string) {
+  requestCode(
+    @WorkstationDoctorId() doctorId: string,
+    @Param('patientId') patientId: string,
+  ) {
     return this.access.requestCode(doctorId, patientId);
   }
 
   @Post(':patientId/verify')
   @HttpCode(200)
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  verify(@WorkstationDoctorId() doctorId: string, @Param('patientId') patientId: string, @Body() dto: VerifyCodeDto) {
+  verify(
+    @WorkstationDoctorId() doctorId: string,
+    @Param('patientId') patientId: string,
+    @Body() dto: VerifyCodeDto,
+  ) {
     return this.access.verify(doctorId, patientId, dto.code);
   }
 }

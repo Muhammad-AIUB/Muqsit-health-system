@@ -33,7 +33,10 @@ export class UsersService {
   // Another VERIFIED account already signs in with this mobile number.
   // Unverified sign-ups are ignored so an abandoned attempt cannot block a
   // retry under a corrected email.
-  async mobileTakenByOther(mobile: string, excludeId?: string): Promise<boolean> {
+  async mobileTakenByOther(
+    mobile: string,
+    excludeId?: string,
+  ): Promise<boolean> {
     const other = await this.prisma.user.findFirst({
       where: {
         mobile,
@@ -140,24 +143,32 @@ export class UsersService {
     // BMDC (registrationNo / registrationCertUrl) is deliberately not copied
     // here even if a hostile client tried to send it — those are admin-only.
     const data: Prisma.UserUpdateInput = {};
-    if (dto.displayName !== undefined) data.displayName = dto.displayName || null;
+    if (dto.displayName !== undefined)
+      data.displayName = dto.displayName || null;
     if (dto.email !== undefined) data.email = dto.email;
     if (dto.mobile !== undefined) data.mobile = dto.mobile;
     if (dto.nidNo !== undefined) data.nidNo = dto.nidNo;
     if (dto.designation !== undefined) data.designation = dto.designation;
     if (dto.specialty !== undefined) data.specialty = dto.specialty;
-    if (dto.profilePictureUrl !== undefined) data.profilePictureUrl = dto.profilePictureUrl || null;
-    if (dto.nidFrontUrl !== undefined) data.nidFrontUrl = dto.nidFrontUrl || null;
+    if (dto.profilePictureUrl !== undefined)
+      data.profilePictureUrl = dto.profilePictureUrl || null;
+    if (dto.nidFrontUrl !== undefined)
+      data.nidFrontUrl = dto.nidFrontUrl || null;
     if (dto.nidBackUrl !== undefined) data.nidBackUrl = dto.nidBackUrl || null;
     // Assigned via a loose cast so this compiles before `prisma generate` adds
     // the new columns to the client types (regenerate to activate at runtime).
     const extra = data as Record<string, unknown>;
-    if (dto.favouriteInvestigations !== undefined) extra.favouriteInvestigations = dto.favouriteInvestigations;
-    if (dto.investigationUnitPrefs !== undefined) extra.investigationUnitPrefs = dto.investigationUnitPrefs;
+    if (dto.favouriteInvestigations !== undefined)
+      extra.favouriteInvestigations = dto.favouriteInvestigations;
+    if (dto.investigationUnitPrefs !== undefined)
+      extra.investigationUnitPrefs = dto.investigationUnitPrefs;
     if (dto.fieldRecents !== undefined) extra.fieldRecents = dto.fieldRecents;
     // Stored as plain {name, tests} objects — never the DTO class instances.
     if (dto.investigationGroups !== undefined) {
-      extra.investigationGroups = dto.investigationGroups.map((g) => ({ name: g.name, tests: [...g.tests] }));
+      extra.investigationGroups = dto.investigationGroups.map((g) => ({
+        name: g.name,
+        tests: [...g.tests],
+      }));
     }
 
     // Chambers and otherCertificates: replace the whole set in a transaction

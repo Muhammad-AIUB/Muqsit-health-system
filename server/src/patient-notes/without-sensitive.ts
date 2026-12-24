@@ -7,7 +7,8 @@ const MARK = /mhs-sensitive/i;
 // reading on from those lost words nobody had marked. Every branch may
 // also end at the end of the text, so a match never fails half-way: the scan
 // stays linear however broken the markup is.
-const TOKEN = /<!--[\s\S]*?(?:-->|$)|<\/?[a-z](?:=\s*"[^"]*(?:"|$)|=\s*'[^']*(?:'|$)|[^>])*(?:>|$)/gi;
+const TOKEN =
+  /<!--[\s\S]*?(?:-->|$)|<\/?[a-z](?:=\s*"[^"]*(?:"|$)|=\s*'[^']*(?:'|$)|[^>])*(?:>|$)/gi;
 
 /**
  * ⚕️ A note as ANOTHER user may receive it: every run marked sensitive is taken

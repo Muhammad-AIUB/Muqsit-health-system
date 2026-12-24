@@ -1,4 +1,9 @@
-import { normaliseDrugKey, searchKeyOf, signatureOf, ALGO_VERSION } from './normalise';
+import {
+  normaliseDrugKey,
+  searchKeyOf,
+  signatureOf,
+  ALGO_VERSION,
+} from './normalise';
 import { cellInEnglish } from './rxLanguage';
 
 // ⚕️ These are CLINICAL assertions, not string-formatting ones. A failure here
@@ -23,16 +28,18 @@ describe('normaliseDrugKey — what must NEVER fold', () => {
   });
 
   it('never converts between units — 0.5g is not 500mg', () => {
-    expect(normaliseDrugKey('Tablet. X 0.5g')).not.toBe(normaliseDrugKey('Tablet. X 500mg'));
+    expect(normaliseDrugKey('Tablet. X 0.5g')).not.toBe(
+      normaliseDrugKey('Tablet. X 500mg'),
+    );
   });
 
   it('keeps an enteric-coated tablet apart from a plain one', () => {
     expect(normaliseDrugKey('Tablet (Enteric Coated). Pantonix 40 mg')).toBe(
       'tablet (enteric coated). pantonix 40mg',
     );
-    expect(normaliseDrugKey('Tablet (Enteric Coated). Pantonix 40 mg')).not.toBe(
-      normaliseDrugKey('Tablet. Pantonix 40 mg'),
-    );
+    expect(
+      normaliseDrugKey('Tablet (Enteric Coated). Pantonix 40 mg'),
+    ).not.toBe(normaliseDrugKey('Tablet. Pantonix 40 mg'));
   });
 
   it('keeps modified- and extended-release apart from plain and from each other', () => {
@@ -50,7 +57,9 @@ describe('normaliseDrugKey — what must NEVER fold', () => {
   });
 
   it('keeps SC Injection apart from plain Injection — SC is not IV', () => {
-    expect(normaliseDrugKey('SC Injection. Diasulin')).toBe('sc injection. diasulin');
+    expect(normaliseDrugKey('SC Injection. Diasulin')).toBe(
+      'sc injection. diasulin',
+    );
     expect(normaliseDrugKey('SC Injection. Diasulin')).not.toBe(
       normaliseDrugKey('Injection. Diasulin'),
     );
@@ -59,18 +68,24 @@ describe('normaliseDrugKey — what must NEVER fold', () => {
 
 describe('normaliseDrugKey — what SHOULD fold (typography only)', () => {
   it('folds case and repeated whitespace', () => {
-    expect(normaliseDrugKey('  TABLET.   Napa   500mg ')).toBe('tablet. napa 500mg');
+    expect(normaliseDrugKey('  TABLET.   Napa   500mg ')).toBe(
+      'tablet. napa 500mg',
+    );
   });
 
   it('expands an abbreviated form: cap. → capsule.', () => {
-    expect(normaliseDrugKey('Cap. Tycil 500 mg')).toBe(normaliseDrugKey('Capsule. Tycil 500mg'));
+    expect(normaliseDrugKey('Cap. Tycil 500 mg')).toBe(
+      normaliseDrugKey('Capsule. Tycil 500mg'),
+    );
     expect(normaliseDrugKey('Cap. Tycil 500 mg')).toBe('capsule. tycil 500mg');
   });
 
   it('expands a dot-less abbreviation the way a doctor free-types it', () => {
     expect(normaliseDrugKey('tab Seclo')).toBe('tablet. seclo');
     expect(normaliseDrugKey('inj. Halopid')).toBe('injection. halopid');
-    expect(normaliseDrugKey('Syp. Ambrox')).toBe(normaliseDrugKey('Syr. Ambrox'));
+    expect(normaliseDrugKey('Syp. Ambrox')).toBe(
+      normaliseDrugKey('Syr. Ambrox'),
+    );
   });
 
   it('expands an abbreviation that sits beside a qualifier, keeping the qualifier', () => {
@@ -78,7 +93,9 @@ describe('normaliseDrugKey — what SHOULD fold (typography only)', () => {
   });
 
   it('closes the gap between a strength number and its unit', () => {
-    expect(normaliseDrugKey('Tablet. Napa 500 mg')).toBe(normaliseDrugKey('Tablet. Napa 500mg'));
+    expect(normaliseDrugKey('Tablet. Napa 500 mg')).toBe(
+      normaliseDrugKey('Tablet. Napa 500mg'),
+    );
   });
 
   it('closes the gap in a compound strength', () => {
@@ -88,12 +105,16 @@ describe('normaliseDrugKey — what SHOULD fold (typography only)', () => {
   });
 
   it('drops a trailing n/a — "strength not recorded" is not a strength', () => {
-    expect(normaliseDrugKey('Tablet. Bicozin N/A')).toBe(normaliseDrugKey('Tablet. Bicozin'));
+    expect(normaliseDrugKey('Tablet. Bicozin N/A')).toBe(
+      normaliseDrugKey('Tablet. Bicozin'),
+    );
     expect(normaliseDrugKey('Tablet. Bicozin N/A')).toBe('tablet. bicozin');
   });
 
   it('drops n/a only at the end, never mid-label', () => {
-    expect(normaliseDrugKey('Tablet. N/A Brand 5mg')).toBe('tablet. n/a brand 5mg');
+    expect(normaliseDrugKey('Tablet. N/A Brand 5mg')).toBe(
+      'tablet. n/a brand 5mg',
+    );
   });
 });
 
@@ -120,7 +141,9 @@ describe('searchKeyOf', () => {
   });
 
   it('strips the form token AND its parenthesised qualifier', () => {
-    expect(searchKeyOf('Tablet (Enteric Coated). Pantonix 40 mg')).toBe('pantonix 40mg');
+    expect(searchKeyOf('Tablet (Enteric Coated). Pantonix 40 mg')).toBe(
+      'pantonix 40mg',
+    );
     expect(searchKeyOf('SC Injection. Diasulin')).toBe('diasulin');
   });
 
@@ -136,7 +159,11 @@ describe('searchKeyOf', () => {
 });
 
 describe('signatureOf', () => {
-  const line = (dose: string, food: string, duration: string) => ({ dose, food, duration });
+  const line = (dose: string, food: string, duration: string) => ({
+    dose,
+    food,
+    duration,
+  });
 
   it('folds case and outer whitespace only', () => {
     expect(signatureOf(line(' 1+1+1 ', 'After Meal', '7 Days'))).toBe(
@@ -161,19 +188,27 @@ describe('signatureOf', () => {
   it('keeps continuation ORDER — a 3→1 taper is not a 1→3 taper', () => {
     const head = line('0+0+3', '', '1 month');
     const down = signatureOf(head, [line('0+0+1', '', 'continue')]);
-    const up = signatureOf(line('0+0+1', '', '1 month'), [line('0+0+3', '', 'continue')]);
+    const up = signatureOf(line('0+0+1', '', '1 month'), [
+      line('0+0+3', '', 'continue'),
+    ]);
     expect(down).not.toBe(up);
   });
 
   it('never confuses a field boundary with a value the doctor typed', () => {
     // "a | b" style separators would collide with free text; the ASCII unit
     // separator cannot appear in anything typed on the pad.
-    expect(signatureOf(line('1+0+1', '', ''))).not.toBe(signatureOf(line('1', '0+1', '')));
+    expect(signatureOf(line('1+0+1', '', ''))).not.toBe(
+      signatureOf(line('1', '0+1', '')),
+    );
   });
 });
 
 describe('signatureOf — a Bangla cell is the same instruction as its English', () => {
-  const line = (dose: string, food: string, duration: string) => ({ dose, food, duration });
+  const line = (dose: string, food: string, duration: string) => ({
+    dose,
+    food,
+    duration,
+  });
   const US = '\u001F';
 
   it('BAN and EN of the same instruction are ONE signature', () => {
@@ -186,8 +221,12 @@ describe('signatureOf — a Bangla cell is the same instruction as its English',
   });
 
   it('…tapering lines included, in the same order', () => {
-    const bn = signatureOf(line('০+০+৩', 'খাবারের পরে', '১ মাস'), [line('০+০+১', '', 'চলবে')]);
-    const en = signatureOf(line('0+0+3', 'After meal', '1 month'), [line('0+0+1', '', 'Continue')]);
+    const bn = signatureOf(line('০+০+৩', 'খাবারের পরে', '১ মাস'), [
+      line('০+০+১', '', 'চলবে'),
+    ]);
+    const en = signatureOf(line('0+0+3', 'After meal', '1 month'), [
+      line('0+0+1', '', 'Continue'),
+    ]);
     expect(bn).toBe(en);
   });
 
@@ -215,13 +254,21 @@ describe('signatureOf — a Bangla cell is the same instruction as its English',
     });
 
     it('0.5 is not 5 — a decimal point is never dropped', () => {
-      expect(signatureOf(line('০.৫', '', ''))).not.toBe(signatureOf(line('৫', '', '')));
-      expect(signatureOf(line('০.৫', '', ''))).toBe(signatureOf(line('0.5', '', '')));
+      expect(signatureOf(line('০.৫', '', ''))).not.toBe(
+        signatureOf(line('৫', '', '')),
+      );
+      expect(signatureOf(line('০.৫', '', ''))).toBe(
+        signatureOf(line('0.5', '', '')),
+      );
     });
 
     it('a 3→1 taper is not a 1→3 taper in Bangla either', () => {
-      const down = signatureOf(line('০+০+৩', '', '১ মাস'), [line('০+০+১', '', 'চলবে')]);
-      const up = signatureOf(line('০+০+১', '', '১ মাস'), [line('০+০+৩', '', 'চলবে')]);
+      const down = signatureOf(line('০+০+৩', '', '১ মাস'), [
+        line('০+০+১', '', 'চলবে'),
+      ]);
+      const up = signatureOf(line('০+০+১', '', '১ মাস'), [
+        line('০+০+৩', '', 'চলবে'),
+      ]);
       expect(down).not.toBe(up);
     });
 
@@ -304,9 +351,18 @@ describe('normaliseDrugKey — the client mirror must agree', () => {
     ['Cap. Tycil 500 mg', 'capsule. tycil 500mg'],
     ['tab Seclo', 'tablet. seclo'],
     ['inj. Halopid', 'injection. halopid'],
-    ['Tablet (Enteric Coated). Pantonix 40 mg', 'tablet (enteric coated). pantonix 40mg'],
-    ['Tablet (Modified Release). Dimerol MR 30 mg', 'tablet (modified release). dimerol mr 30mg'],
-    ['Tablet (Extended Release). Alfumax ER 10 mg', 'tablet (extended release). alfumax er 10mg'],
+    [
+      'Tablet (Enteric Coated). Pantonix 40 mg',
+      'tablet (enteric coated). pantonix 40mg',
+    ],
+    [
+      'Tablet (Modified Release). Dimerol MR 30 mg',
+      'tablet (modified release). dimerol mr 30mg',
+    ],
+    [
+      'Tablet (Extended Release). Alfumax ER 10 mg',
+      'tablet (extended release). alfumax er 10mg',
+    ],
     ['SC Injection. Diasulin', 'sc injection. diasulin'],
     ['SC Inj. Diasulin', 'sc injection. diasulin'],
     ['Oral Solution. Avolac 3.35 gm/5 ml', 'oral solution. avolac 3.35gm/5ml'],

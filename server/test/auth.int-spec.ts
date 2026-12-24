@@ -31,11 +31,13 @@ function cookiesOf(res: Response): ParsedCookie[] {
   });
 }
 
-const cookie = (res: Response, name: string) => cookiesOf(res).find((c) => c.name === name);
+const cookie = (res: Response, name: string) =>
+  cookiesOf(res).find((c) => c.name === name);
 
 // Same derivation as auth.service.ts#hashToken — how a raw cookie value is
 // matched to its RefreshToken row.
-const hashToken = (raw: string) => createHash('sha256').update(raw).digest('hex');
+const hashToken = (raw: string) =>
+  createHash('sha256').update(raw).digest('hex');
 
 let phoneSeq = 0;
 function registerBody(email: string) {
@@ -74,14 +76,21 @@ describe('auth', () => {
     await t.close();
   });
 
-  const login = (identifier: string, password = TEST_PASSWORD, ua: string | null = UA) => {
+  const login = (
+    identifier: string,
+    password = TEST_PASSWORD,
+    ua: string | null = UA,
+  ) => {
     const req = t.agent().post('/api/auth/login');
     if (ua) req.set('User-Agent', ua);
     return req.send({ identifier, password });
   };
 
   const refreshWith = (rawRefresh: string, ua: string | null = UA) => {
-    const req = t.agent().post('/api/auth/refresh').set('Cookie', `mhs_rt=${rawRefresh}`);
+    const req = t
+      .agent()
+      .post('/api/auth/refresh')
+      .set('Cookie', `mhs_rt=${rawRefresh}`);
     if (ua) req.set('User-Agent', ua);
     return req.send();
   };
@@ -105,11 +114,16 @@ describe('auth', () => {
     it('walks a new account from sign-up to a working session', async () => {
       const email = freshEmail('register');
 
-      const reg = await t.agent().post('/api/auth/register').send(registerBody(email));
+      const reg = await t
+        .agent()
+        .post('/api/auth/register')
+        .send(registerBody(email));
       expect(reg.status).toBe(201);
       expect(reg.body.email).toBe(email);
 
-      const created = await t.prisma.user.findUniqueOrThrow({ where: { email } });
+      const created = await t.prisma.user.findUniqueOrThrow({
+        where: { email },
+      });
       expect(created.emailVerified).toBe(false);
       expect(created.approvalStatus).toBe('pending');
       expect(created.accountTier).toBe('secondary');
@@ -123,22 +137,37 @@ describe('auth', () => {
 
       const otp = await t.mail.waitForOtp(email);
       expect(otp).toMatch(/^\d{6}$/);
-      const verify = await t.agent().post('/api/auth/verify-email').send({ email, otp });
+      const verify = await t
+        .agent()
+        .post('/api/auth/verify-email')
+        .send({ email, otp });
       expect(verify.status).toBe(201);
-      expect((await t.prisma.user.findUniqueOrThrow({ where: { email } })).emailVerified).toBe(true);
+      expect(
+        (await t.prisma.user.findUniqueOrThrow({ where: { email } }))
+          .emailVerified,
+      ).toBe(true);
 
       // Verified but still awaiting admin approval → refused, no cookies.
       const pending = await login(email);
       expect(pending.status).toBe(403);
       expect(pending.body.message).toMatch(/awaiting admin approval/i);
       expect(cookiesOf(pending)).toHaveLength(0);
-      expect(await t.prisma.refreshToken.count({ where: { userId: created.id } })).toBe(0);
+      expect(
+        await t.prisma.refreshToken.count({ where: { userId: created.id } }),
+      ).toBe(0);
 
-      await t.prisma.user.update({ where: { id: created.id }, data: { approvalStatus: 'approved' } });
+      await t.prisma.user.update({
+        where: { id: created.id },
+        data: { approvalStatus: 'approved' },
+      });
 
       const ok = await login(email);
       expect(ok.status).toBe(200);
-      expect(ok.body.user).toMatchObject({ id: created.id, email, accountTier: 'secondary' });
+      expect(ok.body.user).toMatchObject({
+        id: created.id,
+        email,
+        accountTier: 'secondary',
+      });
       expect(ok.body.user.passwordHash).toBeUndefined();
 
       const at = cookie(ok, 'mhs_at');
@@ -152,9 +181,14 @@ describe('auth', () => {
       // The raw refresh value is never what is stored.
       const row = await tokenRow(rt!.value);
       expect(row).toMatchObject({ userId: created.id, revokedAt: null });
-      expect(await t.prisma.refreshToken.count({ where: { tokenHash: rt!.value } })).toBe(0);
+      expect(
+        await t.prisma.refreshToken.count({ where: { tokenHash: rt!.value } }),
+      ).toBe(0);
 
-      const me = await t.agent().get('/api/auth/me').set('Cookie', `mhs_at=${at!.value}`);
+      const me = await t
+        .agent()
+        .get('/api/auth/me')
+        .set('Cookie', `mhs_at=${at!.value}`);
       expect(me.status).toBe(200);
       expect(me.body).toMatchObject({ id: created.id, email });
     });
@@ -171,52 +205,85 @@ describe('auth', () => {
       // The cookie jar holds both; /auth/me works off the access cookie and
       // /auth/refresh off the refresh cookie the jar attaches by path.
       expect((await browser.get('/api/auth/me')).status).toBe(200);
-      const refreshed = await browser.post('/api/auth/refresh').set('User-Agent', UA).send();
+      const refreshed = await browser
+        .post('/api/auth/refresh')
+        .set('User-Agent', UA)
+        .send();
       expect(refreshed.status).toBe(200);
       expect(refreshed.body.user.id).toBe(doctor.id);
     });
 
     it('rejects a wrong code with 400 and leaves the account unverified', async () => {
       const email = freshEmail('wrongotp');
-      await t.agent().post('/api/auth/register').send(registerBody(email)).expect(201);
+      await t
+        .agent()
+        .post('/api/auth/register')
+        .send(registerBody(email))
+        .expect(201);
       const otp = await t.mail.waitForOtp(email);
       const wrong = otp === '111111' ? '222222' : '111111';
 
-      const res = await t.agent().post('/api/auth/verify-email').send({ email, otp: wrong });
+      const res = await t
+        .agent()
+        .post('/api/auth/verify-email')
+        .send({ email, otp: wrong });
       expect(res.status).toBe(400);
       expect(res.body.message).toBe('Incorrect code.');
-      expect((await t.prisma.user.findUniqueOrThrow({ where: { email } })).emailVerified).toBe(false);
+      expect(
+        (await t.prisma.user.findUniqueOrThrow({ where: { email } }))
+          .emailVerified,
+      ).toBe(false);
 
       // A malformed code never reaches the comparison (and costs no attempt).
-      const malformed = await t.agent().post('/api/auth/verify-email').send({ email, otp: '12ab' });
+      const malformed = await t
+        .agent()
+        .post('/api/auth/verify-email')
+        .send({ email, otp: '12ab' });
       expect(malformed.status).toBe(400);
-      const record = await t.prisma.emailOtp.findFirstOrThrow({ where: { email, consumed: false } });
+      const record = await t.prisma.emailOtp.findFirstOrThrow({
+        where: { email, consumed: false },
+      });
       expect(record.attempts).toBe(1);
 
       // The real code still works after one miss.
-      const ok = await t.agent().post('/api/auth/verify-email').send({ email, otp });
+      const ok = await t
+        .agent()
+        .post('/api/auth/verify-email')
+        .send({ email, otp });
       expect(ok.status).toBe(201);
     });
 
     it('locks the code after 5 wrong attempts — even the right code is then refused', async () => {
       const email = freshEmail('lockotp');
-      await t.agent().post('/api/auth/register').send(registerBody(email)).expect(201);
+      await t
+        .agent()
+        .post('/api/auth/register')
+        .send(registerBody(email))
+        .expect(201);
       const otp = await t.mail.waitForOtp(email);
       const wrong = otp === '111111' ? '222222' : '111111';
 
       for (let i = 0; i < 5; i += 1) {
-        const res = await t.agent().post('/api/auth/verify-email').send({ email, otp: wrong });
+        const res = await t
+          .agent()
+          .post('/api/auth/verify-email')
+          .send({ email, otp: wrong });
         expect(res.status).toBe(400);
         expect(res.body.message).toBe('Incorrect code.');
       }
 
-      const locked = await t.agent().post('/api/auth/verify-email').send({ email, otp });
+      const locked = await t
+        .agent()
+        .post('/api/auth/verify-email')
+        .send({ email, otp });
       expect(locked.status).toBe(400);
       expect(locked.body.message).toMatch(/too many attempts/i);
 
       const user = await t.prisma.user.findUniqueOrThrow({ where: { email } });
       expect(user.emailVerified).toBe(false);
-      const record = await t.prisma.emailOtp.findFirstOrThrow({ where: { email, consumed: false } });
+      const record = await t.prisma.emailOtp.findFirstOrThrow({
+        where: { email, consumed: false },
+      });
       expect(record.attempts).toBe(5);
     });
   });
@@ -234,7 +301,9 @@ describe('auth', () => {
       expect(wrongPassword.body.message).toBe(unknown.body.message);
       expect(cookiesOf(wrongPassword)).toHaveLength(0);
       expect(cookiesOf(unknown)).toHaveLength(0);
-      expect(await t.prisma.refreshToken.count({ where: { userId: doctor.id } })).toBe(0);
+      expect(
+        await t.prisma.refreshToken.count({ where: { userId: doctor.id } }),
+      ).toBe(0);
     });
 
     it.each([
@@ -243,36 +312,58 @@ describe('auth', () => {
       ['rejected', { approvalStatus: 'rejected' }],
       ['pending', { approvalStatus: 'pending' }],
       ['unverified', { emailVerified: false }],
-    ])('a %s account cannot log in, by email or by mobile', async (_label, state) => {
-      const doctor = await makeDoctor(t.prisma, state as never);
+    ])(
+      'a %s account cannot log in, by email or by mobile',
+      async (_label, state) => {
+        const doctor = await makeDoctor(t.prisma, state as never);
 
-      for (const identifier of [doctor.email, doctor.mobile as string]) {
-        const res = await login(identifier);
-        expect(res.status).toBe(403);
-        expect(cookiesOf(res)).toHaveLength(0);
-      }
-      expect(await t.prisma.refreshToken.count({ where: { userId: doctor.id } })).toBe(0);
-    });
+        for (const identifier of [doctor.email, doctor.mobile as string]) {
+          const res = await login(identifier);
+          expect(res.status).toBe(403);
+          expect(cookiesOf(res)).toHaveLength(0);
+        }
+        expect(
+          await t.prisma.refreshToken.count({ where: { userId: doctor.id } }),
+        ).toBe(0);
+      },
+    );
 
     it.each([
       ['soft-deleted', { deletedAt: new Date('2026-01-01T00:00:00.000Z') }],
       ['suspended', { approvalStatus: 'suspended' }],
       ['rejected', { approvalStatus: 'rejected' }],
-    ])('an already-issued access token stops working once the account is %s', async (_label, state) => {
-      const { doctor, access } = await session();
-      const before = await t.agent().get('/api/auth/me').set('Cookie', `mhs_at=${access}`);
-      expect(before.status).toBe(200);
+    ])(
+      'an already-issued access token stops working once the account is %s',
+      async (_label, state) => {
+        const { doctor, access } = await session();
+        const before = await t
+          .agent()
+          .get('/api/auth/me')
+          .set('Cookie', `mhs_at=${access}`);
+        expect(before.status).toBe(200);
 
-      await t.prisma.user.update({ where: { id: doctor.id }, data: state as never });
+        await t.prisma.user.update({
+          where: { id: doctor.id },
+          data: state as never,
+        });
 
-      const after = await t.agent().get('/api/auth/me').set('Cookie', `mhs_at=${access}`);
-      expect(after.status).toBe(401);
-    });
+        const after = await t
+          .agent()
+          .get('/api/auth/me')
+          .set('Cookie', `mhs_at=${access}`);
+        expect(after.status).toBe(401);
+      },
+    );
 
     it('answers 401 with no cookie, a garbage cookie, and a refresh with no token', async () => {
       expect((await t.agent().get('/api/auth/me')).status).toBe(401);
-      expect((await t.agent().get('/api/auth/me').set('Cookie', 'mhs_at=not-a-jwt')).status).toBe(401);
-      expect((await t.agent().post('/api/auth/refresh').send()).status).toBe(401);
+      expect(
+        (await t.agent().get('/api/auth/me').set('Cookie', 'mhs_at=not-a-jwt'))
+          .status,
+      ).toBe(401);
+      expect((await t.agent().post('/api/auth/refresh').send()).status).toBe(
+        401,
+      );
       expect((await refreshWith('never-issued-token')).status).toBe(401);
     });
   });
@@ -326,7 +417,9 @@ describe('auth', () => {
       expect(cookie(replay, 'mhs_at')).toBeUndefined();
 
       const family = (await tokenRow(rt1))!.family;
-      const live = await t.prisma.refreshToken.count({ where: { family, revokedAt: null } });
+      const live = await t.prisma.refreshToken.count({
+        where: { family, revokedAt: null },
+      });
       expect(live).toBe(0);
 
       // The legitimate holder of the successor is logged out too.
@@ -365,20 +458,23 @@ describe('auth', () => {
     it.each([
       ['a different User-Agent', OTHER_UA],
       ['no User-Agent', null],
-    ])('replay inside the window with %s is treated as theft (401, family revoked)', async (_label, ua) => {
-      const { refresh: rt1 } = await session();
-      const rotated = await refreshWith(rt1);
-      expect(rotated.status).toBe(200);
-      const rt2 = cookie(rotated, 'mhs_rt')!.value;
-      await t.prisma.refreshToken.update({
-        where: { tokenHash: hashToken(rt1) },
-        data: { revokedAt: new Date() },
-      });
+    ])(
+      'replay inside the window with %s is treated as theft (401, family revoked)',
+      async (_label, ua) => {
+        const { refresh: rt1 } = await session();
+        const rotated = await refreshWith(rt1);
+        expect(rotated.status).toBe(200);
+        const rt2 = cookie(rotated, 'mhs_rt')!.value;
+        await t.prisma.refreshToken.update({
+          where: { tokenHash: hashToken(rt1) },
+          data: { revokedAt: new Date() },
+        });
 
-      const replay = await refreshWith(rt1, ua);
-      expect(replay.status).toBe(401);
-      expect((await tokenRow(rt2))!.revokedAt).not.toBeNull();
-    });
+        const replay = await refreshWith(rt1, ua);
+        expect(replay.status).toBe(401);
+        expect((await tokenRow(rt2))!.revokedAt).not.toBeNull();
+      },
+    );
 
     it('an expired refresh token is refused and mints nothing', async () => {
       const { doctor, refresh } = await session();
@@ -386,11 +482,15 @@ describe('auth', () => {
         where: { tokenHash: hashToken(refresh) },
         data: { expiresAt: new Date(Date.now() - 60 * 1000) },
       });
-      const before = await t.prisma.refreshToken.count({ where: { userId: doctor.id } });
+      const before = await t.prisma.refreshToken.count({
+        where: { userId: doctor.id },
+      });
 
       const res = await refreshWith(refresh);
       expect(res.status).toBe(401);
-      expect(await t.prisma.refreshToken.count({ where: { userId: doctor.id } })).toBe(before);
+      expect(
+        await t.prisma.refreshToken.count({ where: { userId: doctor.id } }),
+      ).toBe(before);
     });
 
     it('logout revokes the token, clears both cookies, and the token cannot refresh again', async () => {
@@ -408,7 +508,9 @@ describe('auth', () => {
         const c = cookie(out, name);
         expect(c).toBeDefined();
         expect(c!.value).toBe('');
-        expect(new Date(String(c!.attrs.expires)).getTime()).toBeLessThan(Date.now());
+        expect(new Date(String(c!.attrs.expires)).getTime()).toBeLessThan(
+          Date.now(),
+        );
       }
       expect(cookie(out, 'mhs_rt')!.attrs.path).toBe('/api/auth');
 
@@ -447,11 +549,10 @@ describe('auth rate limit (real throttler store)', () => {
 
   it('answers the 6th login inside a minute with 429', async () => {
     const attempt = () =>
-      t
-        .agent()
-        .post('/api/auth/login')
-        .set('User-Agent', UA)
-        .send({ identifier: 'nobody.ratelimit@test.invalid', password: TEST_PASSWORD });
+      t.agent().post('/api/auth/login').set('User-Agent', UA).send({
+        identifier: 'nobody.ratelimit@test.invalid',
+        password: TEST_PASSWORD,
+      });
 
     for (let i = 0; i < 5; i += 1) {
       const res = await attempt();

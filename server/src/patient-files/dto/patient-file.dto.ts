@@ -11,5 +11,7 @@ export class UploadPatientFileDto {
   /** What the doctor calls it ("MRI whole abdomen"). Required for DICOM. */
   @IsOptional() @IsString() @MaxLength(120) name?: string;
   /** dd/mm/yyyy — the date of the permission / study. Today when absent. */
-  @IsOptional() @Matches(/^\d{2}\/\d{2}\/\d{4}$/, { message: 'fileDate must be dd/mm/yyyy' }) fileDate?: string;
+  @IsOptional()
+  @Matches(/^\d{2}\/\d{2}\/\d{4}$/, { message: 'fileDate must be dd/mm/yyyy' })
+  fileDate?: string;
 }

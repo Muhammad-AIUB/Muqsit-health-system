@@ -22,7 +22,9 @@ import {
 // chamber, whose visits are stored with no chamber (`OpdVisit.chamberId`). The
 // controller resolves it through `ChambersService.resolve`, the one place that
 // decides a chamber; a client's value is only ever a claim.
-export type ChamberScope = { kind: 'all' } | { kind: 'one'; chamberId: string | null };
+export type ChamberScope =
+  | { kind: 'all' }
+  | { kind: 'one'; chamberId: string | null };
 
 const BAD_MONTH = 'Choose a month written like 2026-11.';
 const BAD_YEAR = 'Choose a year written like 2026.';
@@ -100,12 +102,21 @@ export class StatisticsService {
 
   // Total visit, this month's and the previous month's seen visits, and the
   // calendar averages (visit-stats.ts#overallFigures).
-  async overall(doctorId: string, scope: ChamberScope, now: Date = new Date()): Promise<Overall> {
+  async overall(
+    doctorId: string,
+    scope: ChamberScope,
+    now: Date = new Date(),
+  ): Promise<Overall> {
     const today = dhakaDayKey(now);
     const thisStart = `${monthOf(today)}-01`;
     const prevStart = `${previousMonth(monthOf(today))}-01`;
     const [row] = await this.prisma.$queryRaw<
-      { seenTotal: number; firstSeenDay: string | null; thisMonth: number; previousMonth: number }[]
+      {
+        seenTotal: number;
+        firstSeenDay: string | null;
+        thisMonth: number;
+        previousMonth: number;
+      }[]
     >(
       Prisma.sql`SELECT
           COUNT(*) FILTER (WHERE seen)::int AS "seenTotal",
@@ -131,7 +142,9 @@ export class StatisticsService {
   // patient and written line, with its newest date, so a doctor's years of
   // repeat visits do not travel one by one.)
   async diseases(doctorId: string): Promise<{ diagnoses: DiagnosisCount[] }> {
-    const rows = await this.prisma.$queryRaw<{ patientId: string; name: string; createdAt: Date }[]>(
+    const rows = await this.prisma.$queryRaw<
+      { patientId: string; name: string; createdAt: Date }[]
+    >(
       Prisma.sql`SELECT p."patientId" AS "patientId", d AS name, MAX(p."createdAt") AS "createdAt"
         FROM "Prescription" p, unnest(p."finalDiagnosis") AS d
         WHERE p."doctorId" = ${doctorId}

@@ -7,7 +7,9 @@ import { UpsertPrescriptionDraftDto } from './dto/prescription-draft.dto';
 // module compiles and runs against the currently-generated Prisma client; once
 // `prisma generate` picks up the new model the same calls are fully typed.
 interface DraftDelegate {
-  findUnique(args: { where: { userId: string } }): Promise<{ data: unknown } | null>;
+  findUnique(args: {
+    where: { userId: string };
+  }): Promise<{ data: unknown } | null>;
   upsert(args: {
     where: { userId: string };
     create: { userId: string; data: Prisma.InputJsonValue };

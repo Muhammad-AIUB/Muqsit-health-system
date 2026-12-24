@@ -22,9 +22,15 @@ import { CallHandler, ExecutionContext, NestInterceptor } from '@nestjs/common';
 import { Observable, catchError, throwError } from 'rxjs';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { WorkstationGuard } from '../workstations/workstation.guard';
-import { ActiveWorkstation, WorkstationDoctorId } from '../workstations/workstation.decorator';
+import {
+  ActiveWorkstation,
+  WorkstationDoctorId,
+} from '../workstations/workstation.decorator';
 import type { Workstation } from '../workstations/workstations.service';
-import { AuthenticatedUser, CurrentUser } from '../auth/decorators/current-user.decorator';
+import {
+  AuthenticatedUser,
+  CurrentUser,
+} from '../auth/decorators/current-user.decorator';
 import { MulterErrorFilter } from '../uploads/multer-error.filter';
 import { UploadService } from '../uploads/upload.service';
 import { Actor, PatientFilesService } from './patient-files.service';
@@ -46,7 +52,9 @@ const actorOf = (user: AuthenticatedUser): Actor => ({
 // user's tier decides, on the server too — a blurred screen alone is not a gate.
 const assertPremium = (user: AuthenticatedUser): void => {
   if (user.accountTier !== 'premium') {
-    throw new ForbiddenException('Imaging DICOM is available to premium accounts');
+    throw new ForbiddenException(
+      'Imaging DICOM is available to premium accounts',
+    );
   }
 };
 
@@ -62,7 +70,9 @@ class RemoveTempFileOnError implements NestInterceptor {
         try {
           const f = ctx.switchToHttp().getRequest().file;
           if (f?.path) unlinkSync(f.path);
-        } catch { /* gone already */ }
+        } catch {
+          /* gone already */
+        }
         return throwError(() => err);
       }),
     );
@@ -71,7 +81,9 @@ class RemoveTempFileOnError implements NestInterceptor {
 
 const assertMayWrite = (ws: Workstation): void => {
   if (ws.role === 'assistant' && !ws.permissions.includes(WRITE_KEY)) {
-    throw new ForbiddenException('You do not have permission to add or remove patient files');
+    throw new ForbiddenException(
+      'You do not have permission to add or remove patient files',
+    );
   }
 };
 
@@ -92,7 +104,8 @@ export class PatientFilesController {
     @WorkstationDoctorId() doctorId: string,
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Param('kind', new ParseEnumPipe(['permission', 'dicom'])) kind: 'permission' | 'dicom',
+    @Param('kind', new ParseEnumPipe(['permission', 'dicom']))
+    kind: 'permission' | 'dicom',
   ) {
     if (kind === 'dicom') assertPremium(user);
     return this.svc.list(doctorId, id, kind);
@@ -101,7 +114,11 @@ export class PatientFilesController {
   // A scanned permission: an image, checked by its bytes like every other upload.
   @Post('permission')
   @UseFilters(MulterErrorFilter)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 8 * 1024 * 1024, fields: 2 } }))
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 8 * 1024 * 1024, fields: 2 },
+    }),
+  )
   async addPermission(
     @WorkstationDoctorId() doctorId: string,
     @ActiveWorkstation() ws: Workstation,
@@ -117,7 +134,12 @@ export class PatientFilesController {
     // check first anyway so a refused request leaves nothing on disk.
     await this.svc.assertMayWriteFiles(doctorId, id);
     const url = await this.uploads.uploadImage(file);
-    return this.svc.add(doctorId, actorOf(user), id, 'permission', { ...dto, url, size: file.size, originalName: file.originalname });
+    return this.svc.add(doctorId, actorOf(user), id, 'permission', {
+      ...dto,
+      url,
+      size: file.size,
+      originalName: file.originalname,
+    });
   }
 
   // A DICOM file: streamed to disk (it can be large), then checked for `DICM`.
@@ -126,7 +148,8 @@ export class PatientFilesController {
   @UseInterceptors(
     FileInterceptor('file', {
       storage: diskStorage({
-        destination: (_req, _file, cb) => cb(null, join(process.cwd(), 'uploads')),
+        destination: (_req, _file, cb) =>
+          cb(null, join(process.cwd(), 'uploads')),
         filename: (_req, _file, cb) => cb(null, `tmp-${randomUUID()}`),
       }),
       limits: { fileSize: DICOM_MAX_BYTES, fields: 2 },
@@ -147,12 +170,22 @@ export class PatientFilesController {
       assertMayWrite(ws);
       // Name and the owner check come before the file is kept, so a refused
       // request leaves nothing on disk.
-      if (!dto.name?.trim()) throw new BadRequestException('Give the DICOM file a name.');
+      if (!dto.name?.trim())
+        throw new BadRequestException('Give the DICOM file a name.');
       await this.svc.assertMayWriteFiles(doctorId, id);
       const url = this.uploads.storeDicomFromDisk(file.path);
-      return await this.svc.add(doctorId, actorOf(user), id, 'dicom', { ...dto, url, size: file.size, originalName: file.originalname });
+      return await this.svc.add(doctorId, actorOf(user), id, 'dicom', {
+        ...dto,
+        url,
+        size: file.size,
+        originalName: file.originalname,
+      });
     } finally {
-      try { unlinkSync(file.path); } catch { /* moved or already gone */ }
+      try {
+        unlinkSync(file.path);
+      } catch {
+        /* moved or already gone */
+      }
     }
   }
 
@@ -166,6 +199,12 @@ export class PatientFilesController {
     @Param('fileId') fileId: string,
   ) {
     assertMayWrite(ws);
-    return this.svc.remove(doctorId, actorOf(user), id, fileId, user.accountTier === 'premium');
+    return this.svc.remove(
+      doctorId,
+      actorOf(user),
+      id,
+      fileId,
+      user.accountTier === 'premium',
+    );
   }
 }

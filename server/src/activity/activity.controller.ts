@@ -22,7 +22,11 @@ export class ActivityController {
     @Query('limit') limit?: string,
     @Query('patientId') patientId?: string,
   ) {
-    return this.activity.list(doctorId, limit ? Number(limit) : undefined, patientId || undefined);
+    return this.activity.list(
+      doctorId,
+      limit ? Number(limit) : undefined,
+      patientId || undefined,
+    );
   }
 
   @Post()

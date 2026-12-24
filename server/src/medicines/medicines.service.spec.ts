@@ -6,11 +6,20 @@ import type { PrismaService } from '../prisma/prisma.service';
 // (`sameMedicine`, strength and all); this only fetches the candidates, and has
 // to fetch them for the brand's FIRST WORD, exactly, as the generic lookup does.
 
-const ROW = { brandName: 'Napa', genericName: 'Paracetamol', dosageForm: 'Tablet', strength: '500 mg', priceRaw: 'Unit Price: ৳ 1.20 (50 x 10: ৳ 60.00)' };
+const ROW = {
+  brandName: 'Napa',
+  genericName: 'Paracetamol',
+  dosageForm: 'Tablet',
+  strength: '500 mg',
+  priceRaw: 'Unit Price: ৳ 1.20 (50 x 10: ৳ 60.00)',
+};
 
 function svcWith(rows: unknown[] = [ROW]) {
   const $queryRawUnsafe = jest.fn().mockResolvedValue(rows);
-  return { svc: new MedicinesService({ $queryRawUnsafe } as unknown as PrismaService), $queryRawUnsafe };
+  return {
+    svc: new MedicinesService({ $queryRawUnsafe } as unknown as PrismaService),
+    $queryRawUnsafe,
+  };
 }
 
 describe('MedicinesService.byBrand', () => {
@@ -26,7 +35,15 @@ describe('MedicinesService.byBrand', () => {
   it('gives back the rows as the chart holds them: brand, generic, form, strength and the price as written', async () => {
     const { svc } = svcWith();
     expect(await svc.byBrand(['napa'])).toEqual({
-      rows: [{ brandName: 'Napa', genericName: 'Paracetamol', dosageForm: 'Tablet', strength: '500 mg', priceRaw: 'Unit Price: ৳ 1.20 (50 x 10: ৳ 60.00)' }],
+      rows: [
+        {
+          brandName: 'Napa',
+          genericName: 'Paracetamol',
+          dosageForm: 'Tablet',
+          strength: '500 mg',
+          priceRaw: 'Unit Price: ৳ 1.20 (50 x 10: ৳ 60.00)',
+        },
+      ],
     });
   });
 
@@ -38,8 +55,12 @@ describe('MedicinesService.byBrand', () => {
   });
 
   it('a failure of the chart is not an empty chart: it throws', async () => {
-    const $queryRawUnsafe = jest.fn().mockRejectedValue(new Error('connection lost'));
-    const svc = new MedicinesService({ $queryRawUnsafe } as unknown as PrismaService);
+    const $queryRawUnsafe = jest
+      .fn()
+      .mockRejectedValue(new Error('connection lost'));
+    const svc = new MedicinesService({
+      $queryRawUnsafe,
+    } as unknown as PrismaService);
     await expect(svc.byBrand(['napa'])).rejects.toThrow('connection lost');
   });
 });

@@ -116,7 +116,9 @@ export function normaliseDrugKey(label: string): string {
   const s = collapse(label).toLowerCase();
   if (!s) return '';
   const { form, rest } = splitForm(s);
-  const name = closeStrengthGap(rest).replace(/\s*\bn\/a$/, '').trim();
+  const name = closeStrengthGap(rest)
+    .replace(/\s*\bn\/a$/, '')
+    .trim();
   if (!form) return name;
   return name ? `${expandForm(form)} ${name}` : expandForm(form);
 }
@@ -165,10 +167,17 @@ const RS = '\u001E'; // ASCII Record Separator
  * phrases, not a parser, pinned against its client copy by a shared literal
  * table (`normalise.spec.ts` ⇄ `client/src/lib/rxLanguage.test.ts`).
  */
-export function signatureOf(head: HabitLine, contLines: HabitLine[] = []): string {
+export function signatureOf(
+  head: HabitLine,
+  contLines: HabitLine[] = [],
+): string {
   const line = (l: HabitLine) =>
     [l.dose, l.food, l.duration]
-      .map((v) => cellInEnglish(v ?? '').trim().toLowerCase())
+      .map((v) =>
+        cellInEnglish(v ?? '')
+          .trim()
+          .toLowerCase(),
+      )
       .join(US);
   return [line(head), ...contLines.map(line)].join(RS);
 }
@@ -190,7 +199,11 @@ export function fmtMedicine(m: {
   brandName?: string | null;
   strength?: string | null;
 }): string {
-  return [m.dosageForm ? `${m.dosageForm}.` : '', m.brandName ?? '', m.strength ?? '']
+  return [
+    m.dosageForm ? `${m.dosageForm}.` : '',
+    m.brandName ?? '',
+    m.strength ?? '',
+  ]
     .filter(Boolean)
     .join(' ');
 }

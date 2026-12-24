@@ -1,4 +1,11 @@
-import { ArrayMaxSize, IsArray, IsIn, IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import { ADVICE_SCOPES, AdviceScope } from '../keys';
 
 // `main.ts` runs ValidationPipe({ whitelist: true }) — anything not declared
@@ -10,6 +17,9 @@ export class SaveDrugAdviceDto {
   @IsString() @MinLength(1) @MaxLength(300) label!: string;
 
   /** The whole list after the edit — an empty list clears the advice. */
-  @IsArray() @ArrayMaxSize(30) @IsString({ each: true }) @MaxLength(400, { each: true })
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  @MaxLength(400, { each: true })
   lines!: string[];
 }
