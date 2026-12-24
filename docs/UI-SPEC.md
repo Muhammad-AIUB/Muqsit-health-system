@@ -165,7 +165,7 @@ Patients: two cards ("Patients on your surveillance" with an "Under monitoring" 
 - **Workstation gate:** blurred full-screen card with the secondary-account message and **Log out**.
 
 ### 7.10 Admin console (`admin/app/`)
-A single page: sign-in form, then a sidebar (**Premium accounts**, **Primary accounts**, **Secondary accounts**, **Trash**, **SMS payments**, **Log out**) and a table (Name, Contact, Status, Signed up, Actions; Trash adds Tier). Actions **Approve**, **Suspend**, **Move to Trash**, **Delete permanently**, tier moves — each confirmed in an in-page `Dialog`. `accounts/[id]` is a print-friendly account record.
+A single page: sign-in form (or, when the server did not answer, "The server could not be reached…" with **Try again**), then a sidebar (**Premium accounts**, **Primary accounts**, **Secondary accounts**, **Trash**, **SMS payments**, **Log out**) and a table (Name, Contact, Status, Signed up, Actions; Trash adds Tier). Actions **Approve**, **Suspend**, **Move to Trash**, **Delete permanently**, tier moves — each confirmed in an in-page `Dialog`. `accounts/[id]` is a print-friendly account record.
 
 **SMS payments** (`PaymentsPage.tsx`): title with the number of requests, **Pending** / **All** tabs, and a table (Doctor, Request, Note, Date, Balance, Status, actions). A pending row has **Add SMS** (Buy SMS) or **Mark done** (Renew), and a red **Reject**; each asks first in the same `Dialog`, and a failure is that `Dialog` with OK only ("Not done"). Empty: "No requests.".
 

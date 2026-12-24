@@ -3,8 +3,8 @@
 //
 // Auth mirrors the main client: the API issues httpOnly access + refresh
 // cookies (never readable from JS), sent on every request via
-// `credentials: "include"`. On a 401 we try one silent refresh before
-// giving up and notifying listeners (which drop the user → login screen).
+// `credentials: "include"`. On a 401 we try one silent refresh; only when the
+// server REFUSES it are the listeners told (which drop the user → login screen).
 // ═══════════════════════════════════════════════════════════
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api";
@@ -71,17 +71,27 @@ export const onAuthFailure = (fn: AuthFailureListener): (() => void) => {
   return () => authFailureListeners.delete(fn);
 };
 
-// ── Single in-flight refresh so a burst of 401s triggers one refresh. ──
-let refreshInFlight: Promise<boolean> | null = null;
+// "refreshed"   → a new access cookie; send the request again.
+// "rejected"    → the server refused the refresh token (401/403): the session is over.
+// "unreachable" → no answer about the session: no network, or a 5xx/429 (the API
+//                 restarting behind the proxy, the rate limit). The session is kept.
+type RefreshResult = "refreshed" | "rejected" | "unreachable";
 
-async function attemptRefresh(): Promise<boolean> {
+/** Did the server say that this session is over — as opposed to not answering? */
+export const isSignedOut = (e: unknown): boolean => e instanceof ApiError && (e.status === 401 || e.status === 403);
+
+// ── Single in-flight refresh so a burst of 401s triggers one refresh. ──
+let refreshInFlight: Promise<RefreshResult> | null = null;
+
+async function attemptRefresh(): Promise<RefreshResult> {
   if (refreshInFlight) return refreshInFlight;
   refreshInFlight = (async () => {
     try {
       const res = await fetch(`${API_URL}/auth/refresh`, { method: "POST", credentials: "include" });
-      return res.ok;
+      if (res.ok) return "refreshed";
+      return res.status === 401 || res.status === 403 ? "rejected" : "unreachable";
     } catch {
-      return false;
+      return "unreachable";
     } finally {
       setTimeout(() => {
         refreshInFlight = null;
@@ -101,11 +111,14 @@ async function apiFetch<T>(path: string, options: RequestInit = {}, retried = fa
 
   if (!res.ok) {
     // 401 on a non-auth request → access cookie expired. Try one silent
-    // refresh, then retry once. If refresh fails, notify listeners so the
-    // dashboard drops the user back to the sign-in screen.
+    // refresh, then retry once. Only a refused refresh notifies the listeners, so
+    // the dashboard drops the user back to the sign-in screen.
     if (res.status === 401 && !retried && !path.startsWith("/auth/")) {
-      const ok = await attemptRefresh();
-      if (ok) return apiFetch<T>(path, options, true);
+      const result = await attemptRefresh();
+      if (result === "refreshed") return apiFetch<T>(path, options, true);
+      // Not an ApiError: the screens then say their own "check your internet
+      // connection" words, not the "Unauthorized" of the first answer.
+      if (result === "unreachable") throw new Error("The session could not be renewed: the server was not reached.");
       authFailureListeners.forEach((fn) => fn());
     }
 

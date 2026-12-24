@@ -113,7 +113,7 @@ One module per domain: `*.controller.ts`, `*.service.ts`, `*.module.ts`, `dto/`.
 
 Refresh rotates inside a *family*. A replayed revoked token revokes the family (theft assumption) except inside a 10-second same-User-Agent grace window, which exists because several tabs and both frontends share one cookie.
 
-Client side, `apiFetch` retries a 401 once after a single in-flight refresh (a burst of 401s starts one refresh, not many). Only a definitive "rejected" from the server ends the session; an unreachable server does not log the user out.
+Client side, `apiFetch` retries a 401 once after a single in-flight refresh (a burst of 401s starts one refresh, not many). Only a definitive "rejected" from the server ends the session; an unreachable server does not log the user out. The admin console follows the same rule since 2026-12-25; there a 5xx or 429 on the refresh also counts as "unreachable".
 
 Sign-up: `register` (account created `pending`, tier `secondary`) → 6-digit OTP by email (5 attempts per code) → admin approval in `admin/` → optional promotion to `primary`/`premium`, which unlocks an own workstation.
 
