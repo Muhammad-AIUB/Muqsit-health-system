@@ -13,7 +13,8 @@ export default function AdminApp() {
   const [unreachable, setUnreachable] = useState(false);
 
   // Restore the session from the httpOnly cookie. The cookie is sent
-  // automatically; if it's missing/expired, me() 401s and we stay logged out.
+  // automatically; an expired access cookie is renewed inside me(), and only a
+  // refused session leaves us logged out.
   // No answer at all is not "signed out": the page says so and asks again.
   const restore = useCallback(() => {
     setReady(false);

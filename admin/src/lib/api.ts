@@ -101,6 +101,11 @@ async function attemptRefresh(): Promise<RefreshResult> {
   return refreshInFlight;
 }
 
+// Where a 401 is the answer itself (wrong credentials, a refused refresh). /auth/me is
+// NOT here: on a reload after the access cookie has expired it must renew the session
+// (the doctor app's rule, client/src/lib/api.ts).
+const NO_REFRESH_PATHS = ["/auth/login", "/auth/refresh", "/auth/logout"];
+
 async function apiFetch<T>(path: string, options: RequestInit = {}, retried = false): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -110,10 +115,10 @@ async function apiFetch<T>(path: string, options: RequestInit = {}, retried = fa
   const res = await fetch(`${API_URL}${path}`, { ...options, headers, credentials: "include" });
 
   if (!res.ok) {
-    // 401 on a non-auth request → access cookie expired. Try one silent
+    // 401 on a signed-in request → access cookie expired. Try one silent
     // refresh, then retry once. Only a refused refresh notifies the listeners, so
     // the dashboard drops the user back to the sign-in screen.
-    if (res.status === 401 && !retried && !path.startsWith("/auth/")) {
+    if (res.status === 401 && !retried && !NO_REFRESH_PATHS.includes(path)) {
       const result = await attemptRefresh();
       if (result === "refreshed") return apiFetch<T>(path, options, true);
       // Not an ApiError: the screens then say their own "check your internet

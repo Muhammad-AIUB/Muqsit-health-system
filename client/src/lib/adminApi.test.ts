@@ -61,13 +61,39 @@ describe("admin apiFetch — silent 401 refresh", () => {
   });
 });
 
-describe("isSignedOut — opening the console", () => {
-  it("only the server's refusal means signed out", async () => {
-    api.on("GET", "/auth/me", { status: 401 });
+// The access cookie lives 15 minutes, the refresh cookie much longer: a reload after
+// the first is gone asks /auth/me, and must renew the session, not show the sign-in form.
+describe("opening or reloading the console", () => {
+  const ME = "/auth/me";
+  const admin = { id: "a1", email: "a@x.test", name: "A", role: "admin" };
+
+  it("an expired access cookie is renewed, and the admin stays signed in", async () => {
+    api.on("GET", ME, { status: 401 }).on("POST", "/auth/refresh").on("GET", ME, { json: admin });
+    await expect(adminApi.me()).resolves.toEqual(admin);
+    expect(signedOut).not.toHaveBeenCalled();
+  });
+
+  it("a refused refresh means signed out", async () => {
+    api.on("GET", ME, { status: 401 }).on("POST", "/auth/refresh", { status: 401 });
     expect(isSignedOut(await failure(adminApi.me()))).toBe(true);
-    api.on("GET", "/auth/me", { status: 502 });
+  });
+
+  it.each([
+    ["no network", { networkError: "Failed to fetch" }],
+    ["502", { status: 502 }],
+  ])("a server that did not answer does not: %s", async (_name, answer) => {
+    api.on("GET", ME, answer);
     expect(isSignedOut(await failure(adminApi.me()))).toBe(false);
-    api.on("GET", "/auth/me", { networkError: "Failed to fetch" });
+    api.on("GET", ME, { status: 401 }).on("POST", "/auth/refresh", answer);
     expect(isSignedOut(await failure(adminApi.me()))).toBe(false);
+  });
+});
+
+describe("a 401 that is itself the answer", () => {
+  it("wrong credentials are never followed by a refresh", async () => {
+    api.on("POST", "/auth/login", { status: 401, json: { message: "Invalid email/phone or password" } });
+    const e = await failure(adminApi.login("a@x.test", "wrong"));
+    expect((e as Error).message).toBe("Invalid email/phone or password");
+    expect(signedOut).not.toHaveBeenCalled();
   });
 });
