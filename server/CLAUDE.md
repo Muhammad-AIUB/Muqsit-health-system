@@ -34,6 +34,7 @@ The server's rules — the access model, the derived tables, the queue, uploads,
 
 ### Authentication and sessions → [`docs/rules/auth.md`](../docs/rules/auth.md)
 - Access `mhs_at` (15 min) + rotated refresh `mhs_rt` (path `/api/auth`), both httpOnly; `publicUser()` must keep returning `accountTier`.
+- `/uploads` opens only for a signed-in browser (`auth/file-access.ts`, cookie `mhs_files`): the guard stays after CORS and before the static handler, and answers an anonymous request itself ([`uploads.md`](../docs/rules/uploads.md)).
 - Keep the refresh rotation grace window (10 s, same User-Agent only) in `auth.service.ts#refresh`; a different/missing UA is theft; removing it logs everyone out on reload.
 - Client `apiFetch` refreshes once on 401 and logs out only on a definitive rejection; keep server semantics compatible.
 - Wrong passwords are counted per account before the password is compared (`login-lock.ts`: 10 in 15 minutes); the separate count for an address the account already uses stays, or a stranger could lock a doctor out.
@@ -103,7 +104,7 @@ The server's rules — the access model, the derived tables, the queue, uploads,
   - The wallet counts SMS, not taka; the price is `SMS_PER_TAKA` alone.
   - Day SMS: never sent by itself, today/later only; chamber and time are the queue's; title from RECORDED sex, never guessed; charge only what the gateway took (+N more; SQL not applied).
   - `SmsService.send()` result must never be `void`-ed into a swallowed catch; HTTP 200 is not delivery proof; numbers go through `normaliseBdMobile()`, which refuses rather than guesses.
-- **Uploads** → [`docs/rules/uploads.md`](../docs/rules/uploads.md) — 20 entries. Named there: `client/src/lib/imageFormats.ts`, `client/src/lib/imageThumbs.ts`, `scripts/backfill-image-thumbs.js`, `scripts/repair-localhost-image-urls.js`, `uploads/multer-error.filter.ts`, `upload.service.ts#checkMagic`.
+- **Uploads** → [`docs/rules/uploads.md`](../docs/rules/uploads.md) — 21 entries. Named there: `client/src/lib/imageFormats.ts`, `client/src/lib/imageThumbs.ts`, `scripts/backfill-image-thumbs.js`, `scripts/repair-localhost-image-urls.js`, `uploads/multer-error.filter.ts`, `upload.service.ts#checkMagic`.
   - Upload URLs minted on localhost are never stored in the live database; `upload.service.ts` refuses them unless told the database is local.
   - `uploadImage` refuses (503, before `writeFileSync`) a localhost `PUBLIC_URL` unless `ALLOW_LOCALHOST_UPLOAD_URLS=true` exactly; never inferred (+1 more: repair script).
   - `upload.service.ts#sniff` is the one format gate, by BYTES; the stored extension comes from content, never filename; SVG and PDF stay refused; client copy: edit one, edit both (+N more).

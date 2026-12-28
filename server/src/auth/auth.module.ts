@@ -7,6 +7,7 @@ import { MailModule } from '../mail/mail.module';
 import { AuthService } from './auth.service';
 import { PasswordResetService } from './password-reset.service';
 import { LoginLock } from './login-lock';
+import { FileAccess } from './file-access';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 
@@ -37,7 +38,13 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, PasswordResetService, LoginLock, JwtStrategy],
+  providers: [
+    AuthService,
+    PasswordResetService,
+    LoginLock,
+    FileAccess,
+    JwtStrategy,
+  ],
   exports: [AuthService],
 })
 export class AuthModule {}

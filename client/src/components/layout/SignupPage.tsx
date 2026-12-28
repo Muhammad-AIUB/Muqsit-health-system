@@ -508,6 +508,11 @@ export default function SignupPage() {
   );
 }
 
+// The chosen pictures, by the address they were stored at. Nobody is signed in here,
+// and a stored file opens only for a signed-in browser, so the preview is drawn
+// from the file on this device.
+const previews = new Map<string, string>();
+
 // ── Reusable image upload field ──────────────────────────────
 function FileField({
   label,
@@ -527,6 +532,7 @@ function FileField({
   onFileSelected?: (file: File) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const preview = previews.get(value);
 
   const onChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -535,7 +541,9 @@ function FileField({
     setBusy(true);
     onError("");
     try {
-      const url = await uploadImage(file);
+      let sent = file;
+      const url = await uploadImage(file, { onReady: (f) => { sent = f; } });
+      previews.set(url, URL.createObjectURL(sent));
       onUploaded(url);
     } catch (err) {
       onError(err instanceof ApiError ? err.message : "Upload failed");
@@ -563,8 +571,8 @@ function FileField({
             overflow: "hidden",
           }}
         >
-          {value ? (
-            <img src={value} alt="profile" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          {preview ? (
+            <img src={preview} alt="profile" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           ) : (
             <span style={{ fontSize: 26, color: C.n[500], display: "flex" }}>{busy ? "…" : <Icon name="camera" size={26} />}</span>
           )}
@@ -589,7 +597,7 @@ function FileField({
           {busy ? "Uploading…" : value ? "✓ Uploaded — replace" : "Choose image"}
           <input type="file" accept={IMAGE_ACCEPT} style={{ display: "none" }} onChange={onChange} disabled={busy} />
         </label>
-        {value && <img src={value} alt="preview" style={{ width: 34, height: 34, objectFit: "cover", borderRadius: 6, border: `0.5px solid ${C.n[200]}` }} />}
+        {preview && <img src={preview} alt="preview" style={{ width: 34, height: 34, objectFit: "cover", borderRadius: 6, border: `0.5px solid ${C.n[200]}` }} />}
       </div>
     </div>
   );

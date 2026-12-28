@@ -14,8 +14,13 @@
 
 - **Investigation / report images (base64 `invImages` pool)** — Findings text persists; uploaded images are session-only. Bigger fix: upload to the VPS `/uploads`, store URLs.
 
+**Known limits**
+
+- **A stored file is checked for sign-in, not for the patient** — Known limit since 2026-12-29: any signed-in user holding a file's address can open it.
+
 **Closed — kept as the record of what was done or decided**
 
+- **Patients' files opened without login (2026-12-29)** — Closed: `/uploads` needs a session ([rule](../rules/uploads.md)).
 - **multer 2.4 under Nest 10 (`overrides`)** — For eight DoS advisories on the public upload route; route takes one file and no text field; malformed request gets a 4xx, not a 500.
 
 ---

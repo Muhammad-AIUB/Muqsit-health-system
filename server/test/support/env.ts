@@ -19,7 +19,8 @@ const webOrigin = process.env.TEST_WEB_ORIGIN || 'http://localhost:3100';
 if (!/^http:\/\/localhost:\d{4,5}$/.test(webOrigin))
   throw new Error(`TEST_WEB_ORIGIN=${webOrigin} is not a local test origin`);
 process.env.CORS_ORIGIN = webOrigin;
-process.env.PUBLIC_URL = 'http://localhost:4100';
+// The address this API is served at (serve.ts), so that a file it stores opens.
+process.env.PUBLIC_URL = `http://localhost:${process.env.TEST_PORT || 4100}`;
 // The test database is genuinely local-only, which is the one case this flag
 // exists for (see upload.service.ts).
 process.env.ALLOW_LOCALHOST_UPLOAD_URLS = 'true';

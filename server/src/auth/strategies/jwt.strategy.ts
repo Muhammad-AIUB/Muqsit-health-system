@@ -13,6 +13,17 @@ export interface JwtPayload {
 
 const ACCESS_COOKIE = 'mhs_at';
 
+/** Suspended, rejected or removed: signed in or not, nothing opens. Admins are exempt. */
+export const accountBlocked = (user: {
+  role: string;
+  deletedAt: Date | null;
+  approvalStatus: string;
+}): boolean =>
+  user.role !== 'admin' &&
+  (!!user.deletedAt ||
+    user.approvalStatus === 'suspended' ||
+    user.approvalStatus === 'rejected');
+
 // Read the access token from the httpOnly cookie. Bearer-header fallback is
 // kept only so server-to-server tooling (cron jobs, healthchecks) can still
 // authenticate; the browser flow uses cookies exclusively.
@@ -47,14 +58,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // soft-delete takes effect within one request instead of one access-token
     // lifetime (findings #5, #16). Admins are exempt. Because validate()
     // already round-trips to the DB for the user, this adds no extra query.
-    if (
-      user.role !== 'admin' &&
-      (user.deletedAt ||
-        user.approvalStatus === 'suspended' ||
-        user.approvalStatus === 'rejected')
-    ) {
-      throw new UnauthorizedException();
-    }
+    if (accountBlocked(user)) throw new UnauthorizedException();
     return {
       id: user.id,
       email: user.email,

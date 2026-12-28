@@ -803,10 +803,12 @@ export const templatesApi = {
 // 0.8 and is unaffected.
 export async function uploadImage(
   file: File,
-  opts?: { maxDim?: number; quality?: number },
+  // `onReady` is given the file as it is sent, for a caller that shows it itself.
+  opts?: { maxDim?: number; quality?: number; onReady?: (sent: File) => void },
 ): Promise<string> {
   // Shrink large photos in the browser first — uploads get ~10x faster.
   const compressed = await compressImage(file, opts?.maxDim, opts?.quality);
+  opts?.onReady?.(compressed);
   const form = new FormData();
   form.append("file", compressed);
 

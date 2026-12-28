@@ -13,7 +13,7 @@ Three apps, each with its own `package.json`: `server/` (NestJS 10 + Prisma 5, :
 | File | What is configured there |
 |---|---|
 | `server/src/main.ts` | `NestFactory.create(AppModule)`, calls `configureApp`, listens on `PORT` (default 4000) |
-| `server/src/app.setup.ts` | `configureApp()` — shared by `main.ts` and the integration tests: refuses a weak `JWT_SECRET` in production; `trust proxy` 1; global prefix `api`; `cookie-parser`; hand-written security headers (nosniff, `X-Frame-Options: DENY`, no-referrer, HSTS in prod); JSON + urlencoded body limit 8 MB; global `ValidationPipe({ whitelist: true, transform: true })`; CORS from `CORS_ORIGIN` (comma list, credentials) registered BEFORE static; static `uploads/` at `/uploads/` (365 d, immutable) |
+| `server/src/app.setup.ts` | `configureApp()` — shared by `main.ts` and the integration tests: refuses a weak `JWT_SECRET` in production; `trust proxy` 1; global prefix `api`; `cookie-parser`; hand-written security headers (nosniff, `X-Frame-Options: DENY`, no-referrer, HSTS in prod); JSON + urlencoded body limit 8 MB; global `ValidationPipe({ whitelist: true, transform: true })`; CORS from `CORS_ORIGIN` (comma list, credentials) registered BEFORE static; static `uploads/` at `/uploads/` (365 d, private, immutable) behind `auth/file-access.ts#guard` |
 | `server/src/app.module.ts` | `ConfigModule.forRoot({ isGlobal })`; `ThrottlerModule` 100 req/min/IP with `ThrottlerGuard` as `APP_GUARD`; imports all 31 domain modules |
 
 Per-route throttles: `@Throttle` on `auth.controller.ts` (register / verify / resend / login / refresh).
@@ -138,7 +138,7 @@ Helper files beside services: `opd/dhaka-day.ts`, `opd/pad-stage.ts`, `opd/queue
 | `patient-access.int-spec.ts` | another practice's patient opened with the patient's own code: search, the SMS, tries, isolation, what the practice can then do |
 | `admin-doctor.int-spec.ts` | the admin's page for one doctor: Profile settings, Point system, the doctor's Statistics read only |
 | `supervised-draft.int-spec.ts` | supervising doctor's parked visit |
-| `uploads.int-spec.ts` | `POST /uploads/image` |
+| `uploads.int-spec.ts` | `POST /uploads/image`; who may open a stored file |
 
 - `support/`: `app.ts` (real AppModule + `configureApp`, cookie jar per browser), `client-calls.ts` (reads `client/src/lib/api.ts` with the TS compiler; a path hole typed as a union of string literals is one call per value), `doubles.ts` (fake MailService), `env.ts` (jest `setupFiles`), `fixtures.ts` / `fixtures-clinical.ts`, `routes.ts` (route discovery, `findRoute`), `test-db.ts` (`assertTestDatabase`), `setup-db.js` (`npm run test:db`: creates DBs, `db push`, adds `medicines`), `medicines.sql`.
 - `serve.ts` — real API on :4100 (or `TEST_PORT`) against a throwaway DB for e2e / k6 (`npm run test:serve`).
@@ -292,6 +292,7 @@ Feature groups:
 | `opd-queue-day.spec.ts` | OPD queue booked by day |
 | `opd-sms.spec.ts` | SMS to all, Settings → Payment |
 | `patient-photo.spec.ts` | header photo follows patient |
+| `uploads-signin.spec.ts` | stored files open for a signed-in browser only; photo, reports PDF, DICOM, printed logo and its filed picture, sign-up previews |
 | `personal-note.spec.ts` | personal note stays its patient's |
 | `prescription.spec.ts` | writing and saving a prescription |
 | `print-layout.spec.ts` | printed sheet fits its page |

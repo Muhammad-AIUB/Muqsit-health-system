@@ -71,6 +71,8 @@ const ROLES = [
   'drugTable',
   'drugTableStale',
   'statistics',
+  'filesSignIn',
+  'filesLogo',
 ] as const;
 
 // The "Total monthly approximate cost" journey prices from the medicine chart:
@@ -114,7 +116,11 @@ async function main() {
 
     const doctors: Record<string, { email: string; name: string }> = {};
     for (const role of ROLES) {
-      const u = await makeDoctor(prisma, { name: `E2E Doctor ${role}` });
+      const u = await makeDoctor(prisma, {
+        name: `E2E Doctor ${role}`,
+        // Imaging DICOM is for premium accounts.
+        ...(role === 'filesSignIn' ? { accountTier: 'premium' } : {}),
+      });
       doctors[role] = { email: u.email, name: u.name };
     }
 

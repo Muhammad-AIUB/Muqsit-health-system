@@ -208,6 +208,6 @@ The rules of the doctor app — clinical accuracy, the storage formats, the edit
 - **Settings** → [`docs/rules/settings.md`](../docs/rules/settings.md) — 2 entries. Named there: `ChambersSettingsView.tsx`, `/settings/chambers`, `PUT /chambers/:id/layout`, `confirmAction`.
   - Settings → Chambers: boxes keep what was typed until the server has it, a save clears only what it sent; Remove asks (`confirmAction`, soft); main chamber has no Remove; assistants read-only.
   - Prescription settings "Settings for" a chamber: Save writes to the CHAMBER (`PUT /chambers/:id/layout`), never to General; "Use General settings" asks, then removes the chamber's own.
-- **Uploads** → [`docs/rules/uploads.md`](../docs/rules/uploads.md) — 20 entries. Named there: `components/common/ImageLightbox.tsx`, `components/common/ImageGallery.tsx`, `lib/decodeImage.ts`, `lib/imageFormats.ts`, `lib/imageThumbs.ts`, `server/src/uploads/upload.service.ts#sniff`.
+- **Uploads** → [`docs/rules/uploads.md`](../docs/rules/uploads.md) — 21 entries. Named there: `components/common/ImageLightbox.tsx`, `components/common/ImageGallery.tsx`, `lib/decodeImage.ts`, `lib/imageFormats.ts`, `lib/imageThumbs.ts`, `server/src/uploads/upload.service.ts#sniff`.
   - Image formats: ONE table, `lib/imageFormats.ts`, read by the BYTES; accepted JPEG, PNG, GIF, BMP, WEBP, AVIF, HEIC/HEIF, TIFF
   - Image viewer at fit (`LIGHTBOX_CSS`): the whole page is on screen and nothing is drawn over it; to look without storing a file, use a `data:` URL in the throwaway test database (+1 more)

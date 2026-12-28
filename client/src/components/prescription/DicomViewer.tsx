@@ -55,7 +55,9 @@ export default function DicomViewer({ url, title, onClose }: { url: string; titl
         app.addEventListener("loadend", () => {
           if (dead) return;
           app.setTool("WindowLevel");
-          setState("ready");
+          // `loadend` comes after a failure too: it must not turn the message into an
+          // empty black screen.
+          setState((s) => (s === "error" ? s : "ready"));
         });
         app.addEventListener("error", (e: { error?: { message?: string } }) => {
           if (dead) return;
@@ -67,7 +69,8 @@ export default function DicomViewer({ url, title, onClose }: { url: string; titl
           setError(e?.error?.message || "This file could not be read.");
           setState("error");
         });
-        app.loadURLs([url]);
+        // A scan opens only for a signed-in browser: the cookie has to go with it.
+        app.loadURLs([url], { withCredentials: true });
       } catch (e) {
         if (dead) return;
         setError(e instanceof Error && e.message ? e.message : "The viewer could not start.");

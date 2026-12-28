@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import * as cookieParser from 'cookie-parser';
 import { join } from 'path';
+import { FileAccess } from './auth/file-access';
 
 // Everything the HTTP pipeline is made of, in the order it must be registered.
 // main.ts and the integration tests both call this, so a test boots exactly
@@ -68,7 +69,8 @@ export function configureApp(
   app.enableCors({ origin: origins, credentials: true });
 
   // Serve uploaded files (NID images, certificates, profile pictures)
-  // straight from disk at /uploads/<filename>.
+  // straight from disk at /uploads/<filename>, to a signed-in browser only
+  // (auth/file-access.ts).
   //
   // ⚕️ Cached for a year, immutably, and that is a correctness fix rather than
   // a speed tweak. express.static's default is `Cache-Control: public,
@@ -84,9 +86,14 @@ export function configureApp(
   // is written under a fresh `randomUUID()` name (upload.service.ts) and no
   // path in the app ever rewrites one. A changed image is a new URL, so a
   // stale cache entry cannot show a doctor the wrong page.
-  app.useStaticAssets(join(process.cwd(), 'uploads'), {
+  //
+  // `private`: a patient's file is kept by the browser that was let in, never by
+  // a cache shared between people.
+  const uploads = join(process.cwd(), 'uploads');
+  app.use('/uploads', app.get(FileAccess).guard(uploads));
+  app.useStaticAssets(uploads, {
     prefix: '/uploads/',
-    maxAge: '365d',
-    immutable: true,
+    setHeaders: (res) =>
+      res.setHeader('Cache-Control', 'private, max-age=31536000, immutable'),
   });
 }

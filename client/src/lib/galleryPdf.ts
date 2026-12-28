@@ -33,7 +33,7 @@ async function toPage(url: string, position: number): Promise<PdfImagePage> {
     // no-store: a copy cached earlier by an <img> tag was fetched WITHOUT CORS and
     // may lack the header, so reusing it would fail. This is a rare, deliberate
     // download — one fresh request per image is the right price.
-    const res = await fetch(url, { mode: "cors", credentials: "omit", cache: "no-store" });
+    const res = await fetch(url, { mode: "cors", credentials: "include", cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     blob = await res.blob();
   } catch {

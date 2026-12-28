@@ -37,6 +37,7 @@ import { usePatientDrugSafety } from "@/hooks/usePatientDrugSafety";
 import LeftColumn from "./LeftColumn";
 import RightColumn from "./RightColumn";
 import PatientGate from "./PatientGate";
+import { inlineUploads } from "@/lib/inlineUploads";
 import PatientChat from "./PatientChat";
 import RxAlerts from "./RxAlerts";
 import PrintSheetModal from "./PrintSheetModal";
@@ -65,6 +66,7 @@ async function capturePrescriptionImage(html: string): Promise<File | null> {
     if (doc.fonts) { try { await doc.fonts.ready; } catch { /* ignore */ } }
     await Promise.all(Array.from(doc.images).map((img) =>    // wait for the logo
       img.complete ? null : new Promise((res) => { img.onload = img.onerror = () => res(null); })));
+    await inlineUploads(doc);
     const sheet = (doc.querySelector(".sheet") as HTMLElement) ?? doc.body;
     const html2canvas = (await import("html2canvas")).default;
     const canvas = await html2canvas(sheet, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false, windowWidth: 900, windowHeight: Math.max(1300, sheet.scrollHeight) });

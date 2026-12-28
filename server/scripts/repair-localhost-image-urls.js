@@ -183,7 +183,9 @@ async function verifyAll(files, target, concurrency = 6) {
       const name = names[i++];
       const url = `${target}/uploads/${name}`;
       const code = await head(url);
-      if (code === 200) live.add(name);
+      // 401: the file is there, and opens only for a signed-in browser
+      // (src/auth/file-access.ts); one that is not there answers 404.
+      if (code === 200 || code === 401) live.add(name);
       else dead.set(name, code);
       const done = live.size + dead.size;
       if (done % 20 === 0) console.log(`  verified ${done}/${names.length}…`);

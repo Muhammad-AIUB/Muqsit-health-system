@@ -101,7 +101,7 @@ One module per domain: `*.controller.ts`, `*.service.ts`, `*.module.ts`, `dto/`.
 | Proxy | `trust proxy 1` |
 | Headers | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, HSTS (production only). No CSP; `helmet` is not installed. Both Next apps (`next.config.mjs`, 28/12/2026): `X-Frame-Options: SAMEORIGIN`, CSP `frame-ancestors 'self'` only, `nosniff`, HSTS |
 | CORS | `CORS_ORIGIN` (comma-separated) with credentials; registered **before** the static handler so image bytes carry the header the gallery PDF export needs |
-| Static | `/uploads/` cached one year, `immutable` — safe because every upload is a fresh `randomUUID()` name |
+| Static | `/uploads/`, to a signed-in browser only (`auth/file-access.ts`), cached one year by that browser (`private`), `immutable` — safe because every upload is a fresh `randomUUID()` name |
 | Boot check | Production refuses to start with a `JWT_SECRET` shorter than 32 characters or equal to `dev-secret` |
 
 ### 4.3 Authentication
@@ -110,6 +110,7 @@ One module per domain: `*.controller.ts`, `*.service.ts`, `*.module.ts`, `dto/`.
 |---|---|---|---|
 | `mhs_at` | 15 min | `/` | access JWT |
 | `mhs_rt` | 30 days ("remember me") or session | `/api/auth` | opaque refresh token, SHA-256 hashed at rest |
+| `mhs_files` | as `mhs_rt` | `/uploads` | JWT naming the session, for stored files only (`auth/file-access.ts`) |
 
 Refresh rotates inside a *family*. A replayed revoked token revokes the family (theft assumption) except inside a 10-second same-User-Agent grace window, which exists because several tabs and both frontends share one cookie.
 
@@ -137,6 +138,7 @@ Sign-up: `register` (account created `pending`, tier `secondary`) → 6-digit OT
 
 - Accepted: JPEG, PNG, GIF, BMP, WEBP, AVIF, HEIC/HEIF, TIFF. SVG and PDF are refused.
 - The client converts HEIC and TIFF to JPEG first (`lib/decodeImage.ts`).
+- Opening one needs a session (`mhs_files` cookie; 29/12/2026). A sign-in check, not a per-patient one.
 - Stored on the API's disk under a random name; the DB holds the absolute URL built from `PUBLIC_URL`, never base64.
 - **A localhost `PUBLIC_URL` answers 503 before the file is written**, because a `localhost` URL in a real patient record opens nowhere (`ALLOW_LOCALHOST_UPLOAD_URLS=true` lifts it for a local database).
 

@@ -8,6 +8,7 @@
 
 - Access `mhs_at` (15 min) + rotated refresh `mhs_rt` (path `/api/auth`), both httpOnly; `publicUser()` must keep returning `accountTier`.
 - Keep the refresh rotation grace window (10 s, same User-Agent only) in `auth.service.ts#refresh`; a different/missing UA is theft; removing it logs everyone out on reload.
+- A third cookie, `mhs_files` (path `/uploads`), is set and cleared with these two and opens stored files only ([`uploads.md`](uploads.md)).
 - Client `apiFetch` refreshes once on 401 and logs out only on a definitive rejection; keep server semantics compatible.
 - Password reset: same answer whether or not the account exists (one refusal message too), code kept under `reset:<userId>:<email>`, never for admin accounts, and a reset ends every session.
 - Wrong passwords are counted per ACCOUNT (10 in 15 minutes → 429), not only per address; the try is counted before the password is compared, and an address the account signed in from in the last 30 days has its own count.

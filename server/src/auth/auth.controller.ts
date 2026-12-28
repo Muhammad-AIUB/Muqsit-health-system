@@ -13,6 +13,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { AuthService, SessionTokens } from './auth.service';
 import { PasswordResetService } from './password-reset.service';
+import { FileAccess, FILES_COOKIE } from './file-access';
 import { RegisterDto } from './dto/register.dto';
 import { ForgotPasswordDto, ResetPasswordDto } from './dto/password-reset.dto';
 import { LoginDto } from './dto/login.dto';
@@ -32,6 +33,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly config: ConfigService,
     private readonly passwordReset: PasswordResetService,
+    private readonly files: FileAccess,
   ) {}
 
   @Post('register')
@@ -115,7 +117,7 @@ export class AuthController {
   }
 
   // ── Cookie helpers ────────────────────────────────────────
-  // Both cookies are httpOnly so JavaScript can never read them — XSS that
+  // All three cookies are httpOnly so JavaScript can never read them — XSS that
   // gets a foothold in the page still cannot exfiltrate the session. The
   // refresh cookie is scoped to /api/auth so it is only attached to the
   // login / refresh / logout endpoints, not every API call.
@@ -144,6 +146,19 @@ export class AuthController {
       path: '/api/auth',
       ...(tokens.persistent ? { expires: tokens.refreshExpiresAt } : {}),
     });
+    // Opens /uploads and nothing else — file-access.ts says why it is not mhs_at.
+    res.cookie(
+      FILES_COOKIE,
+      this.files.sign(tokens.family, tokens.refreshExpiresAt),
+      {
+        httpOnly: true,
+        secure,
+        sameSite,
+        domain,
+        path: '/uploads',
+        ...(tokens.persistent ? { expires: tokens.refreshExpiresAt } : {}),
+      },
+    );
   }
 
   private clearAuthCookies(res: Response) {
@@ -163,6 +178,13 @@ export class AuthController {
       sameSite,
       domain,
       path: '/api/auth',
+    });
+    res.clearCookie(FILES_COOKIE, {
+      httpOnly: true,
+      secure,
+      sameSite,
+      domain,
+      path: '/uploads',
     });
   }
 

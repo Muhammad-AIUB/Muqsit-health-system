@@ -37,7 +37,7 @@ gitignored). The ports are in `ports.ts`. Never 3000 / 4000.
 - `POST /uploads/image` is answered `503` by the guard. "Save & print" files a
   PNG of the sheet through it, which would write real files into
   `server/uploads/` on every run; the snapshot is best-effort by design, so the
-  save itself is unaffected. **The gallery snapshot is therefore not covered.**
+  save itself is unaffected. The gallery snapshot is covered by `uploads-signin.spec.ts` alone, which answers the upload itself and looks at the picture sent.
 
 ## Run
 
@@ -127,6 +127,7 @@ then start `api-e2e` and `web-e2e` from `.claude/launch.json` and sign in at
 | `opd-print-queue.spec.ts` | the OPD Print Queue's A4 preview |
 | `opd-sms.spec.ts` | SMS to all of a day's patients, and Settings → Payment |
 | `patient-photo.spec.ts` | the header photo follows the patient on screen |
+| `uploads-signin.spec.ts` | a stored file is refused without a session; with one, and the 15-minute cookie gone, the photo, the reports and their PDF, the scan and the header's logo all open; the sheet's filed picture carries the logo; sign-up shows the chosen pictures |
 | `statistics.spec.ts` | Settings → Statistics |
 | `defect-probes.spec.ts` | opt-in (`E2E_PROBES=1`), see below |
 

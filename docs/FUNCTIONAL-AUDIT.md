@@ -37,7 +37,7 @@ The threads themselves are in [`docs/audit/<area>.md`](audit/), moved there **wo
 | SMS and payment | 6 | 4 | 3 | 5 | [`audit/sms-and-payment.md`](audit/sms-and-payment.md) |
 | Settings | 1 | 1 | · | 1 | [`audit/settings.md`](audit/settings.md) |
 | Research companion | · | 1 | · | · | [`audit/research.md`](audit/research.md) |
-| Uploads | 1 | 1 | · | 1 | [`audit/uploads.md`](audit/uploads.md) |
+| Uploads | 1 | 1 | 1 | 2 | [`audit/uploads.md`](audit/uploads.md) |
 | Dates | 2 | · | · | · | [`audit/dates.md`](audit/dates.md) |
 | Forms, typing, BAN / EN, number formats | 1 | · | 3 | · | [`audit/forms-and-input.md`](audit/forms-and-input.md) |
 | Popups, focus, keyboard, accessibility | 1 | · | · | 5 | [`audit/dialogs-and-focus.md`](audit/dialogs-and-focus.md) |

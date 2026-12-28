@@ -21,7 +21,7 @@ REST API served by `server/` (NestJS 10 + Prisma + PostgreSQL) and consumed by
 | Auth | httpOnly cookies (see §2). `credentials: "include"` is required on every browser call |
 | Ids | cuid strings everywhere |
 | Body limit | 8 MB (JSON and urlencoded) — prescription drafts and rich-text layouts are large |
-| Static files | `GET /uploads/<filename>` — uploaded images, served from the server's disk, **not** under `/api` |
+| Static files | `GET /uploads/<filename>` — uploaded images, served from the server's disk to a signed-in browser (§5.19), **not** under `/api` |
 | CORS | `CORS_ORIGIN` env, comma-separated. Must list every frontend origin or requests look like random auth failures |
 
 There is **no OpenAPI/Swagger document and no health-check route.** This file is
@@ -69,12 +69,13 @@ with a bare `new Date()` — see the root `CLAUDE.md`.
 
 ## 2. Authentication
 
-Two httpOnly cookies, so JavaScript can never read a session:
+Three httpOnly cookies, so JavaScript can never read a session:
 
 | Cookie | Lifetime | Path | Purpose |
 |---|---|---|---|
 | `mhs_at` | 15 min | `/` | Access token (JWT), sent with every API call |
 | `mhs_rt` | 30 days ("remember me") or browser session | `/api/auth` | Refresh token, rotated on every use |
+| `mhs_files` | as `mhs_rt` | `/uploads` | Opens stored files (§5.19) and nothing else; names the session, set at login and at every refresh |
 
 Flags come from env: `COOKIE_SECURE`, `COOKIE_SAMESITE`, `COOKIE_DOMAIN`
 (`Secure` and `SameSite=None` are required when API and client live on unrelated
@@ -95,7 +96,7 @@ share one cookie. Removing that window brings back "everyone logs out on reload"
 | POST | `/auth/resend-otp` | public | `{ email }` |
 | POST | `/auth/forgot-password` | public | `{ identifier }` (email or mobile) → `200 { message }`, the same answer whether or not an account matches. Emails a 6-digit code (not to admin, trashed or unverified accounts); at most one a minute and 5 an hour per account. 3/min |
 | POST | `/auth/reset-password` | public | `{ identifier, otp, password }` (password rule as at registration) → `200 { message }`; 5 tries per code; ends every session of the account. One 400 message for every failure. 10/min |
-| POST | `/auth/login` | public | `{ identifier, password, remember? }` → `200 { user }` + sets both cookies. 5/min per address; and per ACCOUNT 10 wrong passwords in 15 minutes, then `429 { code: 'LOGIN_LOCKED', message }` until the oldest is 15 minutes old, the same for an identifier with no account ([`rules/auth.md`](rules/auth.md)) |
+| POST | `/auth/login` | public | `{ identifier, password, remember? }` → `200 { user }` + sets the cookies. 5/min per address; and per ACCOUNT 10 wrong passwords in 15 minutes, then `429 { code: 'LOGIN_LOCKED', message }` until the oldest is 15 minutes old, the same for an identifier with no account ([`rules/auth.md`](rules/auth.md)) |
 | POST | `/auth/refresh` | refresh cookie | — → `200 { user }` + rotated cookies |
 | POST | `/auth/logout` | refresh cookie | — → `204`, cookies cleared |
 | GET | `/auth/me` | access cookie | → the signed-in user |
@@ -810,13 +811,21 @@ sessions. The stream sets `X-Accel-Buffering: no`; without it nginx buffers the
 response in production and mirroring "stops working". Keep that header on any new
 SSE route.
 
-### 5.19 Uploads — `/uploads` (**public**)
+### 5.19 Uploads — `/uploads` (the POST is **public**, opening a file is not)
 
 | Method | Path | Notes |
 |---|---|---|
 | POST | `/uploads/image` | `multipart/form-data`, field name `file` → `{ url }` |
 
-Public on purpose: the registration flow uploads NID, certificate and profile
+**Opening a file — `GET /uploads/<name>`, outside `/api` — needs a session (2026-12-29).**
+The `mhs_files` cookie, or `mhs_at`; without one a file that exists answers `401`
+(`no-store`) and a plain name that is not on the disk `404`. A suspended, rejected or
+removed account is refused. It is a sign-in check, **not** a per-patient one: any
+signed-in user holding a file's address can open it. A caller that reads the bytes
+sends its cookies (`credentials: "include"`). Served `Cache-Control: private,
+max-age=31536000, immutable`. Rule: [`rules/uploads.md`](rules/uploads.md).
+
+The POST is public on purpose: the registration flow uploads NID, certificate and profile
 images **before any account exists**, so no JWT guard can apply. Abuse is bounded by
 the global throttler, the 8 MB limit and a magic-byte check (iPhone report photos
 are routinely 3–8 MB, so the limit is deliberately not lower).

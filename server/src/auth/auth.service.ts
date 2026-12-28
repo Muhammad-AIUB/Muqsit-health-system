@@ -21,6 +21,8 @@ import { LoginLock } from './login-lock';
 
 export interface SessionTokens {
   accessToken: string;
+  // The session (token family) this belongs to: what the files cookie names.
+  family: string;
   refreshToken: string;
   accessExpiresInSec: number;
   refreshExpiresAt: Date;
@@ -481,6 +483,7 @@ export class AuthService {
 
     return {
       accessToken,
+      family,
       refreshToken,
       accessExpiresInSec,
       refreshExpiresAt,

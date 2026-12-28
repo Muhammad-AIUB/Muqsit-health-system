@@ -49,7 +49,7 @@ An entry that an indexing line gets wrong is corrected in the line, never in the
 | [`statistics.md`](statistics.md) | 14 | 9 KB | Settings → Statistics |
 | [`sms-and-payment.md`](sms-and-payment.md) | 13 | 15 KB | SMS and payment |
 | [`settings.md`](settings.md) | 2 | 2 KB | Settings |
-| [`uploads.md`](uploads.md) | 20 | 23 KB | Uploads |
+| [`uploads.md`](uploads.md) | 21 | 26 KB | Uploads |
 | [`dates.md`](dates.md) | 15 | 10 KB | Dates |
 | [`forms-and-input.md`](forms-and-input.md) | 14 | 13 KB | Forms, typing, BAN / EN, number formats |
 | [`dialogs-and-focus.md`](dialogs-and-focus.md) | 11 | 18 KB | Popups, focus, keyboard, accessibility |
