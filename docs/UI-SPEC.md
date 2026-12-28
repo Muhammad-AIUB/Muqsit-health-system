@@ -212,7 +212,6 @@ The printed sheet is a legal document. It is built as an HTML string and **must 
 | "Forgot password?" | Opens `/forgot-password`: email or phone → 6-digit code by email → new password |
 | "Synced" dot | Static |
 | Settings: Badges / Ranking; Supervisors and role models | Disabled ("Coming soon") |
-| Patient Settings: "Data security level" | Disabled |
 | Prescription settings: "Customize prescription" | Disabled |
 | Nursing Genie (IPD) | Disabled ("Soon") |
 | Mirror, BAN / EN, patient search on phone | Not offered |

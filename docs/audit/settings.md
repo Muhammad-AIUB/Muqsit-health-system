@@ -10,13 +10,10 @@
 
 - **The profile's own "Chambers" list is separate** — Deleted and recreated on every profile save, so OPD could not point at it; two lists of chambers exist; merging them is a later decision.
 
-**To do — engineering work that is known and not done**
-
-- **Patient Settings → Data security level** — Disabled placeholder.
-
 **Closed — kept as the record of what was done or decided**
 
 - **Settings → Badges / Supervisors & role models** — Intentionally disabled ("Coming soon").
+- **Patient Settings → Data security level** — Removed 2026-12-29: it never had a meaning or did anything.
 
 ---
 
@@ -24,7 +21,7 @@
 
 ## 2. Stub buttons / placeholder views
 
-- [ ] **Patient Settings → Data security level** — disabled placeholder.
+- [x] **Patient Settings → Data security level** — a disabled placeholder until 2026-12-29, then removed: no level was ever defined, nothing was stored, and a tab of that name beside a patient's record suggests a protection that is not there. What does protect a record: `docs/rules/access-and-scoping.md`.
 - [x] **Settings → Badges / Supervisors & role models** — intentionally disabled ("Coming soon").
 
 ## Open threads — decisions owed, not bugs (2026-07-27)

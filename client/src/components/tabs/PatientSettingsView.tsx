@@ -242,14 +242,13 @@ export default function PatientSettingsView() {
   const piInp: CSSProperties = { width: "100%", padding: "8px 10px", borderRadius: 6, fontSize: 13, border: "1px solid " + C.n[300], outline: "none", background: C.n[0], color: C.n[900], boxSizing: "border-box", fontFamily: "inherit" };
   const piSel: CSSProperties = Object.assign({}, piInp, { padding: "8px 6px" });
   const piRow: CSSProperties = { display: "flex", gap: 10, marginBottom: 12, flexWrap: "wrap" };
-  const psTabStyle = (id: string): CSSProperties => ({ padding: "6px 16px", borderRadius: 7, border: "none", cursor: ptSettingsTab === "security" && id === "security" ? "not-allowed" : "pointer", fontSize: 12, background: ptSettingsTab === id ? C.info[50] : "transparent", color: ptSettingsTab === id ? C.info[800] : C.n[600], fontWeight: ptSettingsTab === id ? 500 : 400, fontFamily: "inherit", opacity: id === "security" ? 0.5 : 1 });
+  const psTabStyle = (id: string): CSSProperties => ({ padding: "6px 16px", borderRadius: 7, border: "none", cursor: "pointer", fontSize: 12, background: ptSettingsTab === id ? C.info[50] : "transparent", color: ptSettingsTab === id ? C.info[800] : C.n[600], fontWeight: ptSettingsTab === id ? 500 : 400, fontFamily: "inherit" });
   const filteredDistricts = districts.filter((d) => !pI.district || d.toLowerCase().indexOf(pI.district.toLowerCase()) >= 0);
 
   return (
     <div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 4, rowGap: 6, marginBottom: 16, borderBottom: "0.5px solid " + C.n[200], paddingBottom: 8 }}>
         <button onClick={() => setPtSettingsTab("info")} style={psTabStyle("info")}>Patient information</button>
-        <button onClick={() => {}} style={psTabStyle("security")} title="Coming soon">Data security level</button>
         <button onClick={() => setPtSettingsTab("doctors")} style={psTabStyle("doctors")}>Supervising doctor list</button>
         <button onClick={() => setPtSettingsTab("family")} style={psTabStyle("family")}>Family tree</button>
         <button onClick={() => setPtSettingsTab("access")} style={psTabStyle("access")}>Access log</button>
@@ -411,14 +410,6 @@ export default function PatientSettingsView() {
             </div>
           </div>
         </div></Lock>
-      )}
-
-      {ptSettingsTab === "security" && (
-        <div style={{ textAlign: "center", padding: 50, color: C.n[500] }}>
-          <div style={{ fontSize: 28, marginBottom: 8, opacity: 0.4 }}>⊛</div>
-          <div style={{ fontSize: 14, fontWeight: 500, color: C.n[800] }}>Data security level</div>
-          <div style={{ fontSize: 12, marginTop: 4 }}>This feature is currently disabled and will be available in a future update.</div>
-        </div>
       )}
 
       {ptSettingsTab === "access" && <PatientAccessLog patientId={currentPatientId} />}

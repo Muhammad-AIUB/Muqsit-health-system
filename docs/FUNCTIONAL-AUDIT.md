@@ -250,10 +250,6 @@ The threads themselves are in [`docs/audit/<area>.md`](audit/), moved there **wo
 - No real SMS has been sent
 - SMS per chamber is not built
 
-**Settings** — [`audit/settings.md`](audit/settings.md)
-
-- Patient Settings → Data security level
-
 **Research companion** — [`audit/research.md`](audit/research.md)
 
 - Research companion → Compare / Export

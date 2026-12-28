@@ -217,7 +217,7 @@ Drawn from the repository's own "open threads"; none is a bug.
 4. **Wide-screen health-trend names** are still cut at 20 characters; two-line names there change a chart the physician knows.
 5. **Drug history Current rule** and similar visit-date rules are physician-decided; any change goes through them.
 6. **Billing** — SMS purchase and the monthly subscription are now requests an administrator credits by hand (5.8). The fee, whether an unpaid subscription should do anything, and whether a payment gateway or insurance is in scope are the owner's call ([`audit/sms-and-payment.md`](audit/sms-and-payment.md)).
-7. **Remaining stubs** (Research Compare/Export, Data security level): build or remove. (The Message tab once listed here is now the Supervised view, C4; [`audit/chat-and-notes.md`](audit/chat-and-notes.md) still lists it as a placeholder.)
+7. **Remaining stubs** (Research Compare/Export): build or remove. (The Message tab once listed here is now the Supervised view, C4; [`audit/chat-and-notes.md`](audit/chat-and-notes.md) still lists it as a placeholder.)
 
 ## 10. Release criteria
 

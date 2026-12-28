@@ -67,7 +67,7 @@ Rules for every upgrade: its own commit and its own verification pass; productio
 | 3.10 | **Physician review of old tapering prescriptions** — a `>>>` dose saved under the wrong medicine before the fix cannot be told apart from a real one | A by-eye look at recent tapering prescriptions | Nothing; patient-safety follow-up |
 | 3.11 | **Wide-screen health-trend names** cut at 20 characters | Accept the two-line names there (changes a chart the physician knows) | Chart labels |
 | 3.12 | **Billing** — SMS purchase and the monthly subscription are now requests an administrator credits by hand (4.5) | The fee, whether an unpaid subscription should do anything, and whether anything more (a payment gateway, insurance) is in scope ([`audit/sms-and-payment.md`](audit/sms-and-payment.md)) | — |
-| 3.13 | **Stub views** — Research Compare/Export, Data security level. (The Message tab once listed here is now the Supervised view — supervised patients and their team chat, `MessageView.tsx`; [`audit/chat-and-notes.md`](audit/chat-and-notes.md) still lists it as a placeholder) | Build or remove each | 4.4 |
+| 3.13 | **Stub views** — Research Compare/Export. (The Message tab once listed here is now the Supervised view — supervised patients and their team chat, `MessageView.tsx`; [`audit/chat-and-notes.md`](audit/chat-and-notes.md) still lists it as a placeholder) | Build or remove each | 4.4 |
 | 3.14 | **Names in capitals** — settled 2026-10-12: names stay as the catalogue writes them | None (recorded) | — |
 
 ## 7. Phase 4 — build-outs the decisions unlock
