@@ -9,7 +9,7 @@
 //   Dr's patient data  — the doctor's own Statistics, read only (PatientData.tsx).
 //   Profile settings   — isolate, remove the MHS logo, the Point system.
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { adminApi, ApiError, PROFESSION_LABELS, type Registration } from "@/lib/api";
 import PatientData from "./PatientData";
@@ -40,17 +40,18 @@ const TABS: { id: Tab; name: string }[] = [
 // The list the account is in — where Back goes: Trash if it is in Trash, else its tier.
 const listOf = (reg: Registration) => (reg.deletedAt ? "trash" : reg.accountTier);
 
-export default function AccountPage({ params }: { params: { id: string } }) {
+export default function AccountPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const [reg, setReg] = useState<Registration | null>(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("profile");
 
   useEffect(() => {
     adminApi
-      .getRegistration(params.id)
+      .getRegistration(id)
       .then(setReg)
       .catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load account"));
-  }, [params.id]);
+  }, [id]);
 
   if (error) {
     return (

@@ -12,8 +12,8 @@ Checked against the code on 2026-11-15 (`dev` @ 9be6e72). This page was the Tech
 
 | App | Folder | Stack | Port | Role |
 |---|---|---|---|---|
-| Doctor app | `client/` | Next.js 14 (App Router), React 18.3, TypeScript 5.5, React Query 5 | 3000 | Prescribing, OPD, IPD, patients, settings |
-| Admin console | `admin/` | Next.js 14 | 3001 | Registration review, tier changes, account trash, SMS payment requests |
+| Doctor app | `client/` | Next.js 15.5 (App Router), React 19.2, TypeScript 5.5, React Query 5 | 3000 | Prescribing, OPD, IPD, patients, settings |
+| Admin console | `admin/` | Next.js 15.5, React 19.2 | 3001 | Registration review, tier changes, account trash, SMS payment requests |
 | API | `server/` | NestJS 10, Prisma 5.22, PostgreSQL | 4000 (`/api`) | REST, cookie JWT, SSE |
 
 The repository root only orchestrates (`concurrently`). Each app has its own `package.json`.
@@ -289,7 +289,7 @@ Carried from the repository's own audit notes; not new findings.
 | Device mirror is in-memory | Single API process only |
 | No health-check route, no OpenAPI document | `docs/API.md` is the reference |
 | Deploy empties output folders before building | A failed build can leave the running app missing files |
-| Next 15 and Nest 12 upgrades open | Remaining advisories are weighed by exposure, not counted |
+| Nest 12 and nodemailer 10 upgrades open | Remaining advisories are weighed by exposure, not counted |
 | Wide-screen health-trend names are still cut at 20 characters | Closing it changes a chart the physician knows |
 | CI lints `client` and `admin` (2026-12-24), not `server` | Run the server's lint by hand before a push |
 | Investigation/report image pool in the editor is session-only (per the audit, older) | Verify before relying on either direction |

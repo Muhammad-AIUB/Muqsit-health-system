@@ -46,7 +46,7 @@ Each item: a unit test (clinical logic gets one), the flow exercised in the brow
 | 2.2 | **`npm audit fix` without `--force`** — `qs`, `proxy-addr`, `file-type`, `nanoid`, `source-map-js` | One lockfile change per app, each verified. `proxy-addr` and `file-type` are not reachable in this app, per the audit | S per app |
 | 2.3 | **nodemailer 6.10.1 → 10.1.2+** | Seventeen advisories; exposure is low because every address passes `@IsEmail()`; major version needs a real SMTP send to verify OTP mail | M |
 | 2.4 | **Nest 10 → 12** | Injection advisory in `@nestjs/core`, plus the multer override that is a stopgap and comes out with this | L |
-| 2.5 | **Next 14 → 15.5.24+ in both apps** (brings React 19 and async request APIs) | Advisories with no 14.x fix: an unauthenticated RCE on **Windows-hosted** servers (a Windows dev machine whose `next dev` port is reachable), and RSC denial-of-service on any App Router app | L |
+| 2.5 | ~~**Next 14 → 15.5 in both apps**~~ — done 2026-12-28 (15.5.31, React 19.2.9) | [`audit/deploy-and-ops.md`](audit/deploy-and-ops.md) | — |
 | 2.6 | **Upload route can fill the disk** (100 req/min/address × 8 MB, kept forever) | **Decision** on the bound: a quota, a per-address cap, or authentication once an account exists | M after the decision |
 
 Rules for every upgrade: its own commit and its own verification pass; production build of the doctor app (`NEXT_DIST_DIR=.next-verify npm run build`) because `layout.tsx` is a server component and a hook reached from it fails only the production build; browser journeys; check print preview; state what was not run.
@@ -129,5 +129,5 @@ Chambers, SMS and payment, Settings → Statistics, patient files (Permissions, 
 - Records-page questions for the physician ([`audit/records-page.md`](audit/records-page.md)).
 - Statistics SQL not timed against `muqsit_load_test` ([`rules/statistics.md`](rules/statistics.md)); open questions on what is counted ([`audit/statistics.md`](audit/statistics.md)).
 - SMS: no real SMS sent, delivery reports not read, a send cut short keeps its reservation, the message words still to confirm ([`audit/sms-and-payment.md`](audit/sms-and-payment.md)); not run in a browser ([`audit/testing-and-verification.md`](audit/testing-and-verification.md)).
-- Next 15 / Nest 12 upgrades still open — 2.4, 2.5 ([`audit/deploy-and-ops.md`](audit/deploy-and-ops.md)).
+- Nest 12 upgrade still open — 2.4 ([`audit/deploy-and-ops.md`](audit/deploy-and-ops.md)).
 - `deploy.yml` runs `test.yml` first and deploys only if it is green (2026-11-17; [`decisions/2026-10-02-test-strategy-design.md`](decisions/2026-10-02-test-strategy-design.md), D13); green path proven by run 44130628179, red path by run 48175876707 (2026-12-09, a failing server test: nothing deployed). A `verify` job asks the public URLs after the restart (it only detects a dead app, no rollback; first real run 2026-11-17, run 44142381575, green). Still open: building into a separate folder and swapping it in (a failed build empties the live `.next`/`dist`), Playwright and `admin` in CI.

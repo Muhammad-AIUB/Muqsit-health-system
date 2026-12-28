@@ -2,8 +2,8 @@ import { useCallback, useRef } from "react";
 
 // `inert` takes an element and everything in it out of the tab order, away from
 // the mouse and away from assistive technology — what a locked section and a
-// closed patient gate both need. React 18 does not know the `inert` prop, so it
-// has to be set on the element by hand:
+// closed patient gate both need. It is set on the element by hand (React
+// 18 did not know the `inert` prop; 19 does, and this stays because its tests hold it):
 //
 //   const inert = useInert<HTMLDivElement>();
 //   <div key="…" ref={inert}> … </div>

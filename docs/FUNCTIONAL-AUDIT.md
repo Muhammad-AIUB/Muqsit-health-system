@@ -293,7 +293,6 @@ The threads themselves are in [`docs/audit/<area>.md`](audit/), moved there **wo
 **Build, deploy, dependencies** — [`audit/deploy-and-ops.md`](audit/deploy-and-ops.md)
 
 - Not timed, and not known — check nginx gzip
-- Next.js 14 → 15.5.24+, both apps
 - Nest 10 → 12
 - nodemailer 6.10.1 → 10.1.2+
 - Non-breaking fixes, not applied

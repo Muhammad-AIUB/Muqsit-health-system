@@ -192,6 +192,24 @@ row green once fixed). The "Layout preview" strip is drawn only off a phone, in
 the same render as the desktop layout, so a journey that goes to a phone width
 waits for it to be gone before it looks for anything.
 
+## A journey that adds a >>> line waits for the caret
+
+Pressing "Add subsequent dose and duration" puts the caret in the new dose box
+30 ms later (`MedicinePad.tsx`, `addContinuation`). On `next dev` the page is
+slower than that; a production build is not. On 2026-12-28 "a medicine with a
+>>> dose keeps its name" failed there, 2 runs in 14: the script had filled and
+left the dose box, the timer brought the caret back, and the script's `focus()`
+on the medicine's name then went from the dose to the name inside one task. The
+pad's note of the name's `>>>` lines was taken before the dose box's own update
+was drawn, no longer matched, and the name was not put back. The pad still
+failed safe: both lines marked red, and Save refuses such lines.
+
+It is the script's doing, not a doctor's: from the dose to the name with a real
+mouse or with the keyboard, the name came back every time (3 of 3 each), and
+Next 14 with React 18 gave the same answers as Next 15 with React 19 in all
+three ways. The journey waits for the new dose box to be focused; its steps then
+passed 14 times in 14 on the production build.
+
 ## A journey that changes the record through the API opens the patient again
 
 The page holds a patient as it was loaded, so a journey that writes the record

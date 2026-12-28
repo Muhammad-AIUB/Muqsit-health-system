@@ -6,10 +6,18 @@ const nextConfig = {
   // emptied `.next`: a style error would then leave the live app with no pages
   // (docs/rules/deploy-and-ops.md). Type errors still stop the build.
   eslint: { ignoreDuringBuilds: true },
+  // `next dev` draws a floating "Open Next.js Dev Tools" button over the page: on a
+  // screen doctors work on it covers what is under it, and the browser journeys
+  // pressed it for the app's own "Open". Errors are still shown. Dev only.
+  devIndicators: false,
+  // This app's own folder. Left out, Next 15 takes the topmost folder with a
+  // package-lock.json for the root — the repository, or whatever is above it.
+  outputFileTracingRoot: process.cwd(),
   // ⚠️ The image optimizer is OFF — a security setting (2026-10-16). This app
-  // uses no `next/image`, and `/_next/image` on Next 14 carries advisories with
+  // uses no `next/image`, and `/_next/image` on Next 14 carried advisories with
   // no 14.x fix (GHSA-2xp9-vwfh-vxw4, critical; GHSA-h64f-5h5j-jqjh;
-  // GHSA-3x4c-7xq6-9pq8). With `unoptimized` the route answers 404. Same
+  // GHSA-3x4c-7xq6-9pq8). Fixed in the installed 15.5; kept,
+  // because nothing uses the endpoint: it answers 404. Same
   // setting and reasons as client/next.config.mjs; pinned by the client's
   // src/lib/imageOptimizerOff.test.ts.
   images: { unoptimized: true },

@@ -12,7 +12,7 @@ Doctors in Bangladesh prescribe real medication through this. These rules beat e
 
 ## Project Snapshot
 - Monorepo, three apps with their own `package.json`; root only orchestrates (`concurrently`).
-- `client/` Next.js 14 + React Query (:3000, doctor app) · `admin/` Next.js 14 (:3001) · `server/` NestJS 10 + Prisma 5 + PostgreSQL (:4000, REST under `/api`, cookie JWT).
+- `client/` Next.js 15 + React 19 + React Query (:3000, doctor app) · `admin/` Next.js 15 (:3001) · `server/` NestJS 10 + Prisma 5 + PostgreSQL (:4000, REST under `/api`, cookie JWT).
 - Request flow: `client/src/lib/api.ts#apiFetch` (sends `X-Workstation`) → Nest controller (`JwtAuthGuard, WorkstationGuard`) → `@WorkstationDoctorId()` → service → `PrismaService`.
 
 ## Commands

@@ -3,13 +3,13 @@
 // Both Next apps (this one and admin/) switch the image optimizer off with
 // `images: { unoptimized: true }`. Neither uses `next/image`, but `next start`
 // answers `/_next/image` regardless, and on the Next 14 line that endpoint
-// carries advisories with no 14.x fix — remote code execution when an AVIF
+// carried advisories with no 14.x fix — remote code execution when an AVIF
 // file is optimized (GHSA-2xp9-vwfh-vxw4, critical) among them. With the
 // setting on, Next answers the route with a 404 before it reads anything.
 //
 // Red here means the setting was dropped — as a tidy-up, or with an upgrade.
-// Restore it, or confirm the installed Next is past those advisories (15.5.24+)
-// and that an image is now really meant to go through the optimizer.
+// Restore it, unless an image is now really meant to go through the optimizer:
+// the installed Next (15.5) is past those advisories, but nothing uses the endpoint.
 
 import { describe, expect, it } from "vitest";
 import { join } from "path";

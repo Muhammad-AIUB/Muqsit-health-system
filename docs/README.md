@@ -12,8 +12,8 @@ A doctor uses it to see a patient (OPD queue or IPD ward), write the visit — c
 
 | App | Folder | Stack | Port | For |
 |---|---|---|---|---|
-| Doctor app | `client/` | Next.js 14 (App Router), React 18, React Query 5 | 3000 | Prescribing, OPD, IPD, patients, settings |
-| Admin console | `admin/` | Next.js 14 | 3001 | Registrations, tiers, account trash, SMS payment requests |
+| Doctor app | `client/` | Next.js 15 (App Router), React 19, React Query 5 | 3000 | Prescribing, OPD, IPD, patients, settings |
+| Admin console | `admin/` | Next.js 15 | 3001 | Registrations, tiers, account trash, SMS payment requests |
 | API | `server/` | NestJS 10, Prisma 5, PostgreSQL | 4000 (`/api`) | REST, cookie JWT, SSE |
 
 The repository root only orchestrates the three (`npm run dev`, `npm run build`); each has its own `package.json`.

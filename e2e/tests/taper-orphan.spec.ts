@@ -20,7 +20,12 @@ test('a medicine with a >>> dose keeps its name, and the dose prints under it', 
   await addMedicine(page, 1, BARCAVIR);
   // A tapering line under Barcavir.
   await page.getByTitle('Add subsequent dose and duration for this drug').nth(1).click();
-  await settle(page);
+  // The pad puts the caret in the new dose box itself, 30 ms after the press.
+  // A production build is quick enough for this script to be two boxes further
+  // on by then: the caret came BACK here, and the script's next focus() went
+  // from the dose straight to the name before the pad had drawn the dose —
+  // which no mouse or keyboard does (28/12/2026, docs/testing/e2e.md).
+  await expect(padRow(page, 2).getByPlaceholder('dose')).toBeFocused();
   await padRow(page, 2).getByPlaceholder('dose').fill('0+0+1');
   await padRow(page, 2).getByPlaceholder('dose').blur();
   await settle(page);

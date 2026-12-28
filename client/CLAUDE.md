@@ -1,4 +1,4 @@
-# client/CLAUDE.md — Doctor app (Next.js 14)
+# client/CLAUDE.md — Doctor app (Next.js 15, React 19)
 
 The doctor-facing SPA. App Router pages are thin shells; almost everything renders through `src/components/Muqsit.tsx` → `TabRouter.tsx` (tab = URL segment) with state in **one large context store**: `src/context/MuqsitContext.tsx` (`MuqsitStore = ReturnType<typeof useMuqsitStore>` — add to the return object and the type follows). Auth lives in `src/context/AuthContext.tsx`; server state in React Query hooks (`src/hooks/`); all HTTP through `src/lib/api.ts` (`apiFetch`: credentials, X-Workstation header, silent 401 refresh).
 
@@ -105,7 +105,7 @@ The rules of the doctor app — clinical accuracy, the storage formats, the edit
 
 ### Build, deploy, dependencies, git → [`docs/rules/deploy-and-ops.md`](../docs/rules/deploy-and-ops.md)
 - Env: `NEXT_PUBLIC_API_URL` must be set in both `.env.local` and the committed `.env.production`; a missing prod value silently points the live site at `localhost:4000`.
-- Image optimizer: keep `images: { unoptimized: true }` in `next.config.mjs` (security; Next 14 advisories) until Next is 15.5.24+, then drop it only if an image is meant to be optimized.
+- Image optimizer: keep `images: { unoptimized: true }` in `next.config.mjs` (security) — also on Next 15, where its advisories are fixed: nothing uses the endpoint. Drop it only if an image is meant to be optimized.
 - Build folders: `.gitignore` ignores every `/.next*/` folder (any `NEXT_DIST_DIR`); never commit one.
 
 ## Before you touch a feature, read its file

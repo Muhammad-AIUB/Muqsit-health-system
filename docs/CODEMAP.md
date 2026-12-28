@@ -2,7 +2,7 @@
 
 Where each thing lives, so that nobody has to walk the tree to find it. Derived from the code on 2026-11-15 (`dev` @ 9be6e72); paths are relative to the repo root. How the pieces work together is in [ARCHITECTURE.md](ARCHITECTURE.md); what must and must not be done when changing them is in [`rules/`](rules/README.md); the map of all the documentation is [README.md](README.md).
 
-Three apps, each with its own `package.json`: `server/` (NestJS 10 + Prisma 5, :4000, `/api`), `client/` (Next.js 14 doctor app, :3000), `admin/` (Next.js 14, :3001). The root only orchestrates them.
+Three apps, each with its own `package.json`: `server/` (NestJS 10 + Prisma 5, :4000, `/api`), `client/` (Next.js 15 doctor app, :3000), `admin/` (Next.js 15, :3001). The root only orchestrates them.
 
 **Keep it current:** a new module, tab, Settings page, family of hooks or test layer gets its line here in the same commit. The counts in §5 are a snapshot, not a contract. **Before changing anything listed here,** read the rules file for it — the `CLAUDE.md` of the app names the file for each feature (§6 says where the code is; it does not say what the code must hold to).
 

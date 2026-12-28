@@ -846,7 +846,7 @@ export default function HealthTrendsChart({
                 // than centring it on a point sitting near either end, measured
                 // against this label's own width.
                 const hw = labelHalfW(p.label);
-                const anchor = p.x + hw > PLOT_R ? "end" : p.x - hw < PLOT_L ? "start" : "middle";
+                const anchor: "start" | "middle" | "end" = p.x + hw > PLOT_R ? "end" : p.x - hw < PLOT_L ? "start" : "middle";
                 let dy = OFFSETS[0];
                 for (const off of OFFSETS) {
                   const ly = p.y + off;

@@ -6,8 +6,8 @@ patient-safety-first standard: nothing clinical is guessed, nothing entered is s
 lost, and no doctor can see another practice's patients by accident.
 
 <p>
-  <img alt="Next.js 14" src="https://img.shields.io/badge/Next.js-14-000?logo=nextdotjs&logoColor=white">
-  <img alt="React 18" src="https://img.shields.io/badge/React-18-149ECA?logo=react&logoColor=white">
+  <img alt="Next.js 15" src="https://img.shields.io/badge/Next.js-15-000?logo=nextdotjs&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white">
   <img alt="NestJS 10" src="https://img.shields.io/badge/NestJS-10-E0234E?logo=nestjs&logoColor=white">
   <img alt="Prisma 5" src="https://img.shields.io/badge/Prisma-5-2D3748?logo=prisma&logoColor=white">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white">
@@ -88,7 +88,7 @@ through an SSH tunnel. Only additive changes are ever allowed.
 ```
 ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
 │  client/     │     │  admin/      │     │  server/     │
-│  Next.js 14  │     │  Next.js 14  │     │  NestJS 10   │
+│  Next.js 15  │     │  Next.js 15  │     │  NestJS 10   │
 │  :3000       │     │  :3001       │     │  :4000       │
 │  doctor app  │     │  back office │     │  REST /api   │
 └──────┬───────┘     └──────┬───────┘     └──────┬───────┘

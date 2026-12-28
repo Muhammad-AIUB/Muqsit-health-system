@@ -8,6 +8,13 @@ const nextConfig = {
   // emptied `.next`: a style error would then leave the live app with no pages
   // (docs/rules/deploy-and-ops.md). Type errors still stop the build.
   eslint: { ignoreDuringBuilds: true },
+  // `next dev` draws a floating "Open Next.js Dev Tools" button over the page: on a
+  // screen doctors work on it covers what is under it, and the browser journeys
+  // pressed it for the app's own "Open". Errors are still shown. Dev only.
+  devIndicators: false,
+  // This app's own folder. Left out, Next 15 takes the topmost folder with a
+  // package-lock.json for the root — the repository, or whatever is above it.
+  outputFileTracingRoot: process.cwd(),
   // `next dev` and `next build` share `.next`, and running the build while the
   // dev server is up kills it with `EPERM ... .next\trace`, leaving the dev
   // server serving a half-written tree (see client/CLAUDE.md). Setting
@@ -19,13 +26,13 @@ const nextConfig = {
   // ⚠️ The image optimizer is OFF — a security setting, not a style one
   // (2026-10-16). Nothing in the app uses `next/image`, yet `next start` still
   // answers `/_next/image` for anyone on the internet, and on the Next 14 line
-  // that endpoint carries advisories with no 14.x fix: remote code execution
+  // that endpoint carried advisories with no 14.x fix: remote code execution
   // when an AVIF file is optimized (GHSA-2xp9-vwfh-vxw4, critical), a denial of
   // service (GHSA-h64f-5h5j-jqjh) and a cache that can fill the disk
   // (GHSA-3x4c-7xq6-9pq8). With `unoptimized` the server answers the route
   // with a 404 before it reads a byte (next-server.js#handleNextImageRequest).
-  // Keep it until Next is past those advisories (15.5.24+), and then only drop
-  // it if an image is ever meant to go through the optimizer. Pinned by
+  // The installed 15.5 is past those advisories; it stays off because nothing uses
+  // it. Drop it only if an image is meant to go through the optimizer. Pinned by
   // src/lib/imageOptimizerOff.test.ts, for this app and admin/.
   images: { unoptimized: true },
   // The DICOM viewer's library (`dwv`) names a NODE build in its package
