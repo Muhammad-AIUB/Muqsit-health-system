@@ -830,6 +830,15 @@ export async function uploadImage(
 }
 
 // ── Patients ────────────────────────────────────────────────
+/** One opening of a patient's record. `practice` is the other practice's doctor,
+ *  null when it was opened in the patient's own. */
+export interface PatientView {
+  id: string;
+  at: string;
+  name: string;
+  practice: string | null;
+}
+
 export const patientsApi = {
   list: (search?: string) =>
     apiFetch<Patient[]>(`/patients${search ? `?search=${encodeURIComponent(search)}` : ""}`),
@@ -841,6 +850,8 @@ export const patientsApi = {
   relativesByMobile: (mobile: string) =>
     apiFetch<RelativeMatch[]>(`/patients/relatives-by-mobile?mobile=${encodeURIComponent(mobile)}`),
   get: (id: string) => apiFetch<Patient>(`/patients/${id}`),
+  // Who opened this patient's record, newest first. The patient's own doctor only (403).
+  accessLog: (id: string) => apiFetch<PatientView[]>(`/patients/${id}/access-log`),
   link: (input: LinkPatientInput) =>
     apiFetch<{ newPatient: Patient; existing: Patient }>("/patients/link", {
       method: "POST",

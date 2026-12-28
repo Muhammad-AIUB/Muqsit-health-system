@@ -16,6 +16,7 @@ import DateField from "@/components/common/DateField";
 import { isImplausibleDate, YEAR_POLICY } from "@/lib/dateInput";
 import { ageFromDob } from "@/lib/age";
 import SupervisingDoctors from "./SupervisingDoctors";
+import PatientAccessLog from "./PatientAccessLog";
 import { IMAGE_ACCEPT } from "@/lib/imageFormats";
 import { pressable } from "@/lib/a11y";
 import Icon from "@/components/common/Icon";
@@ -251,6 +252,7 @@ export default function PatientSettingsView() {
         <button onClick={() => {}} style={psTabStyle("security")} title="Coming soon">Data security level</button>
         <button onClick={() => setPtSettingsTab("doctors")} style={psTabStyle("doctors")}>Supervising doctor list</button>
         <button onClick={() => setPtSettingsTab("family")} style={psTabStyle("family")}>Family tree</button>
+        <button onClick={() => setPtSettingsTab("access")} style={psTabStyle("access")}>Access log</button>
       </div>
 
       {ptSettingsTab === "info" && (
@@ -418,6 +420,8 @@ export default function PatientSettingsView() {
           <div style={{ fontSize: 12, marginTop: 4 }}>This feature is currently disabled and will be available in a future update.</div>
         </div>
       )}
+
+      {ptSettingsTab === "access" && <PatientAccessLog patientId={currentPatientId} />}
 
       {ptSettingsTab === "doctors" && (
         <Lock locked={!can("pt.doctors")}><div>

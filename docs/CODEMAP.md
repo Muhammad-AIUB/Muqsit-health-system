@@ -75,7 +75,7 @@ Guards: J = `JwtAuthGuard`, W = `WorkstationGuard`, R = `RolesGuard`.
 | `wards` | `wards` | J | Ward, IpdTeamMember, IpdAdmission, User | IPD wards and ward-team members |
 | `workstations` | `workstations` | J | Assistant, User | workstations the user may act in; `resolve()` for the guard |
 
-Helper files beside services: `opd/dhaka-day.ts`, `opd/pad-stage.ts`, `opd/queue-order.ts`, `opd/schedule.ts`; `patients/drug-history-edit.ts`, `patients/on-examination.ts`, `patients/reach.ts` (the ONE definition of whose patient a practice can reach); `admin/point-system.ts`, `admin/admin-doctor.service.ts`; `patient-access/code.ts`; `statistics/chamber-scope.ts`; `rx-habits/normalise.ts`, `rx-habits/rxLanguage.ts`; `doctor-phrases/normalise.ts`; `drug-advice/keys.ts`; `medicines/catalogue.ts`; `patient-drug-safety/lines.ts`; `sms/segments.ts`, `sms/appointment-message.ts`; `statistics/visit-stats.ts`. Unit specs `*.spec.ts` sit beside them.
+Helper files beside services: `opd/dhaka-day.ts`, `opd/pad-stage.ts`, `opd/queue-order.ts`, `opd/schedule.ts`; `patients/drug-history-edit.ts`, `patients/on-examination.ts`, `patients/patient-views.service.ts` (access log), `auth/login-lock.ts`, `patients/reach.ts` (the ONE definition of whose patient a practice can reach); `admin/point-system.ts`, `admin/admin-doctor.service.ts`; `patient-access/code.ts`; `statistics/chamber-scope.ts`; `rx-habits/normalise.ts`, `rx-habits/rxLanguage.ts`; `doctor-phrases/normalise.ts`; `drug-advice/keys.ts`; `medicines/catalogue.ts`; `patient-drug-safety/lines.ts`; `sms/segments.ts`, `sms/appointment-message.ts`; `statistics/visit-stats.ts`. Unit specs `*.spec.ts` sit beside them.
 
 ### `server/prisma/`
 - `schema.prisma` — 40 models:
@@ -116,10 +116,12 @@ Helper files beside services: `opd/dhaka-day.ts`, `opd/pad-stage.ts`, `opd/queue
 | `drug-history-edit.int-spec.ts` | `PATCH /patients/:id/drug-history` |
 | `dto-whitelist.int-spec.ts` | declared fields persist, undeclared dropped |
 | `ipd-analogue.int-spec.ts` | IPD photographed order sheets |
+| `login-lock.int-spec.ts` | wrong passwords counted per account |
 | `medicines-by-brand.int-spec.ts` | `POST /medicines/by-brand` |
 | `on-examination-append.int-spec.ts` | `POST /patients/:id/on-examination` |
 | `opd-chambers.int-spec.ts` | per-chamber OPD lists, tokens, schedules |
 | `opd-queue.int-spec.ts` | OPD queue booked per day |
+| `patient-access-log.int-spec.ts` | who opened a patient's record, and who may read that |
 | `patient-drug-safety.int-spec.ts` | `/patients/:id/drug-safety` |
 | `patient-files.int-spec.ts` | `/patients/:id/files` — Permissions and Imaging DICOM: access, premium gate, soft removal, bytes on disk |
 | `prescriptions.int-spec.ts` | prescription save/read through real pipeline |

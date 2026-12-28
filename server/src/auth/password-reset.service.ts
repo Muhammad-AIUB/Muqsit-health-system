@@ -7,6 +7,7 @@ import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROW_LOCK_TX } from '../prisma/row-lock';
 import { UsersService } from '../users/users.service';
+import { LoginLock } from './login-lock';
 
 // One answer for every request, whether or not an account matches.
 export const RESET_REQUESTED_MESSAGE =
@@ -46,6 +47,7 @@ export class PasswordResetService {
     private readonly users: UsersService,
     private readonly mail: MailService,
     private readonly config: ConfigService,
+    private readonly lock: LoginLock,
   ) {}
 
   request(identifier: string) {
@@ -132,6 +134,7 @@ export class PasswordResetService {
         data: { revokedAt: new Date() },
       });
     }, ROW_LOCK_TX);
+    this.lock.clearAccount(user.id);
     this.logger.log(`password-reset user=${user.id}`);
 
     void this.mail.sendPasswordChanged(user.email).catch((e) => {

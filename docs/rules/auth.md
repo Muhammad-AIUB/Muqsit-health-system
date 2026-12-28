@@ -10,6 +10,7 @@
 - Keep the refresh rotation grace window (10 s, same User-Agent only) in `auth.service.ts#refresh`; a different/missing UA is theft; removing it logs everyone out on reload.
 - Client `apiFetch` refreshes once on 401 and logs out only on a definitive rejection; keep server semantics compatible.
 - Password reset: same answer whether or not the account exists (one refusal message too), code kept under `reset:<userId>:<email>`, never for admin accounts, and a reset ends every session.
+- Wrong passwords are counted per ACCOUNT (10 in 15 minutes → 429), not only per address; the try is counted before the password is compared, and an address the account signed in from in the last 30 days has its own count.
 - How it works — `revokeAllForUser` is the admin evict path; sessions die within one access-token lifetime.
 - How it works — Email (OTP, notifications) is nodemailer over SMTP env; without it the transporter is null and signup OTP won't arrive — configuration, not a bug.
 
@@ -35,6 +36,16 @@ _From `server/CLAUDE.md`._
 - **Guessing is bounded per account, not only per IP:** 5 tries per code (claimed atomically), one code a minute, 5 codes an hour.
 - **Admin accounts are left out** (a mailbox alone must not take over the back office), as are trashed and unverified ones.
 - **A reset revokes every refresh token in the same transaction as the new hash.** An access token already issued lives until it expires (≤ 15 min).
+
+## Login lock (28/12/2026)
+
+`auth/login-lock.ts`, called by `auth.service.ts#login`. The throttler counts per address, so guesses spread over many addresses met no limit.
+
+- **10 wrong passwords in 15 minutes, then 429 `LOGIN_LOCKED`** with the minutes left. The numbers are the builder's, not the owner's.
+- **The try is counted before `bcrypt.compare`,** or guesses sent together would all pass one count. A right password and a password reset clear it. A refused try is not counted, so knocking never makes a lock longer.
+- **An address the account had a session from in the last 30 days has its own count.** Otherwise anyone who knows a doctor's number could lock them out in clinic hours. Without such an address (a new phone) the doctor waits, or resets the password; sessions already open are never touched.
+- **An identifier with no account is locked the same way,** or the lock would say which accounts exist.
+- **In memory, like the throttler:** one API process. If the API is ever run as several, both have to move to a shared store.
 
 ## Gotchas
 

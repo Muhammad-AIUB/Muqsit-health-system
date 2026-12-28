@@ -171,6 +171,9 @@ A supervising practice's own unprinted visit for a patient it supervises — wha
 #### `PatientDrugSafety`
 "H/O drug hypersensitivity and High-Alert Medication" (31/10/2026): one entry of a patient's lifelong list. `kind` (`drug` | `text`), `brand`, `generic?` (the catalogue's, never guessed), `hypersensitive`, `highAlert`, `text`; `practiceDoctorId` (the practice that added it), `createdById` / `createdByName` snapshot — no FK to `User`, so deleting an account keeps the record; `removedAt?` / `removedById?` (soft removal, never deleted). Index `patientId`. Cascades with `Patient` only. `manual-patient-drug-safety.sql`.
 
+#### `PatientViewLog` (28/12/2026)
+Who opened a patient's record: `patientId`, `doctorId` (the practice it was opened in), `userId` (the person), `actorName` (as it was then), `createdAt`. Index `(patientId, createdAt)`. At most one row per person, practice and patient in 30 minutes. **No foreign keys on purpose:** the record of access outlives the patient and the account. `manual-patient-view-log.sql`. Rules: [`rules/access-and-scoping.md`](rules/access-and-scoping.md).
+
 #### `PatientFile`
 Files filed against a patient that are not one of the two image galleries on `Patient`: signed "permissions" (scanned images) and Imaging DICOM studies (physician's sheet 07/11/2026). The bytes live in `/uploads`; this row is the record. Removal is soft — never a hard delete of a clinical file. Rules: [`rules/records-page.md`](rules/records-page.md) (`patient-files`). `manual-patient-files.sql`.
 
@@ -516,7 +519,7 @@ Clinical documents are never hard-deleted by a feature: analogue sheets use `rem
 
 Do not assume a `manual-*.sql` file was applied — check the database. `manual-opd-token-unique.sql` and `manual-ipd-bed-unique.sql` are noted in the repo as possibly unapplied; this document did not verify that against the live database.
 
-### The `manual-*.sql` files (45)
+### The `manual-*.sql` files (46)
 
 Whether a file has been applied to the shared database is **not recorded in the repository**; check it against the database before a release that depends on it ([`rules/db-and-prisma.md`](rules/db-and-prisma.md)). Said to be unapplied when written (in `docs/rules/` or `docs/audit/`): `manual-opd-token-unique.sql`, `manual-ipd-bed-unique.sql`, `manual-opd-queue-date.sql`, `manual-opd-presence.sql`, `manual-opd-chambers.sql`, `manual-sms-wallet.sql`, `manual-patient-drug-safety.sql`, `manual-patient-files.sql`, `manual-admin-settings-and-patient-access.sql`.
 
@@ -524,6 +527,7 @@ Whether a file has been applied to the shared database is **not recorded in the 
 |---|---|
 | `manual-admin-settings-and-patient-access.sql` | `User.isolated`, `User.hideMhsLogo`; `DoctorPointScore`, `PatientAccessGrant`, `PatientAccessCode` tables (16/11/2026). **Apply BEFORE the release**: every read of a `User` asks for the two columns |
 | `manual-online-payment.sql` | `User.monthlyFee`, `User.subscriptionEndsAt`; `Payment` table; the old SMS balances doubled, once (23/12/2026). **Apply BEFORE the release**: every read of a `User` asks for the columns. Applied to the local database on 23/12/2026, NOT to the live one |
+| `manual-patient-view-log.sql` | `PatientViewLog` table (28/12/2026). Apply before the release: without it patients open as before, but nothing is recorded and the Access log tab cannot be read |
 | `manual-free-access.sql` | `User.freeAccess` (12/12/2026). Applied to the shared database on 12/12/2026 |
 | `manual-activity-imageurl.sql` | `ActivityLog.imageUrl` |
 | `manual-activity-log.sql` | `ActivityLog` table + `(doctorId, createdAt)` index |

@@ -1,3 +1,4 @@
+import { LoginLock } from './login-lock';
 import { PasswordResetService, resetKey } from './password-reset.service';
 
 // Who is sent a reset code, and how often. Each refusal starts from an account
@@ -26,6 +27,7 @@ const make = (user: unknown, earlier: { createdAt: Date }[] = []) => {
     users as never,
     mail as never,
     { get: () => undefined } as never,
+    new LoginLock(),
   );
   return { service, prisma, mail };
 };

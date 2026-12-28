@@ -174,3 +174,14 @@ describe("the header photo always belongs to the patient on screen", () => {
     expect(result.current.ptInfo.picture).toBe("https://img.example/A.jpg");
   });
 });
+
+// ⚕️ The server writes the patient's access log on GET /patients/:id. A list row
+// already holds the whole patient, so nothing else would tell it.
+describe("every patient put on screen is read by id (access log, 28/12/2026)", () => {
+  it("also one taken from a list", async () => {
+    const { result } = await setup();
+    act(() => result.current.loadPatient(patient("A")));
+    await tick(50);
+    expect(api.patientGet.mock.calls.map(([id]) => id)).toContain("A");
+  });
+});

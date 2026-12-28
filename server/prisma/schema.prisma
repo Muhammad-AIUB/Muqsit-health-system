@@ -193,6 +193,21 @@ model PatientAccessCode {
   @@index([patientId, createdAt])
 }
 
+// Who opened a patient's record, and when (28/12/2026). Written by the server on
+// GET /patients/:id, at most one row per person, practice and patient in 30
+// minutes. Read by the patient's own doctor only. No foreign keys on purpose: a
+// record of access outlives the account and the patient it is about.
+model PatientViewLog {
+  id        String   @id @default(cuid())
+  patientId String
+  doctorId  String // the practice it was opened in (the workstation's doctor)
+  userId    String // the person signed in: the doctor, or an assistant
+  actorName String // their name as it was then
+  createdAt DateTime @default(now())
+
+  @@index([patientId, createdAt])
+}
+
 // Real-time activity feed: every add/save a doctor (or their assistant) does is
 // recorded here so the team sees who did what, when. Scoped per doctor account.
 model ActivityLog {

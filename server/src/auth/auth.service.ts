@@ -17,6 +17,7 @@ import { MailService } from '../mail/mail.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from './strategies/jwt.strategy';
+import { LoginLock } from './login-lock';
 
 export interface SessionTokens {
   accessToken: string;
@@ -59,6 +60,7 @@ export class AuthService {
     private readonly mail: MailService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly lock: LoginLock,
   ) {}
 
   // ── Registration ──────────────────────────────────────────
@@ -229,6 +231,13 @@ export class AuthService {
     meta: { ip?: string; userAgent?: string } = {},
   ): Promise<SessionResult> {
     const user = await this.users.findByEmailOrMobile(dto.identifier.trim());
+    // The try is counted BEFORE the password is compared, so guesses sent
+    // together cannot all pass one count. An identifier with no account is
+    // counted the same way: the lock must not say which ones exist.
+    const lockKey = user
+      ? LoginLock.accountKey(user.id, await this.knownAddress(user.id, meta.ip))
+      : LoginLock.unknownKey(dto.identifier);
+    this.lock.claim(lockKey);
     if (!user) {
       // Still run a bcrypt.compare against a fixed dummy hash so the response
       // takes the same time whether or not the identifier is registered —
@@ -239,6 +248,7 @@ export class AuthService {
 
     const ok = await bcrypt.compare(dto.password, user.passwordHash);
     if (!ok) throw new UnauthorizedException('Invalid email/phone or password');
+    this.lock.clear(lockKey);
 
     // Admins skip the verification/approval gates.
     if (user.role !== 'admin') {
@@ -278,6 +288,22 @@ export class AuthService {
       `login user=${user.id} ip=${meta.ip ?? '-'} remember=${remember}`,
     );
     return { tokens, user: this.publicUser(user) };
+  }
+
+  // Has this account had a session from this address in the last 30 days? Such an
+  // address has its own count of wrong passwords, so a stranger guessing from
+  // elsewhere cannot lock a doctor out of the clinic they always sign in from.
+  private async knownAddress(userId: string, ip?: string): Promise<boolean> {
+    if (!ip) return false;
+    const row = await this.prisma.refreshToken.findFirst({
+      where: {
+        userId,
+        ip: ip.slice(0, 64),
+        createdAt: { gt: new Date(Date.now() - 30 * 86_400_000) },
+      },
+      select: { id: true },
+    });
+    return !!row;
   }
 
   // ── Refresh token rotation ────────────────────────────────

@@ -25,6 +25,7 @@ The server's rules — the access model, the derived tables, the queue, uploads,
 - `WorkstationsService.resolve` is never extended for IPD ward-team logins: that would hand a ward nurse the whole practice's OPD records.
 - Practice-data controllers use `JwtAuthGuard, WorkstationGuard` and take the doctor from `@WorkstationDoctorId()` — never from `req.user.id`, never a client-sent doctorId in the body.
 - Patient access table (owner / assistant / supervisor): DELETE patient is owner-only, always; a new patient-scoped endpoint must pick its column and mirror the `where` of `patients.service.ts`.
+- ⚕️ `GET /patients/:id` writes the patient's access log (`patient-views.service.ts`), read by the patient's own doctor only; a log that cannot be written never refuses the patient.
 - `hmDrugDates` / `hmSymptomDates` are owner-only, denied by two layers: the controller stops an assistant, the service's `patient.doctorId !== doctorId` check stops a supervisor — both load-bearing.
 - Do not put `hmDrugDates` back in `RX_LIFECYCLE` without a permission key; `PATCH /patients/:id` is the only route accepting `UpdatePatientDto` — keep that one door.
 - ⚕️ Whose patient a practice can reach is ONE `where`, `patients/reach.ts#patientReachWhere` (own / supervising / opened with the patient's code, isolation read in the query); never a hand-written `OR: [{ doctorId }, { supervisors … }]` again.
@@ -35,6 +36,7 @@ The server's rules — the access model, the derived tables, the queue, uploads,
 - Access `mhs_at` (15 min) + rotated refresh `mhs_rt` (path `/api/auth`), both httpOnly; `publicUser()` must keep returning `accountTier`.
 - Keep the refresh rotation grace window (10 s, same User-Agent only) in `auth.service.ts#refresh`; a different/missing UA is theft; removing it logs everyone out on reload.
 - Client `apiFetch` refreshes once on 401 and logs out only on a definitive rejection; keep server semantics compatible.
+- Wrong passwords are counted per account before the password is compared (`login-lock.ts`: 10 in 15 minutes); the separate count for an address the account already uses stays, or a stranger could lock a doctor out.
 
 ### Validation and DTOs → [`docs/rules/validation-and-dto.md`](../docs/rules/validation-and-dto.md)
 - `ValidationPipe({ whitelist: true })`: any new client field must be added to the DTO or it is silently dropped; JSON columns follow `patients.service.ts#update` (`InputJsonValue`, `DbNull`).

@@ -13,6 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { PatientsService } from './patients.service';
+import { OWNER_ONLY_LOG, PatientViewsService } from './patient-views.service';
 import {
   AppendDrugHistoryDto,
   AppendOnExaminationDto,
@@ -24,6 +25,10 @@ import {
   UpdatePatientDto,
 } from './dto/patient.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import {
+  CurrentUser,
+  AuthenticatedUser,
+} from '../auth/decorators/current-user.decorator';
 import { WorkstationGuard } from '../workstations/workstation.guard';
 import {
   WorkstationDoctorId,
@@ -36,7 +41,10 @@ import type { Workstation } from '../workstations/workstations.service';
 @Controller('patients')
 @UseGuards(JwtAuthGuard, WorkstationGuard)
 export class PatientsController {
-  constructor(private readonly patients: PatientsService) {}
+  constructor(
+    private readonly patients: PatientsService,
+    private readonly views: PatientViewsService,
+  ) {}
 
   @Get()
   list(
@@ -77,8 +85,28 @@ export class PatientsController {
   }
 
   @Get(':id')
-  get(@WorkstationDoctorId() doctorId: string, @Param('id') id: string) {
-    return this.patients.get(doctorId, id);
+  async get(
+    @WorkstationDoctorId() doctorId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    const patient = await this.patients.get(doctorId, id);
+    // Only a read that was allowed is an opening; a refused one never gets here.
+    await this.views.record(doctorId, user, id);
+    return patient;
+  }
+
+  // ⚕️ Who opened this patient's record. The patient's OWN doctor only: an
+  // assistant is refused here, a supervising practice (or one that opened the
+  // patient with their code) in the service.
+  @Get(':id/access-log')
+  accessLog(
+    @WorkstationDoctorId() doctorId: string,
+    @ActiveWorkstation() ws: Workstation,
+    @Param('id') id: string,
+  ) {
+    if (ws.role !== 'owner') throw new ForbiddenException(OWNER_ONLY_LOG);
+    return this.views.list(doctorId, id);
   }
 
   @Post()

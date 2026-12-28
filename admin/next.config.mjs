@@ -13,10 +13,26 @@ const nextConfig = {
   // setting and reasons as client/next.config.mjs; pinned by the client's
   // src/lib/imageOptimizerOff.test.ts.
   images: { unoptimized: true },
+  poweredByHeader: false,
   // Self-hosted font files never change under the same path (the folder name
   // carries the version), so browsers may keep them for a year.
   async headers() {
     return [
+      // Every page: no other site may show this app inside a frame (clickjacking: an
+      // invisible copy laid under a button of theirs), no guessing of file types, and
+      // HTTPS only from the second visit on (browsers ignore that one on localhost).
+      // The print sheets are frames the app writes itself (about:blank), which these
+      // do not reach. The API sets its own (server/src/app.setup.ts). Same list in
+      // client/ and admin/; pinned by the client's src/lib/securityHeaders.test.ts.
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Strict-Transport-Security', value: 'max-age=15552000' },
+        ],
+      },
       {
         source: '/fonts/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],

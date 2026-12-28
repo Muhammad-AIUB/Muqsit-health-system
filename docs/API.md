@@ -95,7 +95,7 @@ share one cookie. Removing that window brings back "everyone logs out on reload"
 | POST | `/auth/resend-otp` | public | `{ email }` |
 | POST | `/auth/forgot-password` | public | `{ identifier }` (email or mobile) → `200 { message }`, the same answer whether or not an account matches. Emails a 6-digit code (not to admin, trashed or unverified accounts); at most one a minute and 5 an hour per account. 3/min |
 | POST | `/auth/reset-password` | public | `{ identifier, otp, password }` (password rule as at registration) → `200 { message }`; 5 tries per code; ends every session of the account. One 400 message for every failure. 10/min |
-| POST | `/auth/login` | public | `{ identifier, password, remember? }` → `200 { user }` + sets both cookies |
+| POST | `/auth/login` | public | `{ identifier, password, remember? }` → `200 { user }` + sets both cookies. 5/min per address; and per ACCOUNT 10 wrong passwords in 15 minutes, then `429 { code: 'LOGIN_LOCKED', message }` until the oldest is 15 minutes old, the same for an identifier with no account ([`rules/auth.md`](rules/auth.md)) |
 | POST | `/auth/refresh` | refresh cookie | — → `200 { user }` + rotated cookies |
 | POST | `/auth/logout` | refresh cookie | — → `204`, cookies cleared |
 | GET | `/auth/me` | access cookie | → the signed-in user |
@@ -185,6 +185,7 @@ Server-side enforcement today (the UI gate is never the boundary):
 | `POST /patients/:id/on-examination` | the owner's practice **and a supervising practice** (the shared history is the patient's, 31/10/2026); append only; an assistant needs any `rx.*` grant |
 | `POST /patients/:id/on-examination/remove`, `/restore` | same reach as the append (owner's practice and a supervising one; an assistant needs any `rx.*` grant); only `Disease Hx:` / `Surgical Hx:` entries; soft |
 | `DELETE /patients/:id` | **owner only, always**; 409 while another doctor (a supervisor) holds prescriptions for the patient — those would cascade away unseen |
+| `GET /patients/:id/access-log` | **owner only** — an assistant is refused by the controller, another practice by the service |
 | `/ipd/:id/analogue*` | the doctor and their assistants pass without a key; any other actor needs `ipd.analogue` |
 
 ---
@@ -298,6 +299,7 @@ the ward; that door must be built inside `ipd.service`, never by extending
 | GET | `/patients/by-mobile?mobile=` | every patient on that number, newest first — powers the prescription mobile lookup. Includes supervised patients |
 | GET | `/patients/relatives-by-mobile?mobile=` | family-tree entries matching a number → `{ patientId, patientName, name, relation, sex, mobile }[]` (info only) |
 | GET | `/patients/:id` | `404` if not accessible. `incompleteRx` is the CALLER'S practice's own unprinted visit: the owner's practice gets the patient's column; a supervising practice gets its own `SupervisedDraft` (or `null`), never the owner's — same on `by-mobile`. A prescription's included `patient` gives a supervising doctor `null` |
+| GET | `/patients/:id/access-log` | who opened the record, newest first, at most 200 → `{ id, at, name, practice }[]` (`practice`: the other practice's doctor, `null` for the patient's own). **The patient's own doctor only**: `403` for an assistant, a supervising practice and one that opened the patient with their code; `404` for anyone else |
 | POST | `/patients` | `CreatePatientDto` |
 | POST | `/patients/link` | `LinkPatientDto` — creates a NEW patient related to an existing one and writes reciprocal family links to both. Owner only: a supervising doctor gets 403, since it rewrites the owner's family tree |
 | PATCH | `/patients/:id` | `UpdatePatientDto` — the **only** route that accepts it |

@@ -97,9 +97,9 @@ One module per domain: `*.controller.ts`, `*.service.ts`, `*.module.ts`, `dto/`.
 | Prefix | `/api`; uploads at `/uploads/` outside it |
 | Validation | `ValidationPipe({ whitelist: true, transform: true })` — **an undeclared DTO field is silently dropped** |
 | Body limit | 8 MB JSON and urlencoded |
-| Rate limit | `ThrottlerGuard`, 100 req/min/IP globally; `/auth`: register 5/min, verify-email 10, resend-otp 3, login 5, refresh 30 |
+| Rate limit | `ThrottlerGuard`, 100 req/min/IP globally; `/auth`: register 5/min, verify-email 10, resend-otp 3, login 5, refresh 30. Login also counts wrong passwords per account: 10 in 15 minutes (`auth/login-lock.ts`) |
 | Proxy | `trust proxy 1` |
-| Headers | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, HSTS (production only). No CSP; `helmet` is not installed |
+| Headers | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, HSTS (production only). No CSP; `helmet` is not installed. Both Next apps (`next.config.mjs`, 28/12/2026): `X-Frame-Options: SAMEORIGIN`, CSP `frame-ancestors 'self'` only, `nosniff`, HSTS |
 | CORS | `CORS_ORIGIN` (comma-separated) with credentials; registered **before** the static handler so image bytes carry the header the gallery PDF export needs |
 | Static | `/uploads/` cached one year, `immutable` — safe because every upload is a fresh `randomUUID()` name |
 | Boot check | Production refuses to start with a `JWT_SECRET` shorter than 32 characters or equal to `dev-secret` |

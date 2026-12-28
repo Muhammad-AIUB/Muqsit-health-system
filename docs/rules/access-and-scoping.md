@@ -23,6 +23,7 @@
 - ⚕️ A patient of another practice opens only by the patient's own code (`/patient-access`): the code never leaves the server except in the patient's SMS, is kept only as an HMAC, lives 10 minutes, allows 5 wrong tries claimed atomically, and the gateway is refused when unconfigured (it would log the code and say "sent").
 - ⚕️ Isolation (admin) is read IN the reach query, so it closes access already given: a grant counts only while neither the practice nor the patient's owner is `isolated`; it never closes the owner's own door or a supervising doctor's.
 - A grant is not a `PatientSupervisor`: it never puts the practice in the owner's patient chat, and what the practice may do is what a supervising doctor may do.
+- ⚕️ Every opening of a patient is logged (`PatientViewLog`), read by the patient's own doctor only; a log that cannot be written never refuses the patient.
 
 Filed with the entry they belong to, in another file:
 
@@ -80,7 +81,18 @@ _New with this feature._ The physician: "ek doctor er patient jokhon onno doctor
 - **The code.** Six digits from `crypto.randomInt` (never `Math.random`); stored as `HMAC-SHA256(JWT_SECRET, JSON([patient, practice, code]))` — a code for one patient or practice opens no other, and the table alone gives no codes back; 10 minutes; 5 wrong tries, **claimed atomically** (`UPDATE … SET attempts = attempts + 1 WHERE attempts < 5`) so a burst of 12 guesses counts five; the right code spends a try too; compared in constant time; a malformed code costs no try. A new code deletes the practice's earlier unused ones. Cool-down 60 s per (patient, practice) and 5 codes an hour per patient across all practices, both read under `pg_advisory_xact_lock` so two presses at once send one text; routes are throttled (20 / 10 / 20 a minute).
 - **The text.** `SmsService.send` — its `{ok, detail}` is never swallowed (a lost code is the whole failure mode): a failure is a 502 and the unsent code row is removed. An unconfigured gateway is refused with 503 BEFORE anything is stored, because `send` would log the message (the code) and answer ok. The number is the PATIENT'S, through `normaliseBdMobile` (refuses rather than guesses → 422), never the asking doctor's. The wording (`code.ts#codeMessage`) is the builder's, not the physician's; the doctor's name has control characters and newlines stripped and is cut at 40. Not charged to the wallet.
 - **What is shown before the code:** `{ id, name, sex, age }` and nothing else — no number, address, history, and never whose patient it is. That a name is shown to a doctor who has only typed a number is the physician's design ("patient list ashbe"); see the open thread.
-- **Not built:** taking a grant away (neither the patient nor the owner can revoke it; only isolation closes it, or a delete of the row by hand); a log of access for the owner to read (the server logs `access granted patient=… practice=…`, never the code or the number).
+- **Not built:** taking a grant away (neither the patient nor the owner can revoke it; only isolation closes it, or a delete of the row by hand). (A log of access for the owner to read was built on 28/12/2026, below. The server also logs `access granted patient=… practice=…`, never the code or the number).
+
+## ⚕️ Who opened a patient's record (28/12/2026)
+
+`server/src/patients/patient-views.service.ts`, table `PatientViewLog`; shown in Patient Settings → Access log (`PatientAccessLog.tsx`).
+
+- **`GET /patients/:id` writes it.** The store (`MuqsitContext`, the effect on `currentPatientId`) makes that read for EVERY patient put on screen, also one taken from a list, the search or the mobile lookup. If that effect ever stops reading by id, openings go unlogged: `MuqsitContext.photo.test.tsx` pins it.
+- **One line per person, practice and patient in 30 minutes.** The app reads an open patient again and again; every read listed would hide the one that matters.
+- **Only the patient's own doctor reads it.** Not an assistant (it is partly about them), not a supervising practice or one with the patient's code.
+- **Writing never throws.** A doctor is not refused a patient because a log line failed; the failure is an error in the server's log.
+- **What it does not show:** a patient seen in a list, a search, the OPD queue or IPD without being opened. The list endpoints return whole patient rows, so someone calling the API by hand can read them with no line written. The screen says that lists and searches are not recorded.
+- **Nothing deletes from it,** and it has no foreign keys, so it outlives the patient and the account.
 
 ## ⚕️ H/O drug hypersensitivity and High-Alert Medication (physician's sheet, 31/10/2026)
 

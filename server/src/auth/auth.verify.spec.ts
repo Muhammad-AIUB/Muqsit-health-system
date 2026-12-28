@@ -1,5 +1,6 @@
 import * as bcrypt from 'bcryptjs';
 import { BadRequestException } from '@nestjs/common';
+import { LoginLock } from './login-lock';
 import { AuthService } from './auth.service';
 
 // Email verification after the case-insensitive email lookup (2026-09-29):
@@ -38,6 +39,7 @@ const make = async (opts: { claimCount: number }) => {
     {} as never,
     {} as never,
     { get: () => undefined } as never,
+    new LoginLock(),
   );
   return { service, prisma, users };
 };
