@@ -4,11 +4,12 @@
 //   check:  node scripts/verify-backup.js <file>.dump.gpg         (always)
 //
 // The copy holds every patient's record, so it is never written unencrypted: the
-// dump goes from pg_dump straight into gpg. It is kept outside the repository,
-// which is PUBLIC. The key is a file of its own (made on the first run). Without
+// dump goes from pg_dump straight into gpg. It goes to /backups, which git
+// ignores: the repository is PUBLIC. The key is a file of its own, never in /backups (made on the first run). Without
 // the key a backup cannot be opened by anyone: keep a copy of it elsewhere.
 //
-// NOT in it: the images and files under /uploads, which are on the VPS's disk.
+// NOT in it: the images and files under /uploads, which are on the VPS's
+// disk: scripts/backup-uploads.sh.
 const { spawn, spawnSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -17,7 +18,7 @@ const path = require('path');
 const { pipeline } = require('stream/promises');
 const { COUNT_ROWS, client, parseCounts } = require('./lib/pg-docker');
 
-const DIR = process.env.BACKUP_DIR || path.join(os.homedir(), 'Muqsit-backups');
+const DIR = process.env.BACKUP_DIR || path.join(__dirname, '..', '..', 'backups');
 const KEY = process.env.BACKUP_KEY_FILE || path.join(os.homedir(), '.muqsit-backup-key');
 
 const ended = (child) =>
@@ -30,6 +31,9 @@ async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set');
   fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
+  // 1 = inside a checkout and NOT ignored: one `git add -A` from being published.
+  if (spawnSync('git', ['-C', DIR, 'check-ignore', '-q', path.join(DIR, 'x.gpg')]).status === 1)
+    throw new Error(`git does not ignore ${DIR}: no backup is written there`);
   if (!fs.existsSync(KEY)) {
     fs.writeFileSync(KEY, crypto.randomBytes(32).toString('base64url') + '\n', { mode: 0o600, flag: 'wx' });
     console.log(`New key: ${KEY}`);

@@ -53,11 +53,13 @@ The same command runs the scripts that repair live data: `npm run production -- 
 - It is not in `main.ts`. On the VPS the database is very probably on `localhost:5432` too, `NODE_ENV` there is not recorded in the repository, and a guard that guessed wrong would stop production. The live API starts with `node dist/main`, which never runs it, and a process under pm2 (`pm_id` is set) is let through in any case.
 - So `npm start` and `node dist/main` on this PC are NOT guarded. They read `server/.env`, which is local.
 
-**Backup (2026-12-28).** `npm run production -- script scripts/backup-db.js` takes one encrypted copy of the live database, read-only, into `~/Muqsit-backups` on this PC (outside the repository, which is public); `node scripts/verify-backup.js <file>` restores it into a throwaway in-memory Postgres and compares every table's rows. A backup that has not been through the second command is not called a backup.
+**Backup (2026-12-28).** `npm run production -- script scripts/backup-db.js` takes one encrypted copy of the live database, read-only, into `/backups` at the root of this checkout (the owner's choice, 2026-12-29; gitignored, because the repository is public, and the script refuses a folder git does not ignore); `node scripts/verify-backup.js <file>` restores it into a throwaway in-memory Postgres and compares every table's rows. A backup that has not been through the second command is not called a backup.
 
 - pg_dump is of the server's own major version: 17's, reading 16.16, made a dump that could not be restored.
 - The key is `~/.muqsit-backup-key`. Without it no backup opens, so a copy of it is kept off this PC, and never beside a backup.
-- By hand only: nothing runs it on a schedule. The files under `/uploads` on the VPS (patients' images, prescriptions, DICOM) are NOT in it.
+- The files under `/uploads` on the VPS (patients' images, prescriptions, DICOM) are NOT in it: `bash server/scripts/backup-uploads.sh <user>@<vps>` copies them, encrypted with the same key, and checks every file's SHA-256 against the VPS. It only reads there; the owner runs it, with their own login.
+- By hand only: nothing runs either on a schedule.
+- `git clean -x` deletes ignored files, so it would delete the backups: never run it here, and keep a second copy off this PC.
 
 **Known limits.** The local database is built from `schema.prisma`, like the test databases: what only a `manual-*.sql` makes (two partial unique indexes, the wallet's balance check) is there only once that file is run locally. `medicines` holds six made-up rows, not the catalogue. The mail and SMS keys in `server/.env` are real: a local sign-up code or patient SMS is really sent.
 

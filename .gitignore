@@ -8,6 +8,9 @@ node_modules/
 .env*.local
 .gstack/
 
+# Encrypted backups of the live data. This repository is PUBLIC: never un-ignore.
+/backups/
+
 # Claude Code local machine state
 .claude/settings.local.json
 

@@ -1,7 +1,7 @@
 // ⚕️ Is this backup any good? Restores it into a throwaway Postgres and compares
 // the rows of every table with the count taken when it was made.
 //
-//   node scripts/verify-backup.js ~/Muqsit-backups/<name>.dump.gpg
+//   node scripts/verify-backup.js ../backups/<name>.dump.gpg
 //
 // Touches no other database. The container has no port and no network, keeps its
 // data in memory only, and is removed at the end, also when the check fails.
