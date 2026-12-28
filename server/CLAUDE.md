@@ -45,6 +45,7 @@ The server's rules — the access model, the derived tables, the queue, uploads,
 
 ### Database, manual SQL and Prisma → [`docs/rules/db-and-prisma.md`](../docs/rules/db-and-prisma.md)
 - `medicines` is never put in `schema.prisma`: it is a raw table queried with parameterised `$queryRaw`.
+- ⚕️ An NID is never written, nor `familyMembers` read, with raw SQL that skips its encrypted copy (`server/src/prisma/nid-copies.ts`, `openFamily`), and `NID_KEY` is never replaced: [`patient-identity.md`](../docs/rules/patient-identity.md).
 - A transaction that takes a row lock is never left on Prisma's default 5 s limit: it takes `ROW_LOCK_TX` (`server/src/prisma/row-lock.ts`); a test that fails only under load is reproduced UNDER LOAD and read.
 - Read-modify-write of a JSON column takes a `FOR UPDATE` row lock, and any such interactive transaction gets `ROW_LOCK_TX`, never Prisma's default; give it the same lock-holding test.
 - A `NOT:` over a nullable column silently drops the NULL rows (`NOT (NULL)` is NULL): for "everything but these" ask the positive `where` and use `id: { notIn }` (`patient-access.service.ts#search` — the ownerless patient).

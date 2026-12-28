@@ -868,6 +868,7 @@ Pinned in `src/uploads/upload.service.spec.ts`; repair tool:
 |---|---|
 | `DATABASE_URL` | PostgreSQL (development: the local container on `127.0.0.1:5546`) |
 | `JWT_SECRET` | access tokens — **must** be ≥32 random chars in production or boot fails |
+| `NID_KEY` | the encrypted copy of every NID (32 random bytes, base64); empty = no copy is kept |
 | `PORT` | default `4000` |
 | `NODE_ENV` | enables HSTS, secure cookies, and the JWT-secret check |
 | `CORS_ORIGIN` | comma-separated allowed origins |

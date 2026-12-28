@@ -41,7 +41,7 @@ An entry that an indexing line gets wrong is corrected in the line, never in the
 | [`calculators.md`](calculators.md) | 1 | 1 KB | Clinical calculators |
 | [`visit-sheet.md`](visit-sheet.md) | 12 | 18 KB | The visit sheet and the app shell |
 | [`printing.md`](printing.md) | 63 | 54 KB | Printing |
-| [`patient-identity.md`](patient-identity.md) | 7 | 6 KB | Patient identity: sex, age, NID, family tree, photo |
+| [`patient-identity.md`](patient-identity.md) | 8 | 9 KB | Patient identity: sex, age, NID (and its encrypted copy), family tree, photo |
 | [`records-page.md`](records-page.md) | 8 | 15 KB | Patient Records page and files |
 | [`opd.md`](opd.md) | 18 | 25 KB | OPD queue, chambers, appointment SMS |
 | [`ipd.md`](ipd.md) | 31 | 21 KB | IPD: ward sheet, order sheets, wards and their teams |

@@ -31,6 +31,7 @@ Per-route throttles: `@Throttle` on `auth.controller.ts` (register / verify / re
 | `@ChamberHeader()` | `server/src/chambers/chamber.decorator.ts` | raw `X-Chamber` header |
 | `MulterErrorFilter` | `server/src/uploads/multer-error.filter.ts` | multer errors → 4xx on `POST /uploads/image` |
 | `PrismaService` / `PrismaModule` | `server/src/prisma/prisma.service.ts`, `prisma.module.ts` | single Prisma client |
+| `withNidCopies`, `openFamily`, `nidMatches` | `server/src/prisma/nid-copies.ts` (crypto: `nid-crypto.ts`) | the encrypted copy of every NID, made and read inside the Prisma client |
 | `ROW_LOCK_TX` | `server/src/prisma/row-lock.ts` | `{ maxWait: 10s, timeout: 30s }` for row-lock transactions (used in chambers, ipd, opd, patient-drug-safety, patients, payments, prescriptions, sms) |
 
 No interceptors are defined. Assistant permission checks are inline in controllers (`ws.permissions.includes(...)`: `prescriptions`, `drug-advice`, `patient-drug-safety`, `patient-files`, `patients`).
@@ -129,6 +130,7 @@ Helper files beside services: `opd/dhaka-day.ts`, `opd/pad-stage.ts`, `opd/queue
 | `repeat-save.int-spec.ts` | resent save not filed twice |
 | `revision-notes.int-spec.ts` | `GET/PUT /revision-notes` per user |
 | `row-lock-wait.int-spec.ts` | writes wait behind row lock |
+| `nid-copies.int-spec.ts` | the encrypted copy of every NID, and `scripts/encrypt-nids.js` |
 | `rx-habits-all.int-spec.ts` | `GET /rx-habits/all` (bulk list) |
 | `rx-habits-bangla.int-spec.ts` | BAN and EN instruction are one habit |
 | `smoke.int-spec.ts` | test harness refuses non-test DB |

@@ -26,6 +26,7 @@ model User {
   profession   String? // doctor | intern_doctor | nurse | medical_technologist | computer_operator
   registrationNo String? // BMDC / temporary / professional reg no (null for computer_operator)
   nidNo        String?
+  nidNoEnc     String? // encrypted copy of nidNo (src/prisma/nid-copies.ts)
   designation  String?
   specialty    String?
   institutionCode String? // hospital / institution code (optional)
@@ -414,6 +415,10 @@ model Patient {
   religion         String?
   mobile           String?
   nid              String? // patient's national ID (searchable)
+  // The NID's encrypted copy, and the fingerprint that finds it. Written and read
+  // only by src/prisma/nid-copies.ts; never in an API answer.
+  nidEnc           String?
+  nidHash          String?
   spouseMobile     String?
   relativeMobile   String?
   relativeRelation String?
@@ -494,6 +499,7 @@ model Patient {
   updatedAt DateTime @updatedAt
 
   @@index([doctorId])
+  @@index([doctorId, nidHash])
   @@index([name])
 }
 

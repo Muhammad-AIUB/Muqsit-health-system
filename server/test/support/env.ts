@@ -9,6 +9,8 @@ process.env.DATABASE_URL = url;
 process.env.DIRECT_URL = url;
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret-not-used-anywhere-else-0123456789';
+// Made up, for the test database only: 32 bytes in base64.
+process.env.NID_KEY = Buffer.alloc(32, 'test-nid-key').toString('base64');
 process.env.JWT_EXPIRES_IN = '15m';
 process.env.COOKIE_SECURE = 'false';
 process.env.COOKIE_SAMESITE = 'lax';

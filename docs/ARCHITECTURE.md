@@ -230,6 +230,7 @@ Anything clickable that is not a `<button>` uses `pressable()` (`lib/a11y.ts`); 
 |---|---|
 | `DATABASE_URL`, `DIRECT_URL` | PostgreSQL; in development the local container (`P1001` = it is down, `npm run dev:db`) |
 | `JWT_SECRET` | access tokens, ≥32 random chars in production |
+| `NID_KEY` | the encrypted copy of every NID: 32 random bytes in base64. Never replaced, never lost. Empty: the app works and keeps no copy |
 | `PORT` | default 4000 |
 | `NODE_ENV` | HSTS, secure cookies, secret check |
 | `CORS_ORIGIN` | allowed frontend origins |

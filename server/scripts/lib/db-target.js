@@ -86,6 +86,7 @@ function checkDevStart(shell, file) {
 // is not here: it needs the image files, so it runs on the VPS.
 const PRODUCTION_SCRIPTS = [
   'scripts/backup-db.js',
+  'scripts/encrypt-nids.js',
   'scripts/insert_missing_medicines.js',
   'scripts/rebuild-doctor-phrases.js',
   'scripts/rebuild-rx-habits.js',

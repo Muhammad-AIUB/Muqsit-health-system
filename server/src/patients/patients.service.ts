@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Patient, Prisma } from '@prisma/client';
+import { nidMatches, openFamily } from '../prisma/nid-copies';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROW_LOCK_TX } from '../prisma/row-lock';
 import { appendOeEntries, setHxRemoved, type HxKind } from './on-examination';
@@ -115,6 +116,7 @@ export class PatientsService {
         { name: { contains: q, mode: 'insensitive' } },
         { mobile: { contains: q } },
         { nid: { contains: q } },
+        ...nidMatches(q),
       ];
     }
     return this.prisma.patient.findMany({
@@ -559,8 +561,10 @@ export class PatientsService {
         const locked = await tx.$queryRaw<Array<{ familyMembers: unknown }>>`
         SELECT "familyMembers" FROM "Patient" WHERE "id" = ${existing.id} FOR UPDATE
       `;
-        const existingTree = (Array.isArray(locked[0]?.familyMembers)
-          ? locked[0].familyMembers
+        // Raw SQL does not pass the client that opens an encrypted NID.
+        const stored = openFamily(locked[0]?.familyMembers);
+        const existingTree = (Array.isArray(stored)
+          ? stored
           : []) as unknown as FamilyMember[];
         const nextExistingTree: FamilyMember[] = [
           ...existingTree,

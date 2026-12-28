@@ -14,6 +14,7 @@
 - ⚕️ A title at the start of a NEW patient's name suggests Sex (`Mr` → Male; `Mrs`/`Miss`/`Ms` → Female; `sexFromTitle`, `useSexFromName`): never for an existing patient, never over a sex the doctor picked, taken back when the name stops being a title (`Mrinal`).
 - How it works — Header and Patient Settings mirror sex live (`onGender` → `setPtInfo.sex`, select → `setPtGender`, `loadPatient` sets both); if they disagree, suspect a fabricated default, not the sync.
 - Age comes from `lib/age.ts#ageFromDob` everywhere; never recompute it as `elapsedMs / (365.25 * day)` — age drives dosing.
+- ⚕️ Every NID has an encrypted copy beside it, made and read inside the Prisma client (`server/src/prisma/nid-copies.ts`): never write one with raw SQL, never read `familyMembers` with raw SQL without `openFamily`, never replace or lose `NID_KEY`. The plain number is still stored; removing it needs the owner's separate yes and the list below.
 
 ---
 
@@ -48,3 +49,27 @@ _From `client/CLAUDE.md`._
 ### Two-digit years: one helper, one policy per field
 
 **Age comes from `lib/age.ts#ageFromDob`, everywhere.** Do not recompute it as `elapsedMs / (365.25 * day)`: leap days accumulate, so that form read 29 for someone born 27 Jul 1996 on their 30th birthday while the header said 30. Age drives dosing — one function.
+
+## ⚕️ The encrypted copy of every NID (2026-12-29)
+
+`Patient.nid` has `nidEnc` and `nidHash`; `User.nidNo` has `nidNoEnc`; an entry of `familyMembers` has its own `nidEnc`. AES-256-GCM, a new random value at each write; the hash is an HMAC of the number without spaces, hyphens or Bangla digits, so the WHOLE number finds the patient however it was typed.
+
+**Until the plain number is removed, this protects nothing.** It is the first of two steps, taken so that every copy can be compared with its original before any original goes.
+
+- **It is in the Prisma client (`withNidCopies`), not in the services.** A write that forgot the copy would leave an old number in it; a read that forgot it would show none once the plain column is empty. Not covered: `$queryRaw` (use `openFamily`) and a write nested inside another model's (there is none; do not add one).
+- **The plain number wins while it is there.** Every release writes it, so it is never behind; an older release does not know the copy.
+- **`NID_KEY` is its own key, not derived from `JWT_SECRET`,** which `rotate-jwt-secret.sh` replaces. No key, or a malformed one: the app works on the plain number, and an edited NID loses its copy rather than keep an old one. The log says so.
+- **The live key is `~/.muqsit-nid-key` on the owner's PC and `NID_KEY` in the VPS's `server/.env`**, the same in both. Never in git, a log or a chat.
+- The order on production: backup → `manual-nid-encrypted.sql` → `install-nid-key.sh` → the release → `encrypt-nids.js --write` → `encrypt-nids.js` (compares, exit 1 unless every copy is right). The script never writes an NID and does not move `updatedAt`, which orders the patient list. After a rollback to an older release, run it again.
+
+**Before the plain numbers may be removed** (owner's separate yes, not done):
+
+1. `encrypt-nids.js` reports 0 missing, 0 wrong, 0 without a number.
+2. The release must stop writing the plain number. Today every save writes it, so an emptied column would fill again.
+3. A number that cannot be opened must refuse the save. Today it reads as blank, and a blank form saved over it would lose it; the API must also refuse to start in production without the right key.
+4. The search box must ask for the full number: part of one finds nothing in the hash. Today part of it still works, from the plain column.
+5. The older backups hold the plain numbers; they are encrypted themselves.
+
+Drafts: on 2026-12-29 no JSON or text column of the live database held an NID other than these (counted in a restored backup). The mirror between two devices carries it in memory only.
+
+Tests: `nid-crypto.spec.ts`, `nid-copies.int-spec.ts`.

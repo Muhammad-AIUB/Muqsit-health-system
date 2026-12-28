@@ -77,6 +77,7 @@ Every login. Doctors, nurses, technologists, computer operators and back-office 
 | `mobile?` | String | exactly 11 digits, enforced by DTO |
 | `profession?` | String | `doctor` · `intern_doctor` · `nurse` · `medical_technologist` · `computer_operator` |
 | `registrationNo?`, `nidNo?`, `designation?`, `specialty?`, `institutionCode?` | String | `registrationNo` is null for `computer_operator` |
+| `nidNoEnc?` | String | encrypted copy of `nidNo`, as `Patient.nidEnc`; never in an API answer |
 | `profilePictureUrl?`, `registrationCertUrl?`, `nidFrontUrl?`, `nidBackUrl?` | String | URLs returned by `POST /uploads/image` |
 | `emailVerified` | Boolean, default `false` | set by the OTP flow |
 | `approvalStatus` | String, default `pending` | `pending` · `approved` · `suspended` · `rejected` |
@@ -147,6 +148,7 @@ One person, found again by mobile number. **Not the property of a doctor** — d
 | Group | Fields |
 |---|---|
 | Identity | `name`, `hospitalId?`, `bloodGroup?`, `sex?`, `ethnicity?`, `religion?`, `nid?`, `pictureUrl?`, `tags String[]` |
+| NID, encrypted | `nidEnc?` (AES-256-GCM copy of `nid`), `nidHash?` (HMAC that finds the whole number; index `(doctorId, nidHash)`). Written and read only by `server/src/prisma/nid-copies.ts`, never in an API answer. Rules: [`rules/patient-identity.md`](rules/patient-identity.md) |
 | Age | `dob?` (DateTime), `age?` (Int), `ageAsOfYear?` (Int). With no `dob`, displayed age = `age + (currentYear − ageAsOfYear)`; null/0 means no auto-increment |
 | Contact | `mobile?`, `spouseMobile?`, `relativeMobile?`, `relativeRelation?`, `district?`, `fullAddress?`, `monthlyIncome?` |
 | Flags | `watched` (Boolean, "Keep eye on this patient") |
@@ -472,7 +474,7 @@ JSON columns are unknown at every boundary. Readers coerce what they can, drop w
 | `Patient.drugHistory` | `string[]` of date-stamped lines, `"dd/mm/yyyy: Drug — …"` | Current vs Distant past is **derived at read time** from the date (`lib/drugHistorySplit.ts`): Current = every entry of the latest dated visit before today plus what was added to Current today. `01/01/2000` is the no-date marker. Lines are appended by the server under the row lock (`POST /patients/:id/drug-history`), never replaced from a device. The one in-place change is `PATCH /patients/:id/drug-history` (07/11/2026, `server/src/patients/drug-history-edit.ts`): one block — a medicine line and its `(cont)` lines — found by its exact stored text under the row lock and replaced by the same number of lines of the same kind, where only the date and the duration may differ; 409 if the block is no longer there |
 | `Patient.investigationSummary` | `[{ date, category, test, value }]` | Merged from saved prescriptions and the records-page Add. A multi-box result's parts are joined by a comma and nothing else |
 | `Patient.onExaminationSummary` | `[{ date, text, by? }]`; a `Disease Hx:` / `Surgical Hx:` entry may also carry `removedAt` (ISO) and `removedBy` | Written by the server only, under the row lock (`server/src/patients/on-examination.ts`): `POST /patients/:id/on-examination` appends (an entry with the same date and text is not written twice; `by` is the practice doctor's name, on new entries only); `…/on-examination/remove` and `/restore` stamp or clear `removedAt` / `removedBy` on every entry of one `Disease Hx:` / `Surgical Hx:` item — soft, the entry stays. Readers leave a removed entry out |
-| `Patient.familyMembers` | `[{ name, mobile, nid, sex, relation }]` | Reciprocal links are written under a row lock |
+| `Patient.familyMembers` | `[{ name, mobile, nid, sex, relation }]` | Reciprocal links are written under a row lock. In the table an entry with an NID also carries `nidEnc`; raw SQL that reads this column must pass it through `openFamily` (`nid-copies.ts`) |
 | `Patient.incompleteRx` | opaque editor snapshot | Carries its own fingerprint of "what was printed" (`lib/visitSig.ts`). The owner practice's value only; a supervising practice reads `SupervisedDraft` instead |
 | `Patient.hmDrugDates` / `hmSymptomDates` | `{ [name]: { sf, upto } }` | Blank side = keep the derived date. An override equal to the record is dropped, so "dashed" always means "moved away from the record" |
 | `Patient.imageThumbs` | `{ [fullUrl]: thumbUrl }` | A URL with no entry falls back to the full image |
@@ -558,6 +560,7 @@ Whether a file has been applied to the shared database is **not recorded in the 
 | `manual-patient-images.sql` | `Patient.prescriptionImages`, `reportImages` |
 | `manual-patient-last-rx-image-key.sql` | `Patient.lastRxImageKey` |
 | `manual-patient-nid.sql` | `Patient.nid` |
+| `manual-nid-encrypted.sql` | `Patient.nidEnc`, `nidHash` + index, `User.nidNoEnc` (applied to production 29/12/2026). Apply BEFORE the release that reads it: every read of a Patient or a User answers P2022 without it |
 | `manual-final-diagnosis-notes.sql` | `Prescription.finalDiagnosisNotes` (applied 07/12/2026) |
 | `manual-prescription-draft.sql` | `PrescriptionDraft` table |
 | `manual-prescription-plan.sql` | `Prescription.plan` |
