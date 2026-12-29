@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { describeError } from '../errors/safe-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { PatientsService } from '../patients/patients.service';
 import { PatientInfoDto, SavePatientNoteDto } from './dto/patient-note.dto';
@@ -53,7 +54,7 @@ export class PatientNotesService implements OnModuleInit {
     } catch (e) {
       this.log.error(
         'DoctorPatientNote is unreadable — personal patient notes are DEAD. Apply ' +
-          `server/prisma/manual-doctor-patient-note.sql through the tunnel. Cause: ${String(e)}`,
+          `server/prisma/manual-doctor-patient-note.sql through the tunnel. Cause: ${describeError(e)}`,
       );
     }
   }
@@ -99,7 +100,7 @@ export class PatientNotesService implements OnModuleInit {
       }));
     } catch (e) {
       this.log.error(
-        `PatientNoteSharing unreadable — notes stay private. Apply manual-patient-note-sharing.sql. Cause: ${String(e)}`,
+        `PatientNoteSharing unreadable — notes stay private. Apply manual-patient-note-sharing.sql. Cause: ${describeError(e)}`,
       );
     }
     if (!shared) return { note, shared: false, others: [] };

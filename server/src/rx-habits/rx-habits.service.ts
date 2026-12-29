@@ -5,6 +5,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { describeError } from '../errors/safe-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { CatalogueRow, catalogueRowsByBrandWord } from '../medicines/catalogue';
 import { ipdMedicines } from './ipd-usage';
@@ -363,7 +364,7 @@ export class RxHabitsService implements OnModuleInit {
         'DoctorRxHabit is unreadable — prescribing habit suggestions are DEAD ' +
           '(the ℞ pad still works, silently). Apply ' +
           'server/prisma/manual-rx-habits.sql through the tunnel, then run ' +
-          `server/scripts/rebuild-rx-habits.js. Cause: ${String(e)}`,
+          `server/scripts/rebuild-rx-habits.js. Cause: ${describeError(e)}`,
       );
     }
   }
@@ -554,7 +555,9 @@ export class RxHabitsService implements OnModuleInit {
                  k."pinned" DESC, k."patientCount" DESC, k."lastUsedAt" DESC, k."id" ASC
       `;
     } catch (e) {
-      this.log.warn(`habit lookup failed for doctor ${doctorId}: ${String(e)}`);
+      this.log.warn(
+        `habit lookup failed for doctor ${doctorId}: ${describeError(e)}`,
+      );
       return [];
     }
 
@@ -607,7 +610,7 @@ export class RxHabitsService implements OnModuleInit {
       await this.attachGenerics(out);
     } catch (e) {
       this.log.warn(
-        `generic lookup failed for ${out.length} medicines: ${String(e)}`,
+        `generic lookup failed for ${out.length} medicines: ${describeError(e)}`,
       );
     }
     return out;
@@ -957,7 +960,7 @@ export class RxHabitsService implements OnModuleInit {
       });
     } catch (e) {
       this.log.warn(
-        `habit audit log failed for doctor ${doctorId}: ${String(e)}`,
+        `habit audit log failed for doctor ${doctorId}: ${describeError(e)}`,
       );
     }
   }

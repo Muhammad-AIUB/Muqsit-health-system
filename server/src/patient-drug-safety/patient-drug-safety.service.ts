@@ -8,6 +8,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import type { PatientDrugSafety } from '@prisma/client';
+import { describeError } from '../errors/safe-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { PatientsService } from '../patients/patients.service';
 import { ROW_LOCK_TX } from '../prisma/row-lock';
@@ -73,7 +74,7 @@ export class PatientDrugSafetyService implements OnModuleInit {
       this.log.error(
         'PatientDrugSafety is unreadable — the drug hypersensitivity / high-alert list is DEAD ' +
           '(the editor says it could not be loaded, and Save & print asks before printing ' +
-          `without it). Apply server/prisma/manual-patient-drug-safety.sql. Cause: ${String(e)}`,
+          `without it). Apply server/prisma/manual-patient-drug-safety.sql. Cause: ${describeError(e)}`,
       );
     }
   }
@@ -356,7 +357,7 @@ export class PatientDrugSafetyService implements OnModuleInit {
         },
       });
     } catch (e) {
-      this.log.warn(`activity line not written: ${String(e)}`);
+      this.log.warn(`activity line not written: ${describeError(e)}`);
     }
   }
 }

@@ -6,6 +6,7 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
+import { describeError } from '../errors/safe-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { PatientsService } from '../patients/patients.service';
 import { PatientFileKind } from './dto/patient-file.dto';
@@ -88,7 +89,7 @@ export class PatientFilesService implements OnModuleInit {
     } catch (e) {
       this.log.error(
         'PatientFile is unreadable — Permissions and Imaging DICOM are DEAD. Apply ' +
-          `server/prisma/manual-patient-files.sql through the tunnel. Cause: ${String(e)}`,
+          `server/prisma/manual-patient-files.sql through the tunnel. Cause: ${describeError(e)}`,
       );
     }
   }
@@ -220,7 +221,7 @@ export class PatientFilesService implements OnModuleInit {
         },
       });
     } catch (e) {
-      this.log.warn(`activity line not written: ${String(e)}`);
+      this.log.warn(`activity line not written: ${describeError(e)}`);
     }
   }
 }

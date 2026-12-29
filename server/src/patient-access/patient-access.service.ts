@@ -12,6 +12,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { withoutNumbers } from '../errors/safe-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROW_LOCK_TX } from '../prisma/row-lock';
 import { OWNER_NOT_ISOLATED, patientReachWhere } from '../patients/reach';
@@ -277,7 +278,7 @@ export class PatientAccessService {
     if (!sent.ok) {
       await this.prisma.patientAccessCode.deleteMany({ where: { id: row.id } });
       this.log.warn(
-        `code not sent patient=${patientId} practice=${doctorId}: ${sent.detail}`,
+        `code not sent patient=${patientId} practice=${doctorId}: ${withoutNumbers(sent.detail)}`,
       );
       throw new BadGatewayException({
         message: `The code could not be sent to the patient's phone: ${sent.detail}`,

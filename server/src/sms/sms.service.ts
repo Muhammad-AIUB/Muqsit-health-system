@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { withoutNumbers } from '../errors/safe-error';
 
 export interface SmsResult {
   ok: boolean;
@@ -101,7 +102,9 @@ export class SmsService {
 
       if (this.rawLogsLeft > 0) {
         this.rawLogsLeft -= 1;
-        this.logger.log(`[sms] HTTP ${res.status} in ${ms}ms — raw: ${raw}`);
+        this.logger.log(
+          `[sms] HTTP ${res.status} in ${ms}ms — raw: ${withoutNumbers(raw)}`,
+        );
       }
 
       if (!res.ok) {

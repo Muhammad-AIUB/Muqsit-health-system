@@ -54,6 +54,7 @@ The server's rules — the access model, the derived tables, the queue, uploads,
 - `medicines` is a raw Postgres table NOT in `schema.prisma`, queried with `$queryRaw`; no Prisma model, never let a destructive schema push touch it, keep queries parameterized.
 
 ### Server architecture → [`docs/rules/server-architecture.md`](../docs/rules/server-architecture.md)
+- ⚕️ An error's message is never logged (`String(e)`, `e.message`), nor the URL asked for: Prisma quotes the patient's data in it. Use `describeError(e)` (`src/errors/safe-error.ts`); `AllExceptionsFilter` does it for every request that fails, and leaves the answer as it was.
 
 ### Admin console → [`docs/rules/admin.md`](../docs/rules/admin.md)
 - Deleting a doctor must not delete their patients: `hardDelete` relies on `onDelete: SetNull`; orphans are unreachable; findability needs its own access design, never bolted onto a delete path.

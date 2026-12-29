@@ -14,7 +14,7 @@ Three apps, each with its own `package.json`: `server/` (NestJS 10 + Prisma 5, :
 |---|---|
 | `server/src/main.ts` | `NestFactory.create(AppModule)`, calls `configureApp`, listens on `PORT` (default 4000) |
 | `server/src/app.setup.ts` | `configureApp()` — shared by `main.ts` and the integration tests: refuses a weak `JWT_SECRET` in production; `trust proxy` 1; global prefix `api`; `cookie-parser`; hand-written security headers (nosniff, `X-Frame-Options: DENY`, no-referrer, HSTS in prod); JSON + urlencoded body limit 8 MB; global `ValidationPipe({ whitelist: true, transform: true })`; CORS from `CORS_ORIGIN` (comma list, credentials) registered BEFORE static; static `uploads/` at `/uploads/` (365 d, private, immutable) behind `auth/file-access.ts#guard` |
-| `server/src/app.module.ts` | `ConfigModule.forRoot({ isGlobal })`; `ThrottlerModule` 100 req/min/IP with `ThrottlerGuard` as `APP_GUARD`; imports all 31 domain modules |
+| `server/src/app.module.ts` | `ConfigModule.forRoot({ isGlobal })`; `ThrottlerModule` 100 req/min/IP with `ThrottlerGuard` as `APP_GUARD`; imports all 32 domain modules |
 
 Per-route throttles: `@Throttle` on `auth.controller.ts` (register / verify / resend / login / refresh).
 
@@ -29,6 +29,8 @@ Per-route throttles: `@Throttle` on `auth.controller.ts` (register / verify / re
 | `WorkstationGuard` | `server/src/workstations/workstation.guard.ts` | reads `X-Workstation`; resolves via `WorkstationsService.resolve`; listed after `JwtAuthGuard`. Answers 402 `SUBSCRIPTION_OFF` for a practice turned off, except on `@OpenWhenOff()` routes (`open-when-off.decorator.ts`) |
 | `@WorkstationDoctorId()`, `@ActiveWorkstation()` | `server/src/workstations/workstation.decorator.ts` | practice doctorId / full workstation (role + permission keys) |
 | `@ChamberHeader()` | `server/src/chambers/chamber.decorator.ts` | raw `X-Chamber` header |
+| `AllExceptionsFilter` | `server/src/errors/all-exceptions.filter.ts` | `APP_FILTER`: logs every failed request without its message; the answer is Nest's own |
+| `describeError`, `framesOf`, `withoutNumbers` | `server/src/errors/safe-error.ts` | ⚕️ what may be logged of an error; `process-errors.ts` for one outside a request |
 | `MulterErrorFilter` | `server/src/uploads/multer-error.filter.ts` | multer errors → 4xx on `POST /uploads/image` |
 | `PrismaService` / `PrismaModule` | `server/src/prisma/prisma.service.ts`, `prisma.module.ts` | single Prisma client |
 | `withNidCopies`, `openFamily`, `nidMatches` | `server/src/prisma/nid-copies.ts` (crypto: `nid-crypto.ts`) | the encrypted copy of every NID, made and read inside the Prisma client |
@@ -50,6 +52,7 @@ Guards: J = `JwtAuthGuard`, W = `WorkstationGuard`, R = `RolesGuard`.
 | `chambers` | `chambers` | J W | Chamber, OpdChamber, OpdChamberLayout, PrescriptionLayout | OPD chambers and each chamber's print layout |
 | `doctor-phrases` | `doctor-phrases` | J W | DoctorPhraseHabit, Prescription, ActivityLog | learned sidebar phrases; list and hide/pin |
 | `drug-advice` | `drug-advice` | J W | DoctorDrugAdvice | doctor's special advice per medicine (℞ pad ••• box) |
+| `health` | `health` | public | none (`SELECT 1`) | does the database answer: 200 or 503, for an uptime monitor |
 | `ipd` | `ipd` | J W | IpdAdmission, IpdEvent, Patient, Ward | admissions, status, events, photographed analogue order sheets |
 | `mail` | — (no controller) | — | — | `MailService` used by auth/admin |
 | `medicines` | `medicines` | J | raw `medicines` table (`$queryRaw`) | medicine search and by-brand chart lookup |

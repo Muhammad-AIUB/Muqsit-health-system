@@ -4,6 +4,7 @@ import {
   Logger,
   OnModuleInit,
 } from '@nestjs/common';
+import { describeError } from '../errors/safe-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveDrugAdviceDto } from './dto/drug-advice.dto';
 import { adviceKey, cleanLines } from './keys';
@@ -42,7 +43,7 @@ export class DrugAdviceService implements OnModuleInit {
       this.log.error(
         'DoctorDrugAdvice is unreadable — special drug advice is DEAD (the ℞ pad ' +
           'still works). Apply server/prisma/manual-drug-advice.sql through the ' +
-          `tunnel. Cause: ${String(e)}`,
+          `tunnel. Cause: ${describeError(e)}`,
       );
     }
   }

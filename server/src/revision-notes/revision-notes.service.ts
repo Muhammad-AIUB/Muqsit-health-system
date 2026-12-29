@@ -5,6 +5,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { describeError } from '../errors/safe-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveRevisionNoteDto } from './dto/revision-note.dto';
 
@@ -71,7 +72,7 @@ export class RevisionNotesService implements OnModuleInit {
     } catch (e) {
       this.log.error(
         'DoctorRevisionNote is unreadable — Revision Notes are DEAD. Apply ' +
-          `server/prisma/manual-revision-notes.sql through the tunnel. Cause: ${String(e)}`,
+          `server/prisma/manual-revision-notes.sql through the tunnel. Cause: ${describeError(e)}`,
       );
     }
   }

@@ -112,9 +112,9 @@ Do not "improve" these away. They are the strongest parts of the codebase.
 | F7 † | Query keys are ad-hoc; `["prescriptions", currentPatientId]` is declared in 5 files, `["patient", id]` in 3 | `HealthMonitoringView.tsx:40`, `PreviousComplaintsField.tsx:25`, `RecordsHistorySections.tsx:114`, `TotalSummary.tsx:59`, `usePreviousDiagnoses.ts:21` |
 | F8 | `client/src/lib/api.ts` is 1,487 lines: transport, 30 API objects and all types in one file. 22 components call `xxxApi.` directly; 8 declare their own `useQuery`/`useMutation` | audit §5 |
 | F9 | Large mixed-responsibility files | `calculator-registry.ts` 2,384; `prescriptionDoc.ts` 1,472; `HealthTrendsChart.tsx` 1,123; `InvestigationPopup.tsx` 1,091; `MedicinePad.tsx` 1,041; `PrescriptionSettingsView.tsx` 948; `rx-habits.service.ts` 904; `admin/app/page.tsx` 661 |
-| F10 † | No global exception filter; Prisma `P2002`/`P2025` become HTTP 500 except in `revision-notes.service.ts` | `grep useGlobalFilters|APP_FILTER` → 0 |
+| F10 † | ~~No global exception filter~~ (closed 2026-12-30: `errors/all-exceptions.filter.ts`); Prisma `P2002`/`P2025` become HTTP 500 except in `revision-notes.service.ts` | `grep useGlobalFilters|APP_FILTER` → 0 |
 | F11 † | Env vars are not validated at boot; the `JWT_SECRET` rule exists in 3 places with 2 different rules; defaults are scattered | `app.module.ts:40`; `app.setup.ts:20`, `auth.module.ts:21,29`, `strategies/jwt.strategy.ts:35` |
-| F12 | No request id, no access log, no health route, no graceful shutdown | `grep enableShutdownHooks` → 0 |
+| F12 | No request id, no access log, ~~no health route~~ (closed 2026-12-30), no graceful shutdown | `grep enableShutdownHooks` → 0 |
 | F13 † | `POST /mirror/publish` body is an inline type, so `ValidationPipe` validates nothing | `mirror.controller.ts:49`; pinned as `KNOWN_NO_DTO` |
 | F14 † | Stale "until prisma generate" casts for columns that are in the schema | `prescription-draft.service.ts:8-26`, `ipd.service.ts:202-207`, `patients.service.ts:481-483`, `users.service.ts:152-154` |
 | F15 | Duplicated helpers: `actorOf` ×3 + inline ×3 (two different fallback chains), `interface Actor` ×3, activity-log writes ×4, assistant-permission checks ×11, 7 near-identical boot table probes | audit §12 |

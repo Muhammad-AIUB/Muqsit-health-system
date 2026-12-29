@@ -290,7 +290,8 @@ Carried from the repository's own audit notes; not new findings.
 | Unowned patients (`doctorId = null`) unreachable | Retained but not findable; needs an access design |
 | Uniqueness SQL possibly unapplied (`manual-ipd-bed-unique.sql`; the OPD token index, which `manual-opd-queue-date.sql` and then `manual-opd-chambers.sql` replaced) | Until the database is checked, OPD token and IPD bed collisions rely on service-layer checks |
 | Device mirror is in-memory | Single API process only |
-| No health-check route, no OpenAPI document | `docs/API.md` is the reference |
+| No OpenAPI document | `docs/API.md` is the reference |
+| `GET /api/health` (2026-12-30) is asked by nobody yet | An outage is still learned from a doctor until an uptime monitor asks it |
 | Deploy empties output folders before building | A failed build can leave the running app missing files |
 | Nest 12 and nodemailer 10 upgrades open | Remaining advisories are weighed by exposure, not counted |
 | Wide-screen health-trend names are still cut at 20 characters | Closing it changes a chart the physician knows |

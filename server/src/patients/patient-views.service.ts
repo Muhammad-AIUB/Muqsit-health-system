@@ -4,6 +4,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { describeError } from '../errors/safe-error';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { patientReachWhere } from './reach';
@@ -67,7 +68,7 @@ export class PatientViewsService {
       });
     } catch (e) {
       this.log.error(
-        `opening not logged patient=${patientId} user=${user.id}: ${e instanceof Error ? e.message : String(e)}`,
+        `opening not logged patient=${patientId} user=${user.id}: ${describeError(e)}`,
       );
     } finally {
       this.writing.delete(key);

@@ -38,6 +38,8 @@ const PUBLIC_ROUTES: string[] = [
   // The payment gateway sends the doctor's browser here from its own site. Reads
   // no query, shows nothing; the server asks the gateway itself (23/12/2026).
   'GET /api/payments/return/:outcome/:id',
+  // For an uptime monitor: whether the database answers, and nothing else.
+  'GET /api/health',
   // Authenticated by the refresh cookie, not the access token.
   'POST /api/auth/logout',
   'POST /api/auth/refresh',

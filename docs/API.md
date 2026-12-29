@@ -24,8 +24,7 @@ REST API served by `server/` (NestJS 10 + Prisma + PostgreSQL) and consumed by
 | Static files | `GET /uploads/<filename>` — uploaded images, served from the server's disk to a signed-in browser (§5.19), **not** under `/api` |
 | CORS | `CORS_ORIGIN` env, comma-separated. Must list every frontend origin or requests look like random auth failures |
 
-There is **no OpenAPI/Swagger document and no health-check route.** This file is
-the reference; the source of truth is `server/src/**/*.controller.ts`.
+There is **no OpenAPI/Swagger document.** This file is the reference; the source of truth is `server/src/**/*.controller.ts`.
 
 ### Error shape
 
@@ -859,6 +858,15 @@ created it. The upload is now refused **before the file is written**. Opt in wit
 `ALLOW_LOCALHOST_UPLOAD_URLS=true` only for a database that is genuinely local.
 Pinned in `src/uploads/upload.service.spec.ts`; repair tool:
 `server/scripts/repair-localhost-image-urls.js`.
+
+### 5.20 Health — `/health` (**public**)
+
+| Method | Path | Answer |
+|---|---|---|
+| GET | `/health` | `200 { status: "ok", database: "ok" }`; `503 { status: "error", database: "unreachable" }` when the database gives no answer within 3 s |
+
+For an uptime monitor. It never says why: the reason is in the server's log
+([`server-architecture.md`](rules/server-architecture.md)).
 
 ---
 

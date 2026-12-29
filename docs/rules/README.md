@@ -30,7 +30,7 @@ An entry that an indexing line gets wrong is corrected in the line, never in the
 | [`auth.md`](auth.md) | 5 | 3 KB | Authentication and sessions |
 | [`validation-and-dto.md`](validation-and-dto.md) | 2 | 2 KB | Validation and DTOs |
 | [`db-and-prisma.md`](db-and-prisma.md) | 12 | 7 KB | Database, manual SQL and Prisma |
-| [`server-architecture.md`](server-architecture.md) | 1 | 3 KB | Server architecture |
+| [`server-architecture.md`](server-architecture.md) | 7 | 6 KB | Server architecture; errors in the log, the health route |
 | [`editor-lifecycle.md`](editor-lifecycle.md) | 18 | 33 KB | Editor lifecycle: drafts, reload, visit state, device mirror |
 | [`rx-pad.md`](rx-pad.md) | 20 | 38 KB | The ℞ pad and Save & print |
 | [`drug-history.md`](drug-history.md) | 28 | 50 KB | Drug history |

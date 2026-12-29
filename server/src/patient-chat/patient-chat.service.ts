@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { describeError } from '../errors/safe-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { SendChatDto } from './dto/chat.dto';
 
@@ -165,7 +166,7 @@ export class PatientChatService {
       });
     } catch (e) {
       this.log.warn(
-        `supervisor ${doctorId} removed from ${patientId}; their parked visit was not: ${String(e)}`,
+        `supervisor ${doctorId} removed from ${patientId}; their parked visit was not: ${describeError(e)}`,
       );
     }
     return { doctorId };

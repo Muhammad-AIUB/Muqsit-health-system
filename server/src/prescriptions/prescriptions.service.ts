@@ -1,5 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prescription, PrescriptionItem } from '@prisma/client';
+import { describeError } from '../errors/safe-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROW_LOCK_TX } from '../prisma/row-lock';
 import { forViewer } from '../patients/patients.service';
@@ -97,7 +98,7 @@ export class PrescriptionsService {
       });
     } catch (e) {
       this.log.warn(
-        `habit write failed for prescription ${rx.id}: ${String(e)}`,
+        `habit write failed for prescription ${rx.id}: ${describeError(e)}`,
       );
     }
 

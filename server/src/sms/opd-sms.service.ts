@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
+import { describeError, withoutNumbers } from '../errors/safe-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROW_LOCK_TX } from '../prisma/row-lock';
 import { dhakaDayKey, isDayKey } from '../opd/dhaka-day';
@@ -449,7 +450,7 @@ export class OpdSmsService {
         });
         if (!res.ok)
           this.log.warn(
-            `[sms] job ${job.id}: ${r.mobile} not sent — ${res.detail}`,
+            `[sms] job ${job.id}: visit ${r.visitId} not sent — ${withoutNumbers(res.detail)}`,
           );
         // Kept as it goes, so a job cut short still says what went.
         await this.prisma.smsSendJob
@@ -459,7 +460,7 @@ export class OpdSmsService {
           })
           .catch((e) =>
             this.log.error(
-              `[sms] job ${job.id}: could not record progress — ${e instanceof Error ? e.message : String(e)}`,
+              `[sms] job ${job.id}: could not record progress — ${describeError(e)}`,
             ),
           );
       }
