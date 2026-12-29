@@ -164,7 +164,7 @@ Helper files beside services: `opd/dhaka-day.ts`, `opd/pad-stage.ts`, `opd/queue
 1. `client/src/components/layout/tabs.ts` — `TABS`, `TRAILING_TABS`, `MOBILE_TABS`, `TAB_PATHS`, `tabFromPath()`, `SETTINGS_SECTION_SLUGS`, `HEADER_TABS`, `isPrescriptionGroup()`.
 2. `client/src/components/Muqsit.tsx` — wraps in `MuqsitProvider`, runs `useMigrateLocalData`, mounts `ChamberSync`, `WorkstationSwitcher`, `DeviceMirror`; picks `DesktopShell` or `MobileShell`.
 3. `client/src/components/layout/DesktopShell.tsx` / `MobileShell.tsx` — `activeTab === "prescription"` → `PrescriptionView`, else `TabRouter`.
-4. `client/src/components/TabRouter.tsx` — switch on `activeTab`:
+4. `client/src/components/TabRouter.tsx` — switch on `activeTab`; each screen's code is fetched after the first page (`tabScreens.ts`, drawn by `common/LazyScreen.tsx`):
 
 | TabId | URL | Component |
 |---|---|---|
@@ -185,9 +185,9 @@ Settings sections (`SettingsView.tsx`): `profile` → `ProfileSettingsView`, `pa
 ### `client/src/components/<folder>/` (103 `.tsx` excluding tests)
 | Folder | Purpose | Key components |
 |---|---|---|
-| (root) | shell entry | `Muqsit.tsx` (also the subscription warning / "turned off" screen over the app; `Muqsit.subscription.test.tsx`), `TabRouter.tsx` |
+| (root) | shell entry | `Muqsit.tsx` (also the subscription warning / "turned off" screen over the app; `Muqsit.subscription.test.tsx`), `TabRouter.tsx`, `tabScreens.ts` (the tabs' code, fetched after the first page and preloaded) |
 | `auth/` | route guards | `guards.tsx` (`RequireAuth`, `RedirectIfAuthed`) |
-| `common/` | shared UI | `Icon.tsx` (chrome icons, imported by 45 files), `ListState.tsx` (incl. `LoadError`), `AddCircleButton.tsx`, `DateField.tsx`, `EmptyState.tsx`, `DialogHost.tsx`, `RichTextEditor.tsx`, `ImageGallery.tsx`, `ImageLightbox.tsx`, `Lock.tsx`, `Pill.tsx`, `ExpandableField.tsx`, `HideToggle.tsx`, `CollapseToggle.tsx` |
+| `common/` | shared UI | `Icon.tsx` (chrome icons, imported by 45 files), `ListState.tsx` (incl. `LoadError`), `LazyScreen.tsx`, `AddCircleButton.tsx`, `DateField.tsx`, `EmptyState.tsx`, `DialogHost.tsx`, `RichTextEditor.tsx`, `ImageGallery.tsx`, `ImageLightbox.tsx`, `Lock.tsx`, `Pill.tsx`, `ExpandableField.tsx`, `HideToggle.tsx`, `CollapseToggle.tsx` |
 | `examination/` | On-examination popup | `OePopup.tsx` |
 | `investigation/` | Investigation popup + catalog | `InvestigationPopup.tsx`, `InvestigationFindingsField.tsx`, `InvestigationDirectory.tsx`, `InvestigationGroups.tsx`, `CalcRenderer.tsx` (calculators), `ReportViewerPane.tsx` |
 | `ipd/` | IPD sheet | `IpdDetailView.tsx`, `AnalogueSheetPanel.tsx`, `CriticalAlert.tsx` |
@@ -288,6 +288,7 @@ Feature groups:
 | `ipd-save.spec.ts` | IPD Save messages on failure |
 | `isolation.spec.ts` | doctor B cannot see doctor A's data |
 | `keep-work.spec.ts` | nothing typed lost on reload |
+| `lazy-tabs.spec.ts` | a tab whose code does not arrive leaves the prescription alone |
 | `monthly-cost.spec.ts` | monthly cost via `/medicines/by-brand` |
 | `opd-presence.spec.ts` | reception marks on OPD queue |
 | `opd-print-queue.spec.ts` | OPD Print Queue A4 preview |
@@ -337,7 +338,7 @@ Feature groups:
 | Add a field to the patient | `model Patient` in `server/prisma/schema.prisma`; new `server/prisma/manual-<name>.sql`; `server/src/patients/dto/patient.dto.ts`; `patients.service.ts` | `Patient` in `client/src/lib/api.ts`; `client/src/lib/patientForm.ts`; `client/src/components/tabs/PatientSettingsView.tsx` |
 | Add a field to a request body | DTO in `server/src/<domain>/dto/` (whitelist drops undeclared; see `dto-whitelist`, `contract-dto` int-specs) | the call in `client/src/lib/api.ts` |
 | Add a manual SQL migration | `server/prisma/manual-<name>.sql` (`IF NOT EXISTS`), `schema.prisma`, then `prisma db execute` (local) + `prisma generate`, then `npm run production -- sql …` | — |
-| Add a tab | — | `TabId` in `client/src/types/index.ts`; `TABS` / `MOBILE_TABS` / `TAB_PATHS` in `client/src/components/layout/tabs.ts`; case in `client/src/components/TabRouter.tsx`; icon in `layout/TabIcon.tsx` |
+| Add a tab | — | `TabId` in `client/src/types/index.ts`; `TABS` / `MOBILE_TABS` / `TAB_PATHS` in `client/src/components/layout/tabs.ts`; the screen in `TAB_SCREENS` (`client/src/components/tabScreens.ts`) and its case in `client/src/components/TabRouter.tsx`; icon in `layout/TabIcon.tsx` |
 | Add a Settings page | — | slug in `SETTINGS_SECTION_SLUGS` (`layout/tabs.ts`); card + section branch in `client/src/components/tabs/SettingsView.tsx`; new `tabs/<Name>SettingsView.tsx` |
 | Change what the printed prescription shows | print settings: `server/src/prescription-layout/`, chamber layouts `server/src/chambers/` | `client/src/lib/prescriptionDoc.ts` (+ `lib/__snapshots__/prescriptionDoc.snap.test.ts.snap`); input assembled in `components/prescription/PrescriptionView.tsx`; shown by `PrintSheetModal.tsx`; settings UI `tabs/PrescriptionSettingsView.tsx`; the pad alignment test page `lib/padTestPage.ts` (shares `pageBox` / `bodyShares`) |
 | Add a prescribing alert | — | rule in `client/src/data/rxAlerts.ts` (verbatim from physician); matcher `client/src/lib/rxAlerts.ts`; shown by `components/prescription/RxAlerts.tsx`, `RxPadAlerts.tsx`, `RxAlertBanner.tsx` |

@@ -14,6 +14,7 @@
 
 - **Opening the box took seconds to a minute on a catalogue of real size** — Lookup made one pass (0.08 s / 0.32 s service call); production catalogue not measured; if slow, check `GET /rx-habits/all` timing; an expression index was not written.
 - **A long list was slow to draw and to re-order** — 2,000 medicines: 1.9 s → 1.2 s to open, re-order 0.2–0.3 s; off-screen rows not laid out until scrolled to; list not windowed.
+- **The app waited for the code of every tab before the ℞ pad opened** (2026-12-29) — First load of `/prescription` 504 kB → 327 kB; the other tabs and the Excel writer come after it. Time on a doctor's own device not measured.
 
 ---
 
@@ -63,3 +64,9 @@ is the middle one of several readings:
 ### Settings → Statistics (11/11/2026) - open for the physician
 
 - [ ] **Not timed on a real-sized practice.** Written and run against the test database with a few rows; a doctor with tens of thousands of visits and prescriptions has not been measured (`server/CLAUDE.md`, `statistics`).
+
+### The first download of the doctor app (2026-12-29)
+
+- [x] **The app waited for the code of every tab, and of the Excel writer, before the ℞ pad opened.** `next build` gave 504 kB of First Load JS for `/[tab]` and `/settings/[section]`; it gives 327 kB now. The rest is not saved but moved: it is fetched quietly 1.5 s after the app is up (`components/tabScreens.ts`), the Excel writer (93 kB) when its box opens. The rule: `docs/rules/lists-loading-errors.md`.
+  - **Run on a production build against the throwaway database:** every browser journey; a tab whose code is refused while a prescription is being written (`e2e/tests/lazy-tabs.spec.ts`); by a one-off check, every tab opened after the preload with the server refusing all code.
+  - **Not measured:** how much sooner the pad is usable on a clinic's connection, a phone or an old computer. **Not run:** Safari, Firefox.

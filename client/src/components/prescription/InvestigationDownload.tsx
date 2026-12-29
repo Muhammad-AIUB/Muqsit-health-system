@@ -1,7 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import * as XLSX from "xlsx";
+import { useEffect, useMemo, useState } from "react";
 import { C, font } from "@/theme";
 import { tell } from "@/lib/dialogs";
 import { btnDisabled, btnPrimary, btnSecondary, dialogTitle, scrim, shadowDialog, btnClose } from "@/theme/styles";
@@ -11,6 +10,10 @@ import DateField from "@/components/common/DateField";
 import { ddmmyyyyMs } from "@/lib/dateInput";
 import Icon from "@/components/common/Icon";
 import { useDialog } from "@/lib/useDialog";
+import { lazyModule } from "@/lib/lazyModule";
+
+// The Excel writer is 93 kB sent, for one button: fetched when this box opens.
+const excelWriter = lazyModule(() => import("xlsx"));
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const todayStr = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
@@ -94,10 +97,25 @@ export default function InvestigationDownload({ findings, onClose }: { findings:
     w.document.close();
   };
 
+  const [excelBusy, setExcelBusy] = useState(false);
+  useEffect(() => { void excelWriter.load().catch(() => undefined); }, []);
+
+  const downloadXlsx = async () => {
+    setExcelBusy(true);
+    try {
+      writeXlsx(await excelWriter.load());
+    } catch (e) {
+      console.error("[investigations] Excel file not made:", e);
+      void tell({ title: "The Excel file could not be made.", body: "Check your internet connection and press Excel again. If it still fails, reload the page.", tone: "danger" });
+    } finally {
+      setExcelBusy(false);
+    }
+  };
+
   // Excel in the clinic's own layout: a demographics header block on top, then
   // an investigations matrix — one row per test, dates running across columns,
   // each cell the value for that test on that date (blank if none).
-  const downloadXlsx = () => {
+  const writeXlsx = (XLSX: typeof import("xlsx")) => {
     const rows = filtered;
     const dateList = Array.from(new Set(rows.map((f) => f.date))).sort((a, b) => ddmmyyyyMs(a) - ddmmyyyyMs(b));
     const testList: string[] = [];
@@ -191,7 +209,7 @@ export default function InvestigationDownload({ findings, onClose }: { findings:
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
           <button onClick={downloadPdf} disabled={!filtered.length} style={{ ...btnPrimary("md"), fontWeight: 600, ...(filtered.length ? null : btnDisabled) }}><Icon name="fileText" size={15} /> PDF</button>
-          <button onClick={downloadXlsx} disabled={!filtered.length} style={{ ...btnSecondary("md"), fontWeight: 600, border: `1px solid ${C.pri[400]}`, color: C.pri[600], ...(filtered.length ? null : btnDisabled) }}><Icon name="table" size={15} /> Excel</button>
+          <button onClick={downloadXlsx} disabled={!filtered.length || excelBusy} style={{ ...btnSecondary("md"), fontWeight: 600, border: `1px solid ${C.pri[400]}`, color: C.pri[600], ...(filtered.length && !excelBusy ? null : btnDisabled) }}><Icon name="table" size={15} /> {excelBusy ? "Preparing…" : "Excel"}</button>
         </div>
       </div>
     </div>

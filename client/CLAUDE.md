@@ -60,6 +60,7 @@ The rules of the doctor app — clinical accuracy, the storage formats, the edit
 - A popup that stays mounted for the session never keeps a half-typed value across patients: its draft is dropped when the patient changes, and on close it is ASKED about ("Discard …?", red), never dropped silently.
 
 ### Lists: loading, empty and error states → [`docs/rules/lists-loading-errors.md`](../docs/rules/lists-loading-errors.md)
+- ⚕️ A tab's code is fetched through `LazyScreen` and listed in `components/tabScreens.ts` (preloaded), never `next/dynamic` / `React.lazy`: a failed download there takes the whole app, and the prescription being written, off the page.
 - Lists use `EmptyState` / `Loading` / `LoadError` (Try again); never a raw `error.message` or "Is the API running?"; clinical suggestion lists render nothing when empty or failed (+1 more)
 - Reuse established patterns: Edit-mode-gated deletes with red ✕ + persistent Undo, select-then-remove galleries, silent background retry instead of error walls, disabled-with-tooltip not hidden
 - "Nothing here yet" is drawn only for a list that is HERE and EMPTY: the fetch asks whatever the browser says (`networkMode: "always"`), the answer is checked to BE the list, an error is drawn before any data.

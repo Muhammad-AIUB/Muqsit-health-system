@@ -587,4 +587,4 @@ The implementing session appends one line per finished package: date, package id
 
 | Date | Package | Commit | Verified | Not verified |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-29 | P5.11, `xlsx` part, and the tabs (not in the plan) | `perf(client): the ℞ pad opens…` | types, lint, unit, integration, browser journeys on a production build | Safari / Firefox; time on a real device. `tesseract.js` left as it was |

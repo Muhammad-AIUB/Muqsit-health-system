@@ -46,10 +46,10 @@ The threads themselves are in [`docs/audit/<area>.md`](audit/), moved there **wo
 | Layout, page zoom, responsive | 1 | · | · | · | [`audit/layout-and-zoom.md`](audit/layout-and-zoom.md) |
 | Admin console | 3 | · | · | 1 | [`audit/admin.md`](audit/admin.md) |
 | Database, manual SQL and Prisma | · | 5 | · | 1 | [`audit/db-and-prisma.md`](audit/db-and-prisma.md) |
-| Performance | · | 1 | · | 2 | [`audit/performance.md`](audit/performance.md) |
+| Performance | · | 1 | · | 3 | [`audit/performance.md`](audit/performance.md) |
 | Testing and verification | · | 12 | · | 3 | [`audit/testing-and-verification.md`](audit/testing-and-verification.md) |
 | Build, deploy, dependencies | · | 5 | · | 4 | [`audit/deploy-and-ops.md`](audit/deploy-and-ops.md) |
-| **All** | **88** | **38** | **41** | **88** | |
+| **All** | **88** | **38** | **41** | **89** | |
 
 ## Open — a decision or a confirmation is owed
 

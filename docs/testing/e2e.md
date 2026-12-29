@@ -122,6 +122,7 @@ then start `api-e2e` and `web-e2e` from `.claude/launch.json` and sign in at
 | `drug-history-table.spec.ts` | the Drug history table on the records page, opened with its arrow (it starts collapsed, with no table drawn, and is collapsed again after a reload): End and Total worked out, Current medication first, a corrected duration kept on the record and drawn by the chart; and a line another device changed first is not written over. Updated 2026-12-09 for the collapsible sections (344be1e) |
 | `history-sidebar.spec.ts` | Disease / Surgical history in the sidebar: taking a line off (soft) and Undo |
 | `keep-work.spec.ts` | nothing typed is lost on a reload |
+| `lazy-tabs.spec.ts` | a tab whose code does not arrive says so in its own place; the prescription being written stays; Try again opens it |
 | `opd-queue-day.spec.ts` | the OPD queue booked by day |
 | `opd-presence.spec.ts` | the reception marks on the OPD queue |
 | `opd-print-queue.spec.ts` | the OPD Print Queue's A4 preview |

@@ -8,6 +8,7 @@ import { MuqsitProvider, useMuqsit } from "@/context/MuqsitContext";
 import { useMigrateLocalData } from "@/hooks/useMigrateLocalData";
 import { useSubscriptionNotice } from "@/hooks/usePayments";
 import type { View } from "@/types";
+import { preloadTabScreens } from "./tabScreens";
 import DesktopShell from "./layout/DesktopShell";
 import MobileShell from "./layout/MobileShell";
 import WorkstationSwitcher from "./layout/WorkstationSwitcher";
@@ -23,6 +24,8 @@ function MuqsitInner() {
   // One-time move of any legacy localStorage data (templates, preferences,
   // drug dates) into the server, then clear the local copies.
   useMigrateLocalData();
+  // The other tabs' code, quietly, once the ℞ pad is up.
+  useEffect(() => preloadTabScreens(), []);
 
   // Responsive: follow the actual device width. Phones (<768px) always get the
   // mobile layout — the app previously only switched via the manual toggle, so

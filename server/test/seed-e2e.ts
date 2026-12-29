@@ -73,6 +73,7 @@ const ROLES = [
   'statistics',
   'filesSignIn',
   'filesLogo',
+  'lazyTabs',
 ] as const;
 
 // The "Total monthly approximate cost" journey prices from the medicine chart:
