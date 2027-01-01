@@ -102,4 +102,5 @@ Moved verbatim from the root `CLAUDE.md` on 2026-09-24 to keep that file short. 
 ### Communication → [`domain/conventions.md`](domain/conventions.md)
 
 - **Revision Notes** — The SIGNED-IN user's own notebook tab (`DoctorRevisionNote`); nobody else reads it, an assistant included; auto-saves; server refuses save or read for anyone but the signed-in user.
-- **My Personal Note for This Patient** — Private formatted note per (user, patient) (`DoctorPatientNote`), never logged, mirrored or printed with the prescription; details frozen at first save; opened FOR a patient, never follows the editor.
+- **My Personal Note for This Patient** — Per (user, patient), as dated entries headed "Name / date / time" or "Anonymous:" (`PatientNoteEntry`); another user reads them only when both have ticked sharing; never logged, mirrored or printed with the prescription; opened FOR a patient, never follows the editor.
+- **`#` writing (℞ pad)** — `#para` lists generics; `#<generic>#<company>` that generic's brands of that company; the chosen one becomes an ordinary medicine line.

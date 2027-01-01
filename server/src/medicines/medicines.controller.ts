@@ -22,6 +22,21 @@ export class MedicinesController {
     return this.medicines.search(q ?? '');
   }
 
+  // GET /medicines/generics?q=para — the ℞ pad's `#para`.
+  @Get('generics')
+  generics(@Query('q') q?: string) {
+    return this.medicines.generics(q ?? '');
+  }
+
+  // GET /medicines/brands?generic=Paracetamol&company=beximco
+  @Get('brands')
+  brands(
+    @Query('generic') generic?: string,
+    @Query('company') company?: string,
+  ) {
+    return this.medicines.brands(generic ?? '', company ?? '');
+  }
+
   // POST /medicines/by-brand { words: ["napa", "sergel"] } — a read: the body
   // carries the words so that a whole pad is one request, not one per medicine.
   @Post('by-brand')

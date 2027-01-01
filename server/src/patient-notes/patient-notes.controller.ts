@@ -1,6 +1,18 @@
-import { Body, Controller, Get, Param, Put, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
 import { PatientNotesService } from './patient-notes.service';
-import { SavePatientNoteDto, SetNoteSharingDto } from './dto/patient-note.dto';
+import {
+  SaveNoteEntryDto,
+  SavePatientNoteDto,
+  SetNoteSharingDto,
+} from './dto/patient-note.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { WorkstationGuard } from '../workstations/workstation.guard';
 import { WorkstationDoctorId } from '../workstations/workstation.decorator';
@@ -21,8 +33,9 @@ import {
 export class PatientNotesController {
   constructor(private readonly notes: PatientNotesService) {}
 
-  // GET /api/patient-notes/:patientId → { note, shared, others } — the caller's own
-  // (or null); `others` is non-empty only while the patient's notes are shared.
+  // GET /api/patient-notes/:patientId → { note, shared, blocks } — `blocks` is
+  // what the caller may read, oldest first: their own writing, and another
+  // user's only while both have ticked sharing.
   // Wrapped: a bare null is an empty 200 body, which the client cannot parse.
   @Get(':patientId')
   async get(
@@ -44,7 +57,20 @@ export class PatientNotesController {
     return this.notes.save(user.id, doctorId, patientId, dto);
   }
 
-  // PUT /api/patient-notes/:patientId/sharing { shared } — the checkbox.
+  // PUT /api/patient-notes/:patientId/entries/:entryId { html, anonymous?,
+  // patientInfo } — writes a new entry, or changes the caller's own.
+  @Put(':patientId/entries/:entryId')
+  saveEntry(
+    @CurrentUser() user: AuthenticatedUser,
+    @WorkstationDoctorId() doctorId: string,
+    @Param('patientId') patientId: string,
+    @Param('entryId', ParseUUIDPipe) entryId: string,
+    @Body() dto: SaveNoteEntryDto,
+  ) {
+    return this.notes.saveEntry(user.id, doctorId, patientId, entryId, dto);
+  }
+
+  // PUT /api/patient-notes/:patientId/sharing { shared } — the caller's own tick.
   @Put(':patientId/sharing')
   setSharing(
     @CurrentUser() user: AuthenticatedUser,

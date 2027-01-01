@@ -76,7 +76,7 @@ test('words typed in one patient\'s personal note are saved into THAT note, thou
     await expect(editor).toHaveText(WORDS);
 
     await note.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(note.getByText(/Last saved/)).toBeVisible();
+    await expect(editor).toHaveCount(0); // saved: the writing is shown, no longer edited
 
     // What the server holds, read with A's own session.
     const [alpha] = await apiPatientsByMobile(page, alphaMobile);
@@ -84,12 +84,12 @@ test('words typed in one patient\'s personal note are saved into THAT note, thou
     const noteOf = async (patientId: string) => {
       const res = await page.request.get(`${API_URL}/patient-notes/${patientId}`);
       expect(res.status(), 'GET /patient-notes/:id').toBe(200);
-      return ((await res.json()) as { note: { html: string; patientInfo: { name: string } } | null }).note;
+      return (await res.json()) as { note: { patientInfo: { name: string } } | null; blocks: { html: string }[] };
     };
     const alphaNote = await noteOf(alpha.id);
-    expect(alphaNote?.html).toContain(WORDS);
-    expect(alphaNote?.patientInfo.name).toBe(ALPHA);
-    expect(await noteOf(beta.id), "Beta's note").toBeNull();
+    expect(alphaNote.blocks.map((b) => b.html).join()).toContain(WORDS);
+    expect(alphaNote.note?.patientInfo.name).toBe(ALPHA);
+    expect(await noteOf(beta.id), "Beta's note").toMatchObject({ note: null, blocks: [] });
 
     // Closed and opened again, it is the patient now in the editor — who has no note yet.
     await note.getByRole('button', { name: 'Close' }).click();

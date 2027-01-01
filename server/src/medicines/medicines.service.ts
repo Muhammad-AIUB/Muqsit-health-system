@@ -26,6 +26,9 @@ export interface MedicineHit {
   priceRaw: string | null;
 }
 
+/** What is typed is looked for as it is: % and _ are not wildcards. */
+const containing = (s: string) => `%${s.replace(/[\\%_]/g, '\\$&')}%`;
+
 @Injectable()
 export class MedicinesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -67,6 +70,56 @@ export class MedicinesService {
         "brandName",
         "strength"
       LIMIT 10
+    `;
+  }
+
+  /**
+   * The ℞ pad's `#para`: each generic whose name holds what was typed, once,
+   * those that start with it first. A combination is a generic of its own.
+   */
+  async generics(query: string): Promise<string[]> {
+    const q = (query ?? '').trim();
+    if (!q) return [];
+    const contains = containing(q);
+    const rows = await this.prisma.$queryRaw<{ name: string }[]>`
+      SELECT name
+      FROM (
+        SELECT min(trim("genericName")) AS name
+        FROM medicines
+        WHERE "genericName" ILIKE ${contains}
+        GROUP BY lower(trim("genericName"))
+      ) g
+      ORDER BY strpos(lower(name), lower(${q})) <> 1, lower(name)
+      LIMIT 20
+    `;
+    return rows.map((r) => r.name);
+  }
+
+  /**
+   * ⚕️ The ℞ pad's `#generic#company`: the brands of EXACTLY that generic —
+   * never of a combination that contains it — whose company holds what was
+   * typed. Nothing is listed until both are given.
+   */
+  async brands(generic: string, company: string): Promise<MedicineHit[]> {
+    const g = (generic ?? '').trim();
+    const c = (company ?? '').trim();
+    if (!g || !c) return [];
+    return this.prisma.$queryRaw<MedicineHit[]>`
+      SELECT id, "brandName", "genericName", "dosageForm", strength, company, "priceRaw"
+      FROM medicines
+      WHERE lower(trim("genericName")) = lower(${g}) AND company ILIKE ${containing(c)}
+      ORDER BY
+        "brandName",
+        CASE
+          WHEN "dosageForm" ILIKE 'cap%' THEN 0
+          WHEN "dosageForm" ILIKE 'tab%' THEN 1
+          WHEN "dosageForm" ILIKE 'syp%' OR "dosageForm" ILIKE 'syr%' THEN 2
+          WHEN "dosageForm" ILIKE 'supp%' THEN 3
+          ELSE 4
+        END,
+        "dosageForm",
+        strength
+      LIMIT 100
     `;
   }
 

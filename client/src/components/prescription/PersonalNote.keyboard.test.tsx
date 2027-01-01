@@ -32,7 +32,7 @@ vi.mock("@/lib/api", async (original) => ({
         updatedAt: "2026-10-09T11:04:00.000Z",
       },
       shared: false,
-      others: [],
+      blocks: !note.exists ? [] : [{ id: "earlier", mine: true, earlier: true, anonymous: false, authorName: "Dr. Made Up", writtenAt: "2026-10-09T11:04:00.000Z", html: note.html }],
     })),
     save: vi.fn(),
   },
@@ -52,7 +52,7 @@ const openNote = async () => {
   const opener = screen.getByRole("button", { name: LABEL });
   opener.focus();
   fireEvent.click(opener);
-  await screen.findByText(/Last saved/);
+  await screen.findByText("Mobile Number"); // the note has loaded
   return { opener, panel: screen.getByRole("dialog", { name: LABEL }) };
 };
 

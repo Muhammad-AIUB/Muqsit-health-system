@@ -10,7 +10,7 @@ export type Role =
   | 'authWrong' | 'authSession' | 'authLogout'
   | 'rxGate' | 'rxSave' | 'rxDouble' | 'rxDoubleSync' | 'rxAlert'
   | 'restore' | 'restoreLate' | 'isoA' | 'isoB' | 'printDefault' | 'printA4' | 'gateKeyboard' | 'probe'
-  | 'sheetSave' | 'sheetKeys' | 'sheetEnter' | 'headerSwitch' | 'noteMirror'
+  | 'sheetSave' | 'sheetKeys' | 'sheetEnter' | 'headerSwitch' | 'noteMirror' | 'notePaste' | 'noteUndo' | 'noteStored'
   | 'invUnits' | 'invUnitsPlain' | 'loginWait' | 'bulkMed' | 'bulkKeys' | 'bulkOffline' | 'bulkPhone' | 'bulkMany' | 'moveRx'
   | 'monthlyCost' | 'taperOrphan' | 'taperRefused' | 'taperHeld' | 'saveFailed' | 'draftFailed' | 'keepWork'
   | 'answerLost' | 'answerLostAll'

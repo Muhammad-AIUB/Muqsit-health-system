@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { hasSensitive, rangeIsSensitive, sensitiveRun, stripSensitive, SENSITIVE_HREF } from "./sensitive";
+import { hasSensitive, rangeHoldsSensitive, rangeIsSensitive, sensitiveRun, stripSensitive, SENSITIVE_HREF } from "./sensitive";
 import { sanitizeHtml, SENSITIVE_MARK_HREF } from "./safeHtml";
 
 const S = (t: string) => `<a href="${SENSITIVE_HREF}">${t}</a>`;
@@ -82,7 +82,31 @@ describe("rangeIsSensitive", () => {
   });
 });
 
+describe("rangeHoldsSensitive", () => {
+  const over = (html: string, from: string, to: string) => {
+    const d = document.createElement("div"); d.innerHTML = html;
+    const r = document.createRange();
+    r.setStart(d.querySelector(from)!.firstChild!, 0); r.setEnd(d.querySelector(to)!.firstChild!, 1);
+    return rangeHoldsSensitive(r);
+  };
+  it("sees a mark around the selection, or in it, and none beside it", () => {
+    expect(over(S("<i>a</i>"), "i", "i")).toBe(true);
+    expect(over(`<i>a</i>${S("x")}<b>b</b>`, "i", "b")).toBe(true);
+    expect(over(`${S("x")}<i>a</i><b>b</b>${S("y")}`, "i", "b")).toBe(false);
+    expect(over(`<i>a</i>${S("\u200b")}<b>b</b>`, "i", "b")).toBe(false);
+  });
+});
+
 describe("sensitiveRun", () => {
+  it("⚕️ finds the outermost of two marks: leaving the inner one is not leaving the run", () => {
+    const root = document.createElement("div");
+    const outer = root.appendChild(document.createElement("a"));
+    const inner = outer.appendChild(document.createElement("a"));
+    for (const a of [outer, inner]) a.setAttribute("href", SENSITIVE_HREF);
+    inner.textContent = "x";
+    expect(sensitiveRun(inner.firstChild!, root)).toBe(outer);
+  });
+
   it("finds the mark around a node, and stops at the editor", () => {
     const root = document.createElement("div");
     root.innerHTML = `a ${S("<b>b</b>")}`;

@@ -205,6 +205,8 @@ The rules of the doctor app — clinical accuracy, the storage formats, the edit
   - No second copy of loaded data is kept for a button to act on: the personal note has ONE text — what was typed, else what is saved — and a save clears only what it SENT.
   - An open popup never follows the editor's patient: a popup that writes to a patient is opened FOR that patient (id and details fixed at the press), and its opener does nothing while it is open.
   - A field's report of its own text is never taken as an edit (the note's editor reports on every blur): compare with what is held before calling anything changed.
+  - ⚕️ The note is dated entries: each block's text is `typed ?? stored`, no copy; "Edit" starts new writing and never reopens old text; another user's block is read-only.
+  - ⚕️ A paste or drop into a sensitive run is never left to Chrome (`inlinePaste`), and a note is never written or read with a link inside a mark (`wholeMarks`): the mark ends there.
 - **Settings → Statistics** → [`docs/rules/statistics.md`](../docs/rules/statistics.md) — 14 entries. Named there: `components/statistics/PatientStatistics.tsx`, `lib/statistics.ts#readDays|readMonths|readOverall|readDiagnoses`, `DiseaseStatistics.tsx`, `SettingsView.tsx`, `StatisticsView.tsx`, `VisitBarChart.tsx`.
 - **Settings** → [`docs/rules/settings.md`](../docs/rules/settings.md) — 2 entries. Named there: `ChambersSettingsView.tsx`, `/settings/chambers`, `PUT /chambers/:id/layout`, `confirmAction`.
   - Settings → Chambers: boxes keep what was typed until the server has it, a save clears only what it sent; Remove asks (`confirmAction`, soft); main chamber has no Remove; assistants read-only.

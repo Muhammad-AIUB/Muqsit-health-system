@@ -159,7 +159,7 @@ One person, found again by mobile number. **Not the property of a doctor** — d
 | Owner | `doctorId String?` → `User`, `onDelete: SetNull` |
 
 Indexes: `doctorId`, `name`.
-Relations: `Prescription[]`, `OpdVisit[]`, `IpdAdmission[]`, `PatientChatMessage[]`, `PatientSupervisor[]`, `SupervisedDraft[]`, `DoctorPatientNote[]`, `PatientDrugSafety[]`, `PatientFile[]` (`files`).
+Relations: `Prescription[]`, `OpdVisit[]`, `IpdAdmission[]`, `PatientChatMessage[]`, `PatientSupervisor[]`, `SupervisedDraft[]`, `DoctorPatientNote[]`, `PatientNoteEntry[]`, `PatientNoteShare[]`, `PatientDrugSafety[]`, `PatientFile[]` (`files`).
 
 **Open gap:** a patient with `doctorId = null` is retained but unreachable, because the lookup matches owner-or-supervisor. Making it reachable exposes personal data across practices and needs a product decision ([`audit/access-and-scoping.md`](audit/access-and-scoping.md)).
 
@@ -344,8 +344,10 @@ These are per signed-in person or per practice and **never shared across doctors
 | `DoctorRxHabit` | unique `(doctorId, drugKey, signature)` | A doctor's repeated instruction block for a medicine **including strength**: `drugKey`, `searchKey`, `drugLabel`, `signature`, `algoVersion`, `dose`, `food`, `duration`, `contLines Json` (`[{dose, food, duration}]`), `patientCount`, `lastUsedAt`, `pinned`, `hidden` | Yes — rebuildable with `server/scripts/rebuild-rx-habits.js` |
 | `DoctorPhraseHabit` | unique `(doctorId, source, signature)` | Free-text sibling: `source` = `advice` \| `rxNote`, `signature`, `text`, `patientCount`, `lastUsedAt`, `hidden` | Yes — `rebuild-doctor-phrases.js` |
 | `DoctorDrugAdvice` | unique `(doctorId, scope, key)` | The doctor's own standing advice: `scope` = `medicine` \| `generic` \| `diagnosis`, `key`, `label`, `lines String[]` | No — typed by the doctor |
-| `PatientNoteSharing` | PK `patientId` | A row = that patient's personal notes are readable by every user who reaches the patient (physician, 12/12/2026); no row = private. `manual-patient-note-sharing.sql` | No |
-| `DoctorPatientNote` | unique `(userId, patientId)` | Private formatted note: `patientInfo Json` (name/age/sex/address/mobile, **frozen at first save**), `html` | No |
+| `PatientNoteEntry` | PK `id` (UUID from the browser) | One dated piece of a personal note: `userId`, `patientId`, `html`, `anonymous` (set once), `createdAt`. `manual-patient-note-entries.sql` | No |
+| `PatientNoteShare` | PK `(patientId, userId)` | A user's own tick: their writing on this patient is read by others who have ticked too (physician, 30/12/2026). `manual-patient-note-entries.sql` | No |
+| `PatientNoteSharing` | PK `patientId` | Retired: the one flag per patient used until 30/12/2026. Kept, no longer read. `manual-patient-note-sharing.sql` | No |
+| `DoctorPatientNote` | unique `(userId, patientId)` | `patientInfo Json` (name/age/sex/address/mobile, **frozen at first save**), `html` = the note written before entries | No |
 | `DoctorRevisionNote` | `userId` unique | One notebook per user: `html`. No patient data. A save is accepted only over the copy it was written from (`updatedAt`) | No |
 
 Indexes beyond the unique keys: `DoctorRxHabit` `(doctorId, searchKey)`; `DoctorPhraseHabit` `(doctorId, source, patientCount)`.
@@ -491,9 +493,9 @@ JSON columns are unknown at every boundary. Readers coerce what they can, drop w
 
 | Parent | Child | On delete |
 |---|---|---|
-| `User` | `Prescription`, `ActivityLog`, `Assistant` (both sides), `Chamber`, `OtherCertificate`, `PrescriptionTemplate`, `PrescriptionLayout`, `PrescriptionDraft`, `RefreshToken`, `Ward`, `IpdTeamMember`, `PatientChatMessage`, `PatientSupervisor`, all `Doctor*` tables (`DoctorPointScore` too), `SupervisedDraft`, `PatientAccessGrant`, `PatientAccessCode` | **Cascade** |
+| `User` | `Prescription`, `ActivityLog`, `Assistant` (both sides), `Chamber`, `OtherCertificate`, `PrescriptionTemplate`, `PrescriptionLayout`, `PrescriptionDraft`, `RefreshToken`, `Ward`, `IpdTeamMember`, `PatientChatMessage`, `PatientSupervisor`, `PatientNoteEntry`, `PatientNoteShare`, all `Doctor*` tables (`DoctorPointScore` too), `SupervisedDraft`, `PatientAccessGrant`, `PatientAccessCode` | **Cascade** |
 | `User` | `Patient.doctorId` | **SetNull** — the patient and their history survive |
-| `Patient` | `Prescription`, `PatientChatMessage`, `PatientSupervisor`, `SupervisedDraft`, `DoctorPatientNote`, `PatientDrugSafety`, `PatientFile`, `PatientAccessGrant`, `PatientAccessCode` | **Cascade** |
+| `Patient` | `Prescription`, `PatientChatMessage`, `PatientSupervisor`, `SupervisedDraft`, `DoctorPatientNote`, `PatientNoteEntry`, `PatientNoteShare`, `PatientDrugSafety`, `PatientFile`, `PatientAccessGrant`, `PatientAccessCode` | **Cascade** |
 | `Patient` | `OpdVisit.patientId`, `IpdAdmission.patientId` | **SetNull** |
 | `Ward` | `IpdTeamMember` | Cascade |
 | `Ward` | `IpdAdmission.wardId` | SetNull |
@@ -534,6 +536,7 @@ Whether a file has been applied to the shared database is **not recorded in the 
 | `manual-activity-imageurl.sql` | `ActivityLog.imageUrl` |
 | `manual-activity-log.sql` | `ActivityLog` table + `(doctorId, createdAt)` index |
 | `manual-doctor-patient-note.sql` | `DoctorPatientNote` table (private note per user and patient) |
+| `manual-patient-note-entries.sql` | `PatientNoteEntry` and `PatientNoteShare` (dated entries, sharing per user) |
 | `manual-doctor-phrase-habit.sql` | `DoctorPhraseHabit` table |
 | `manual-drug-advice.sql` | `DoctorDrugAdvice` table (the ℞ pad's ••• advice) |
 | `manual-drug-history.sql` | `Patient.drugHistory` |

@@ -30,12 +30,22 @@ ${scope} ${SELECTOR} ${SELECTOR} { border-bottom: none; padding: 0; }
 ${scope} ${SELECTOR} ${SELECTOR}::before { content: none; }`;
 }
 
-/** The sensitive run (up to, not including, `root`) that `node` sits in. */
+/** The sensitive run (up to, not including, `root`) that `node` sits in: the
+ *  OUTERMOST one. Text pasted into a run arrives in a mark of its own, so there
+ *  can be one inside another, and leaving the inner one is not leaving the run. */
 export function sensitiveRun(node: Node, root: Node): HTMLElement | null {
+  let run: HTMLElement | null = null;
   for (let n: Node | null = node; n && n !== root; n = n.parentNode) {
-    if (n.nodeType === 1 && (n as Element).matches(SELECTOR)) return n as HTMLElement;
+    if (n.nodeType === 1 && (n as Element).matches(SELECTOR)) run = n as HTMLElement;
   }
-  return null;
+  return run;
+}
+
+/** True when any visible character INSIDE the range is marked sensitive. */
+export function rangeHoldsSensitive(range: Range): boolean {
+  const mark = (n: Node | null) => (n?.nodeType === 1 ? (n as Element) : n?.parentElement)?.closest(SELECTOR);
+  const marks = mark(range.commonAncestorContainer) ? [range.cloneContents()] : [...range.cloneContents().querySelectorAll(SELECTOR)];
+  return marks.some((m) => (m.textContent ?? "").replace(/\u200b/g, "").trim() !== "");
 }
 
 /** True when every non-empty text node the range touches is marked sensitive. */

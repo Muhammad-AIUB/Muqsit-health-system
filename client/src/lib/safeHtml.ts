@@ -107,9 +107,38 @@ function cleanNode(node: Node, doc: Document, opts: SanitizeOptions): Node | nul
   return out;
 }
 
+// One comment or one tag, quoted attribute values included. The same scan as the
+// server's (server/src/patient-notes/without-sensitive.ts): change one, change both.
+const TOKEN = /<!--[\s\S]*?(?:-->|$)|<\/?[a-z](?:=\s*"[^"]*(?:"|$)|=\s*'[^']*(?:'|$)|[^>])*(?:>|$)/gi;
+
+/**
+ * ⚕️ The note with no link left INSIDE a sensitive mark (its words stay).
+ *
+ * The mark is itself a link, and HTML cannot write a link inside a link: read
+ * back, the inner one closes the mark, and every word after it is ordinary text.
+ * The page can hold one all the same (a paste makes it), so it looked marked
+ * until the note was opened again, and the next save kept it unmarked. Used
+ * before a note is written and before one is read, because notes stored that
+ * way exist; it works on the text, since parsing is what loses the mark.
+ */
+export function wholeMarks(html: string): string {
+  if (!/mhs-sensitive/i.test(html)) return html;
+  let depth = 0; // links open since the mark began; 0 = outside a mark
+  return html.replace(TOKEN, (tag) => {
+    if (!/^<\/?a[\s/>]/i.test(tag)) return tag;
+    if (tag[1] === "/") {
+      if (depth > 0) depth -= 1;
+      return depth > 0 ? "" : tag;
+    }
+    if (depth === 0 && !tag.includes(`href="${SENSITIVE_MARK_HREF}"`)) return tag;
+    depth += 1;
+    return depth > 1 ? "" : tag;
+  });
+}
+
 export function sanitizeHtml(html: string, opts: SanitizeOptions = {}): string {
   if (!html) return "";
-  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  const doc = new DOMParser().parseFromString(`<body>${wholeMarks(html)}</body>`, "text/html");
   const out = doc.createElement("div");
   [...doc.body.childNodes].forEach((c) => {
     const n = cleanNode(c, doc, opts);

@@ -120,6 +120,8 @@ model User {
   drugAdvice DoctorDrugAdvice[]
   // Private notes this user wrote about patients — theirs alone.
   personalNotes DoctorPatientNote[]
+  noteEntries   PatientNoteEntry[]
+  noteShares    PatientNoteShare[]
   revisionNote  DoctorRevisionNote?
   // The unprinted visits this doctor's practice is writing for patients it
   // SUPERVISES (another practice's) — see SupervisedDraft.
@@ -490,6 +492,8 @@ model Patient {
   supervisedDrafts SupervisedDraft[]
   noteSharing PatientNoteSharing?
   personalNotes DoctorPatientNote[]
+  noteEntries   PatientNoteEntry[]
+  noteShares    PatientNoteShare[]
   drugSafety    PatientDrugSafety[]
   // Practices that opened this patient with the patient's own code.
   accessGrants  PatientAccessGrant[]
@@ -974,6 +978,39 @@ model PatientNoteSharing {
   patient         Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
   enabledByUserId String
   updatedAt       DateTime @default(now()) @updatedAt
+}
+
+/// One piece of writing in "My Personal Note", stamped with who and when
+/// (physician's sheet, 30/12/2026). `DoctorPatientNote.html` holds what was
+/// written before entries existed and is still edited in place. `anonymous` is
+/// set when the entry is first written and never changed: another user is then
+/// sent no name and no time. `id` is made by the browser, so a repeated send is
+/// one entry. `manual-patient-note-entries.sql`.
+model PatientNoteEntry {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  html      String
+  anonymous Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([patientId, userId])
+}
+
+/// A user's own tick "share my note for this patient". Another user's writing
+/// is shown only when both have a row (physician, 30/12/2026). Replaces the one
+/// flag per patient of `PatientNoteSharing`, whose table stays, unread.
+model PatientNoteShare {
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([patientId, userId])
 }
 
 /// "Revision Notes" (physician's sheet, 18/10/2026, item 4): ONE notebook per

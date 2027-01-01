@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayMonth, dayMonthYear, stamp } from "./stamp";
+import { dayMonth, dayMonthYear, stamp, noteStamp } from "./stamp";
 
 // Built from local parts and passed through an ISO string, as the server's
 // timestamps arrive — so the expectation holds in any time zone the suite runs in.
@@ -47,5 +47,12 @@ describe("stamp — a moment the system recorded, written the same on every mach
       expect(dayMonthYear(bad)).toBe("");
       expect(stamp(bad)).toBe("");
     }
+  });
+});
+
+describe("noteStamp — the head of a note entry, as the physician wrote it (30/12/2026)", () => {
+  it("writes the day with two digits and 4 in the morning as 4:00, 4 in the afternoon as 16:00", () => {
+    expect(noteStamp(new Date(2027, 0, 1, 4, 0).toISOString())).toBe("01 Jan 2027 / 4:00");
+    expect(noteStamp(new Date(2026, 11, 30, 16, 0).toISOString())).toBe("30 Dec 2026 / 16:00");
   });
 });

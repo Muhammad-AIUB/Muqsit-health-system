@@ -6,7 +6,8 @@ const MARK = /mhs-sensitive/i;
 // value only after `=`, as in a browser: pasted markup holds stray ones, and
 // reading on from those lost words nobody had marked. Every branch may
 // also end at the end of the text, so a match never fails half-way: the scan
-// stays linear however broken the markup is.
+// stays linear however broken the markup is. The client's `wholeMarks`
+// (client/src/lib/safeHtml.ts) scans with a copy of this: change one, change both.
 const TOKEN =
   /<!--[\s\S]*?(?:-->|$)|<\/?[a-z](?:=\s*"[^"]*(?:"|$)|=\s*'[^']*(?:'|$)|[^>])*(?:>|$)/gi;
 

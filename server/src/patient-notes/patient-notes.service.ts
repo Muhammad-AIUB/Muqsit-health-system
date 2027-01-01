@@ -1,9 +1,18 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { describeError } from '../errors/safe-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { PatientsService } from '../patients/patients.service';
-import { PatientInfoDto, SavePatientNoteDto } from './dto/patient-note.dto';
+import {
+  PatientInfoDto,
+  SaveNoteEntryDto,
+  SavePatientNoteDto,
+} from './dto/patient-note.dto';
 import { withoutSensitive } from './without-sensitive';
 
 export interface PatientNoteView {
@@ -12,21 +21,42 @@ export interface PatientNoteView {
   updatedAt: Date;
 }
 
-/** Another user's note, shown only while the patient's notes are shared. */
-export interface SharedNoteView {
-  authorId: string;
-  authorName: string;
+/** One piece of writing as the CALLER may read it. */
+export interface NoteBlock {
+  /** The entry's id; `earlier…` for a note written before entries. */
+  id: string;
+  mine: boolean;
+  /** Written before entries existed: saved through `PUT /:patientId`. */
+  earlier: boolean;
+  anonymous: boolean;
+  /** Both null for an anonymous entry: what is not shown is not sent. */
+  authorName: string | null;
+  writtenAt: Date | null;
   html: string;
-  updatedAt: Date;
 }
 
 export interface PatientNotesBundle {
   note: PatientNoteView | null;
-  /** The patient's notes are open to everyone who can reach the patient. */
+  /** The CALLER has ticked sharing for this patient. */
   shared: boolean;
-  /** Other users' notes — always empty unless `shared`. */
-  others: SharedNoteView[];
+  /** Oldest first. */
+  blocks: NoteBlock[];
 }
+
+/** Anything left to read once the sensitive text is out of it. */
+const hasWords = (html: string) =>
+  html.replace(/<[^>]*>|&nbsp;|[\s\u00a0\u200b]/g, '') !== '';
+
+const details = (p: PatientInfoDto) =>
+  ({
+    name: p.name ?? '',
+    age: p.age ?? '',
+    sex: p.sex ?? '',
+    address: p.address ?? '',
+    mobile: p.mobile ?? '',
+  }) as unknown as Prisma.InputJsonValue;
+
+const AUTHOR = { select: { name: true, displayName: true } } as const;
 
 /**
  * ⚕️ "My Personal Note for This Patient" — private to the SIGNED-IN USER.
@@ -79,12 +109,12 @@ export class PatientNotesService implements OnModuleInit {
   }
 
   /**
-   * The caller's own note PLUS, only while the patient is shared, every other
-   * user's note on that patient, WITHOUT the text its author marked sensitive
-   * (`withoutSensitive`: it must not leave the server). Reaching the patient (`patients.get`) is the
-   * only door — a note of a patient the caller cannot reach is never returned.
-   * A missing sharing table must not break the private note: it reads as "not
-   * shared" (the migration is applied by hand).
+   * The caller's own note and entries, and — only for a user who has ticked
+   * sharing — the writing of every OTHER user who has ticked it too, WITHOUT
+   * the text its author marked sensitive (`withoutSensitive`: it must not leave
+   * the server) and, for an anonymous entry, without name or time. Reaching the
+   * patient (`patients.get`) is the only door. A missing sharing table must not
+   * break the private note: it reads as "not shared".
    */
   async bundle(
     userId: string,
@@ -92,41 +122,131 @@ export class PatientNotesService implements OnModuleInit {
     patientId: string,
   ): Promise<PatientNotesBundle> {
     const note = await this.get(userId, workstationDoctorId, patientId);
-    let shared = false;
+    let sharers: string[] = [];
     try {
-      shared = !!(await this.prisma.patientNoteSharing.findUnique({
+      const rows = await this.prisma.patientNoteShare.findMany({
         where: { patientId },
-        select: { patientId: true },
-      }));
+        select: { userId: true },
+      });
+      sharers = rows.map((r) => r.userId);
     } catch (e) {
       this.log.error(
-        `PatientNoteSharing unreadable — notes stay private. Apply manual-patient-note-sharing.sql. Cause: ${describeError(e)}`,
+        `PatientNoteShare unreadable — notes stay private. Apply manual-patient-note-entries.sql. Cause: ${describeError(e)}`,
       );
     }
-    if (!shared) return { note, shared: false, others: [] };
-    const rows = await this.prisma.doctorPatientNote.findMany({
-      where: { patientId, userId: { not: userId }, NOT: { html: '' } },
-      orderBy: { updatedAt: 'desc' },
-      select: {
-        userId: true,
-        html: true,
-        updatedAt: true,
-        user: { select: { name: true, displayName: true } },
-      },
+    const shared = sharers.includes(userId);
+    const authors = shared ? sharers : [userId];
+    const [earlier, entries] = await Promise.all([
+      this.prisma.doctorPatientNote.findMany({
+        where: { patientId, userId: { in: authors }, NOT: { html: '' } },
+        select: { userId: true, html: true, updatedAt: true, user: AUTHOR },
+      }),
+      this.prisma.patientNoteEntry.findMany({
+        where: { patientId, userId: { in: authors }, NOT: { html: '' } },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: {
+          id: true,
+          userId: true,
+          html: true,
+          anonymous: true,
+          createdAt: true,
+          user: AUTHOR,
+        },
+      }),
+    ]);
+    const all = [
+      ...earlier.map((r, i) => ({
+        ...r,
+        id: r.userId === userId ? 'earlier' : `earlier-${i}`,
+        earlier: true,
+        anonymous: false,
+        at: r.updatedAt,
+      })),
+      ...entries.map((r) => ({ ...r, earlier: false, at: r.createdAt })),
+    ].sort((x, y) => x.at.getTime() - y.at.getTime());
+    const blocks: NoteBlock[] = [];
+    for (const r of all) {
+      const mine = r.userId === userId;
+      const html = mine ? r.html : withoutSensitive(r.html);
+      if (!mine && !hasWords(html)) continue;
+      blocks.push({
+        id: r.id,
+        mine,
+        earlier: r.earlier,
+        anonymous: r.anonymous,
+        authorName: r.anonymous ? null : r.user.displayName || r.user.name,
+        writtenAt: r.anonymous ? null : r.at,
+        html,
+      });
+    }
+    return { note, shared, blocks };
+  }
+
+  /**
+   * A new entry, or a change to the caller's own. Keyed by the id the browser
+   * made, so a send repeated after a lost answer is one entry. Another user's
+   * id, or an id of another patient, is "not found": nothing says it exists.
+   */
+  async saveEntry(
+    userId: string,
+    workstationDoctorId: string,
+    patientId: string,
+    entryId: string,
+    dto: SaveNoteEntryDto,
+  ): Promise<NoteBlock> {
+    await this.patients.get(workstationDoctorId, patientId);
+    const found = () =>
+      this.prisma.patientNoteEntry.findUnique({
+        where: { id: entryId },
+        select: { userId: true, patientId: true },
+      });
+    let row = await found();
+    if (!row) {
+      // The patient's details are kept from the first thing this user writes
+      // here; an existing note is left exactly as it is.
+      await this.prisma.doctorPatientNote.upsert({
+        where: { userId_patientId: { userId, patientId } },
+        create: { userId, patientId, patientInfo: details(dto.patientInfo) },
+        update: {},
+      });
+      try {
+        await this.prisma.patientNoteEntry.create({
+          data: {
+            id: entryId,
+            userId,
+            patientId,
+            html: dto.html,
+            anonymous: dto.anonymous === true,
+          },
+        });
+      } catch (e) {
+        // The same send, arriving twice at once: the other one made the row.
+        if ((e as { code?: string }).code !== 'P2002') throw e;
+      }
+      row = await found();
+    }
+    if (!row || row.userId !== userId || row.patientId !== patientId) {
+      throw new NotFoundException('Note entry not found');
+    }
+    const saved = await this.prisma.patientNoteEntry.update({
+      where: { id: entryId },
+      data: { html: dto.html },
+      select: { html: true, anonymous: true, createdAt: true, user: AUTHOR },
     });
     return {
-      note,
-      shared: true,
-      others: rows.map((r) => ({
-        authorId: r.userId,
-        authorName: r.user.displayName || r.user.name,
-        html: withoutSensitive(r.html),
-        updatedAt: r.updatedAt,
-      })),
+      id: entryId,
+      mine: true,
+      earlier: false,
+      anonymous: saved.anonymous,
+      authorName: saved.anonymous
+        ? null
+        : saved.user.displayName || saved.user.name,
+      writtenAt: saved.anonymous ? null : saved.createdAt,
+      html: saved.html,
     };
   }
 
-  /** Turn sharing on or off for the patient. Reaching the patient is the gate. */
+  /** The caller's own tick, on or off. Reaching the patient is the gate. */
   async setSharing(
     userId: string,
     workstationDoctorId: string,
@@ -135,13 +255,15 @@ export class PatientNotesService implements OnModuleInit {
   ): Promise<{ shared: boolean }> {
     await this.patients.get(workstationDoctorId, patientId);
     if (shared) {
-      await this.prisma.patientNoteSharing.upsert({
-        where: { patientId },
-        create: { patientId, enabledByUserId: userId },
-        update: { enabledByUserId: userId },
+      await this.prisma.patientNoteShare.upsert({
+        where: { patientId_userId: { patientId, userId } },
+        create: { patientId, userId },
+        update: {},
       });
     } else {
-      await this.prisma.patientNoteSharing.deleteMany({ where: { patientId } });
+      await this.prisma.patientNoteShare.deleteMany({
+        where: { patientId, userId },
+      });
     }
     return { shared };
   }
@@ -153,19 +275,12 @@ export class PatientNotesService implements OnModuleInit {
     dto: SavePatientNoteDto,
   ): Promise<PatientNoteView> {
     await this.patients.get(workstationDoctorId, patientId);
-    const info: PatientInfoDto = {
-      name: dto.patientInfo.name ?? '',
-      age: dto.patientInfo.age ?? '',
-      sex: dto.patientInfo.sex ?? '',
-      address: dto.patientInfo.address ?? '',
-      mobile: dto.patientInfo.mobile ?? '',
-    };
     const row = await this.prisma.doctorPatientNote.upsert({
       where: { userId_patientId: { userId, patientId } },
       create: {
         userId,
         patientId,
-        patientInfo: info as unknown as Prisma.InputJsonValue,
+        patientInfo: details(dto.patientInfo),
         html: dto.html,
       },
       // The patient details stay as they were at the first save.

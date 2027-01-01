@@ -701,9 +701,10 @@ user.**
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/patient-notes/:patientId` | `{ note: { patientInfo, html, updatedAt } \| null, shared, others: [{ authorId, authorName, html, updatedAt }] }` — the CALLER's own note; `others` is non-empty only while the patient is `shared`, and its `html` comes without the text its author marked sensitive (removed on the server). |
-| PUT | `/patient-notes/:patientId/sharing` | `{ shared: boolean }` → `{ shared }` — the "Make my personal note available for all doctor for this patient" tick (12/12/2026). Any user who reaches the patient may switch it; it is per PATIENT, not per note. Table `PatientNoteSharing`, `manual-patient-note-sharing.sql` (applied; checked 23/12/2026). |
-| PUT | `/patient-notes/:patientId` | `SavePatientNoteDto { html (≤200k), patientInfo { name?, age?, sex?, address?, mobile? } }` — upsert. `patientInfo` is stored only when the note is first created; later saves change `html` only. |
+| GET | `/patient-notes/:patientId` | `{ note: { patientInfo, html, updatedAt } \| null, shared, blocks: [{ id, mine, earlier, anonymous, authorName, writtenAt, html }] }`, oldest first. `shared` is the CALLER's own tick. Another user's writing is included only while BOTH have ticked; its `html` comes without the text marked sensitive (removed on the server), and an entry left with no words is not sent. An anonymous entry has `authorName` and `writtenAt` null. `earlier` = the note written before entries (`note.html`). |
+| PUT | `/patient-notes/:patientId/sharing` | `{ shared: boolean }` → `{ shared }` — the CALLER's own tick for this patient (physician, 30/12/2026). Table `PatientNoteShare`, `manual-patient-note-entries.sql`. |
+| PUT | `/patient-notes/:patientId/entries/:entryId` | `SaveNoteEntryDto { html (≤200k), anonymous?, patientInfo }` → one block. `entryId` is a UUID made by the browser, so a repeated send is one entry. Creates it, or changes the caller's own `html`; `anonymous` and the time are set at creation only. Another user's id or another patient's is `404`. Table `PatientNoteEntry`. |
+| PUT | `/patient-notes/:patientId` | `SavePatientNoteDto { html (≤200k), patientInfo { name?, age?, sex?, address?, mobile? } }` — upsert of the note written before entries (still edited in place). `patientInfo` is stored only when the row is first created. |
 
 ⚠️ The note is keyed by `@CurrentUser().id`, **never** `@WorkstationDoctorId()`:
 an assistant or supervising doctor reads and writes their own note, never the
@@ -755,6 +756,8 @@ parameter) is answered as before; its cross-tab read is not covered.
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/medicines/search?q=` | ≥2 chars, max 10 hits |
+| GET | `/medicines/generics?q=` | the ℞ pad's `#para`: `string[]`, each generic whose name holds `q` once, those starting with it first, ≤20 |
+| GET | `/medicines/brands?generic=&company=` | `#generic#company`: brands of EXACTLY that generic (case ignored) whose company holds `company`, ≤100; `[]` unless both are given |
 | POST | `/medicines/by-brand` | `{ words: string[] }` (≤100, each ≤100 chars) → the chart's rows for those brands; a read, `200` |
 
 `search` → `{ id, brandName, genericName, dosageForm, strength, company, priceRaw }[]`,

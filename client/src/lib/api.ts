@@ -433,6 +433,11 @@ export interface MedicineHit {
 export const medicinesApi = {
   search: (q: string) =>
     apiFetch<MedicineHit[]>(`/medicines/search?q=${encodeURIComponent(q)}`),
+  /** `#para`: the generics whose name holds this. */
+  generics: (q: string) => apiFetch<string[]>(`/medicines/generics?q=${encodeURIComponent(q)}`),
+  /** `#generic#company`: that exact generic's brands of the company. */
+  brands: (generic: string, company: string) =>
+    apiFetch<MedicineHit[]>(`/medicines/brands?generic=${encodeURIComponent(generic)}&company=${encodeURIComponent(company)}`),
   /** The medicine chart's rows for these brand words — `{ rows }`, read by `lib/monthlyCost.ts#readChartRows`, never trusted. */
   byBrand: (words: string[], abort?: AbortSignal) =>
     apiFetch<unknown>("/medicines/by-brand", { method: "POST", body: JSON.stringify({ words: words }), signal: abort }),
@@ -525,13 +530,26 @@ export interface PatientNote {
   html: string;
   updatedAt: string;
 }
-/** Another doctor's note on the patient — present only while the patient's notes are shared. */
-export interface SharedPatientNote { authorId: string; authorName: string; html: string; updatedAt: string }
-export interface PatientNotesBundle { note: PatientNote | null; shared: boolean; others: SharedPatientNote[] }
+/** One piece of writing on the patient, as the caller may read it. */
+export interface PatientNoteBlock {
+  id: string;
+  mine: boolean;
+  /** Written before entries existed: saved through `save`. */
+  earlier: boolean;
+  anonymous: boolean;
+  /** Both null for an anonymous entry: the server does not send them. */
+  authorName: string | null;
+  writtenAt: string | null;
+  html: string;
+}
+export interface PatientNotesBundle { note: PatientNote | null; shared: boolean; blocks: PatientNoteBlock[] }
 export const patientNotesApi = {
-  /** The caller's own note, whether the patient's notes are shared, and (if so) the others' notes. */
+  /** What the caller may read, oldest first, and whether the caller has ticked sharing. */
   bundle: (patientId: string) =>
-    apiFetch<PatientNotesBundle>(`/patient-notes/${encodeURIComponent(patientId)}`).then((r) => ({ note: r.note ?? null, shared: r.shared === true, others: Array.isArray(r.others) ? r.others : [] })),
+    apiFetch<PatientNotesBundle>(`/patient-notes/${encodeURIComponent(patientId)}`).then((r) => ({ note: r.note ?? null, shared: r.shared === true, blocks: Array.isArray(r.blocks) ? r.blocks : [] })),
+  /** A new entry, or a change to one of the caller's own. The id is the browser's: sent twice, it is one entry. */
+  saveEntry: (patientId: string, entryId: string, input: { html: string; anonymous: boolean; patientInfo: PatientNoteInfo }) =>
+    apiFetch<PatientNoteBlock>(`/patient-notes/${encodeURIComponent(patientId)}/entries/${encodeURIComponent(entryId)}`, { method: "PUT", body: JSON.stringify(input) }),
   setSharing: (patientId: string, shared: boolean) =>
     apiFetch<{ shared: boolean }>(`/patient-notes/${encodeURIComponent(patientId)}/sharing`, { method: "PUT", body: JSON.stringify({ shared }) }),
   save: (patientId: string, input: { html: string; patientInfo: PatientNoteInfo }) =>

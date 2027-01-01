@@ -7,9 +7,11 @@ import { tell } from "@/lib/dialogs";
 import { ApiError, uploadImage } from "@/lib/api";
 import { IMAGE_ACCEPT } from "@/lib/imageFormats";
 import { highlightedRun, rangeIsHighlighted } from "@/lib/highlight";
-import { SENSITIVE_HREF, rangeIsSensitive, sensitiveCss, sensitiveRun } from "@/lib/sensitive";
+import { wholeMarks } from "@/lib/safeHtml";
+import { SENSITIVE_HREF, rangeHoldsSensitive, rangeIsSensitive, sensitiveCss, sensitiveRun } from "@/lib/sensitive";
+import { inlinePaste } from "@/lib/sensitivePaste";
 
-const HIGHLIGHT = "#FFF176";
+export const HIGHLIGHT = "#FFF176";
 
 // Font list mirroring Microsoft Word's font menu (theme fonts + the standard
 // Windows/Office font set). Label is what shows in the dropdown; value is the
@@ -68,8 +70,15 @@ const RichTextEditor = forwardRef<
     /** Offer "Sensitive information": text typed while it is on (or a
      *  selection it is pressed on) is marked, so it can be left off a print. */
     sensitive?: boolean;
+    /** A control of the caller's own, at the end of the formatting buttons. */
+    toolbarExtra?: React.ReactNode;
+  /** Drawn inside the editor's frame, over and under what is being written. */
+  above?: React.ReactNode;
+  below?: React.ReactNode;
+    /** The writing surface's colour, where the text is marked as a whole. */
+    surface?: string;
   }
->(function RichTextEditor({ value, onChange, minHeight = 200, placeholder = "Start typing…", allowImages = true, highlight = false, sensitive = false }, handleRef) {
+>(function RichTextEditor({ value, onChange, minHeight = 200, placeholder = "Start typing…", allowImages = true, highlight = false, sensitive = false, toolbarExtra, above, below, surface = PAPER.background }, handleRef) {
   const ref = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [empty, setEmpty] = useState(true);
@@ -80,14 +89,16 @@ const RichTextEditor = forwardRef<
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (document.activeElement !== el && el.innerHTML !== value) {
-      el.innerHTML = value || "";
+    // ⚕️ `wholeMarks` on the way in and on the way out (`sync`): a link inside a
+    // sensitive mark ends the mark as soon as the note is read back.
+    if (document.activeElement !== el && wholeMarks(el.innerHTML) !== value) {
+      el.innerHTML = wholeMarks(value || "");
     }
     setEmpty(isBlank(el.innerHTML));
   }, [value]);
 
   const sync = () => {
-    const html = ref.current?.innerHTML ?? "";
+    const html = wholeMarks(ref.current?.innerHTML ?? "");
     setEmpty(isBlank(html));
     onChange(html);
   };
@@ -223,6 +234,8 @@ const RichTextEditor = forwardRef<
     // run around the selection.
     const unmark = rangeIsSensitive(range, el);
     document.execCommand(unmark ? "unlink" : "createLink", false, unmark ? undefined : SENSITIVE_HREF);
+    // A mark inside another (text pasted into a run) is taken off one layer at a time.
+    for (let i = 0; unmark && i < 5 && sel.rangeCount && rangeHoldsSensitive(sel.getRangeAt(0)); i++) document.execCommand("unlink");
     setInSensitive(!unmark);
     el.focus();
     sync();
@@ -238,6 +251,37 @@ const RichTextEditor = forwardRef<
     document.execCommand("insertLineBreak");
     sync();
   };
+
+  // ⚕️ Pasted or dropped into a sensitive run, text is put there by us, in a
+  // mark of its own: left to Chrome it lands beside the mark, or ends it (see
+  // lib/sensitivePaste.ts). Outside a run nothing changes. A native listener:
+  // React's onBeforeInput is another event, without the input's type.
+  useEffect(() => {
+    const el = ref.current;
+    if (!sensitive || !el) return;
+    const onBeforeInput = (e: InputEvent) => {
+      if ((e.inputType !== "insertFromPaste" && e.inputType !== "insertFromDrop") || !e.dataTransfer) return;
+      const sel = window.getSelection();
+      if (!sel?.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      if (!el.contains(range.commonAncestorContainer)) return;
+      const marked = sensitiveRun(range.startContainer, el) || sensitiveRun(range.endContainer, el)
+        || (!range.collapsed && rangeIsSensitive(range, el));
+      if (!marked) return;
+      e.preventDefault();
+      const html = inlinePaste(e.dataTransfer.getData("text/html"), e.dataTransfer.getData("text/plain"));
+      if (!html) return;
+      // Ends in a zero-width space with the caret before it, so that what is
+      // typed next is inside the mark too (as in toggleSensitive).
+      document.execCommand("insertHTML", false, `<a href="${SENSITIVE_HREF}">${html}\u200b</a>`);
+      const at = sel.rangeCount ? sel.getRangeAt(0) : null;
+      if (at?.startContainer.nodeType === 3 && at.startContainer.textContent?.[at.startOffset - 1] === "\u200b") {
+        sel.collapse(at.startContainer, at.startOffset - 1);
+      }
+    };
+    el.addEventListener("beforeinput", onBeforeInput);
+    return () => el.removeEventListener("beforeinput", onBeforeInput);
+  }, [sensitive]);
 
   const applyColor = (color: string) => {
     restoreSelection();
@@ -309,9 +353,10 @@ const RichTextEditor = forwardRef<
   }));
 
   return (
-    <div style={{ border: `0.5px solid ${C.n[200]}`, borderRadius: 10, overflow: "hidden", background: C.n[0] }}>
-      {/* Toolbar */}
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, padding: 6, borderBottom: `0.5px solid ${C.n[200]}`, background: C.n[50] }}>
+    <div style={{ border: `0.5px solid ${C.n[200]}`, borderRadius: 10, overflow: above ? "clip" : "hidden", background: C.n[0] }}>
+      {/* Toolbar. With writing above the editor it stays in sight while the
+          page under it scrolls (`clip`, not `hidden`, or it cannot stick). */}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, padding: 6, borderBottom: `0.5px solid ${C.n[200]}`, background: C.n[50], ...(above ? { position: "sticky" as const, top: -12, zIndex: 2 } : null) }}>
         <select
           onChange={(e) => { if (e.target.value) exec("fontName", e.target.value); e.target.selectedIndex = 0; }}
           defaultValue=""
@@ -364,6 +409,7 @@ const RichTextEditor = forwardRef<
             🔒 Sensitive information
           </button>
         )}
+        {toolbarExtra}
         {allowImages && <Sep />}
         {allowImages && <button
           title="Insert image"
@@ -376,9 +422,11 @@ const RichTextEditor = forwardRef<
         {allowImages && <input ref={imageInputRef} type="file" accept={IMAGE_ACCEPT} style={{ display: "none" }} onChange={onPickImage} />}
       </div>
 
+      {/* Read-only writing that shares this box (the personal note). */}
+      {above}
       {/* Editable surface — paper in both modes (theme PAPER): the text colours
           offered above are for white paper, and this prints on it. */}
-      <div style={{ position: "relative", background: PAPER.background }}>
+      <div style={{ position: "relative", background: surface }}>
         {empty && (
           <div style={{ position: "absolute", top: 12, left: 14, color: PAPER.muted, fontSize: 13, pointerEvents: "none" }}>
             {placeholder}
@@ -406,6 +454,7 @@ const RichTextEditor = forwardRef<
           }}
         />
       </div>
+      {below}
     </div>
   );
 });

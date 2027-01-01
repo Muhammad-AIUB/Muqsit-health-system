@@ -4,6 +4,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import { C, font } from "@/theme";
 import { shadowMenu, shadowCard } from "@/theme/styles";
 import { useMedicineSearch } from "@/hooks/useMedicineSearch";
+import { useHashSearch } from "@/hooks/useHashSearch";
 import { useRxHabits } from "@/hooks/useRxHabits";
 import { useDoctorPhrases } from "@/hooks/useDoctorPhrases";
 import { rxSuggestReady } from "@/lib/rxSuggest";
@@ -341,7 +342,11 @@ export default function MedicinePad({ rows, setRows, minHeight, maxHeight, noteT
   const foodRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
   const durRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
 
-  const acQuery = acRow != null ? rows[acRow]?.drug ?? "" : "";
+  const typedLine = acRow != null ? rows[acRow]?.drug ?? "" : "";
+  // `#para` / `#generic#company` has a list of its own; nothing else is asked
+  // about such a line.
+  const hash = useHashSearch(acRow != null && rows[acRow]?.continuation ? "" : typedLine);
+  const acQuery = typedLine.startsWith("#") ? "" : typedLine;
 
   // Keep the open dropdown pinned to its row. `capture` catches the pad's own
   // scroll box as well as the page's — a fixed list left behind by a scroll
@@ -393,7 +398,7 @@ export default function MedicinePad({ rows, setRows, minHeight, maxHeight, noteT
     acRow !== null && !!rows[acRow] && !rows[acRow].isMedicine && !rows[acRow].continuation;
   const { phrases: notePhrases } = useDoctorPhrases(
     "rxNote",
-    acRow !== null ? (rows[acRow]?.drug ?? "") : "",
+    acQuery,
     showHabits && noteRowActive && rxSuggestReady(acQuery),
   );
 
@@ -742,7 +747,7 @@ export default function MedicinePad({ rows, setRows, minHeight, maxHeight, noteT
                   </button>
                 )}
 
-                {!isCont && acRow === idx && (acItems.length > 0 || visibleHabitGroups.length > 0 || (notePhrases.length > 0 && !row.isMedicine) || (looksLikeMedicine(row.drug) && !row.isMedicine)) && (
+                {!isCont && acRow === idx && (hash.mode !== null || acItems.length > 0 || visibleHabitGroups.length > 0 || (notePhrases.length > 0 && !row.isMedicine) || (looksLikeMedicine(row.drug) && !row.isMedicine)) && (
                   <div style={{ position: "fixed", top: acPos?.top, bottom: acPos?.bottom, left: acPos?.left ?? 0, visibility: acPos ? "visible" : "hidden", minWidth: 200, maxWidth: acMaxW, background: C.n[0], border: `1px solid ${C.n[300]}`, borderRadius: 10, boxShadow: shadowMenu, zIndex: 50, maxHeight: acPos?.maxHeight ?? 320, overflowY: "auto" }}>
                     {/* "Your usual" — this doctor's own past instructions for the
                         medicine being typed. Renders NOTHING when there are none:
@@ -851,7 +856,24 @@ export default function MedicinePad({ rows, setRows, minHeight, maxHeight, noteT
                         </span>
                       </button>
                     )}
-                    {acItems.map((m, mi) => (
+                    {hash.mode === "generic" && hash.generics.map((g, gi) => (
+                      <button
+                        key={g}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          updateRow(idx, { drug: `#${g}`, isMedicine: false, generic: undefined, fromHabit: undefined });
+                        }}
+                        style={{ display: "block", width: "100%", textAlign: "left", padding: "9px 14px", border: "none", borderTop: gi === 0 ? "none" : `0.5px solid ${C.n[100]}`, background: C.n[0], cursor: "pointer", fontFamily: font, fontSize: 13, color: C.n[900] }}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = C.pri[50])}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = C.n[0])}
+                      >
+                        {g}
+                      </button>
+                    ))}
+                    {hash.note && (
+                      <div style={{ padding: "7px 14px", fontSize: 11.5, color: C.n[600], borderTop: hash.generics.length || hash.brands.length ? `0.5px solid ${C.n[200]}` : "none" }}>{hash.note}</div>
+                    )}
+                    {(hash.mode === "brand" ? hash.brands : acItems).map((m, mi) => (
                       <button
                         key={m.id}
                         onMouseDown={(e) => {

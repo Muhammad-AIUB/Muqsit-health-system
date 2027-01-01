@@ -55,13 +55,13 @@ Guards: J = `JwtAuthGuard`, W = `WorkstationGuard`, R = `RolesGuard`.
 | `health` | `health` | public | none (`SELECT 1`) | does the database answer: 200 or 503, for an uptime monitor |
 | `ipd` | `ipd` | J W | IpdAdmission, IpdEvent, Patient, Ward | admissions, status, events, photographed analogue order sheets |
 | `mail` | — (no controller) | — | — | `MailService` used by auth/admin |
-| `medicines` | `medicines` | J | raw `medicines` table (`$queryRaw`) | medicine search and by-brand chart lookup |
+| `medicines` | `medicines` | J | raw `medicines` table (`$queryRaw`) | medicine search, `#` generic / company lists, by-brand chart lookup |
 | `mirror` | `mirror` | J | none (in-memory) | SSE device-mirror stream + publish |
 | `opd` | `opd` | J W | OpdVisit, OpdDaySetting, Patient, SupervisedDraft | OPD queue by day: add, move, status, presence, schedule |
 | `patient-chat` | `patients` (`:id/chat`, `:id/supervisors`); `supervised` | J W; `supervised`: J | PatientChatMessage, PatientSupervisor, SupervisedDraft, Patient, User | per-patient team chat, supervising doctors, supervised list |
 | `patient-drug-safety` | `patients/:id/drug-safety` | J W | PatientDrugSafety, ActivityLog | drug hypersensitivity / high-alert entries, soft remove + restore |
 | `patient-files` | `patients/:id/files` | J W | PatientFile, ActivityLog | permission documents and DICOM files, soft removal |
-| `patient-notes` | `patient-notes` | J W | DoctorPatientNote | doctor's personal note per patient |
+| `patient-notes` | `patient-notes` | J W | DoctorPatientNote, PatientNoteEntry, PatientNoteShare | personal note per user and patient, as dated entries |
 | `patients` | `patients` | J W | Patient, Prescription, SupervisedDraft, User | patient CRUD, lookup, link, drug-history append/edit, on-examination |
 | `payments` | `payments`, `payments/return`, `admin/payments` | J W; `payments/return`: public; admin: J R(admin) | Payment, User, SmsWallet, SmsLedger | online payment (EPS): renew the subscription, buy SMS; `subscription.ts` (active / grace / off), `payment-gateway.ts` (the interface), `eps.gateway.ts` |
 | `prescription-draft` | `prescription-draft` | J | PrescriptionDraft | the user's one-slot editor draft |
@@ -85,7 +85,7 @@ Helper files beside services: `opd/dhaka-day.ts`, `opd/pad-stage.ts`, `opd/queue
 - `schema.prisma` — 40 models:
   - Accounts: User, RefreshToken, EmailOtp, OtherCertificate, Assistant.
   - Practice settings: Chamber, PrescriptionLayout, PrescriptionTemplate, PrescriptionDraft, OpdChamber, OpdChamberLayout, OpdDaySetting.
-  - Patient: Patient, PatientChatMessage, PatientSupervisor, SupervisedDraft, PatientDrugSafety, PatientFile, DoctorPatientNote.
+  - Patient: Patient, PatientChatMessage, PatientSupervisor, SupervisedDraft, PatientDrugSafety, PatientFile, DoctorPatientNote, PatientNoteEntry, PatientNoteShare.
   - Visits: OpdVisit, Prescription, PrescriptionItem, IpdAdmission, IpdEvent, Ward, IpdTeamMember.
   - Learned / notes: DoctorRxHabit, DoctorPhraseHabit, DoctorDrugAdvice, DoctorRevisionNote. Audit: ActivityLog.
   - SMS / billing: SmsWallet, SmsLedger, SmsSendJob, PaymentRequest, Payment.
@@ -210,7 +210,7 @@ Settings sections (`SettingsView.tsx`): `profile` → `ProfileSettingsView`, `pa
 | Domain | Hook → API object |
 |---|---|
 | Patients | `usePatients` → `patientsApi` (`/patients`); `usePatientFileAccess` → `patientsApi.get`; `usePatientDrugSafety` → `drugSafetyApi` (`/patients/:id/drug-safety`); `usePreviousDiagnoses` → `prescriptionsApi.listByPatient` |
-| Prescribing | `useMedicineSearch` → `medicinesApi` (`/medicines/search`); `useDrugHistoryGenerics`, `useMonthlyCost` → `medicinesApi.byBrand` (`/medicines/by-brand`); `useRxHabits`, `useBulkMedicines` → `rxHabitsApi` (`/rx-habits`, `/rx-habits/all`); `useDoctorPhrases` → `doctorPhrasesApi`; `useDrugAdvice` → `drugAdviceApi`; `useTemplates` → `templatesApi` (`/prescription-templates`); `usePrescriptionLayout` → `prescriptionLayoutApi`; `useRxAlertInput` (no API: builds alert input from the store) |
+| Prescribing | `useMedicineSearch` → `medicinesApi` (`/medicines/search`); `useHashSearch` → `/medicines/generics`, `/medicines/brands`; `useDrugHistoryGenerics`, `useMonthlyCost` → `medicinesApi.byBrand` (`/medicines/by-brand`); `useRxHabits`, `useBulkMedicines` → `rxHabitsApi` (`/rx-habits`, `/rx-habits/all`); `useDoctorPhrases` → `doctorPhrasesApi`; `useDrugAdvice` → `drugAdviceApi`; `useTemplates` → `templatesApi` (`/prescription-templates`); `usePrescriptionLayout` → `prescriptionLayoutApi`; `useRxAlertInput` (no API: builds alert input from the store) |
 | OPD / IPD | `useOpd` → `opdApi` (`/opd`, schedule, presence, move); `useChambers` → `chambersApi`; `useIpd` → `ipdApi`; `useWards` → `wardsApi` |
 | Team | `useAssistants` → `assistantsApi`; `useWorkstations` → `workstationsApi`; `useChat` → `patientChatApi`; `useActivity` → `activityApi` |
 | Account prefs | `useFieldRecents`, `useInvestigationPrefs` → `usersApi.me/update` (`/users/me`) |
@@ -233,6 +233,8 @@ Central files:
 | `client/src/lib/inert.ts` | `useInert()` |
 | `client/src/lib/permissions.ts` | `PERMISSION_GROUPS` — assistant permission keys (single client source) |
 | `client/src/lib/safeHtml.ts` | allowlist HTML sanitiser |
+| `client/src/lib/newId.ts` | a UUID for what the browser creates (note entries) |
+| `client/src/lib/sensitivePaste.ts` | a paste into sensitive text, as inline HTML its mark can hold |
 | `client/src/lib/dropdownAnchor.ts` | `zoomScale()` and dropdown placement under page zoom |
 
 Feature groups:

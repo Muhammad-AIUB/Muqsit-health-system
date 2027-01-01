@@ -34,17 +34,36 @@ const sensitive = (words: string) => `<a href="mhs-sensitive:1">${words}</a>`;
 const app = vi.hoisted(() => ({
   header: {} as Record<string, unknown>,
   notes: {} as Record<string, unknown>,
-  saves: [] as { patientId: string; html: string; patientInfo: unknown }[],
+  saves: [] as { patientId: string; html: string; patientInfo: unknown; entryId?: string; anonymous?: boolean }[],
+  /** Writing already on the server, after the note written before entries. */
+  blocks: {} as Record<string, unknown[]>,
   hold: false,
+  /** The server stores the entry and its answer never arrives. */
+  loseAnswer: false,
+  shared: false,
   finish: null as null | (() => void),
 }));
 
 vi.mock("@/context/MuqsitContext", () => ({ useMuqsit: () => ({ ...app.header, activeWorkstation: null }) }));
-vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
+vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1", name: "Dr. Made Up", displayName: null } }) }));
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof import("@/lib/api")>()),
   patientNotesApi: {
-    bundle: vi.fn(async (patientId: string) => ({ note: app.notes[patientId] ?? null, shared: false, others: [] })),
+    bundle: vi.fn(async (patientId: string) => {
+      const note = app.notes[patientId] as Note | undefined;
+      const earlier = note?.html ? [{ id: "earlier", mine: true, earlier: true, anonymous: false, authorName: "Dr. Made Up", writtenAt: note.updatedAt, html: note.html }] : [];
+      return { note: note ?? null, shared: app.shared, blocks: [...earlier, ...(app.blocks[patientId] ?? [])] };
+    }),
+    saveEntry: vi.fn((patientId: string, entryId: string, input: { html: string; anonymous: boolean; patientInfo: unknown }) => new Promise((resolve, reject) => {
+      app.saves.push({ patientId, entryId, html: input.html, anonymous: input.anonymous, patientInfo: input.patientInfo });
+      const finish = () => {
+        const block = { id: entryId, mine: true, earlier: false, anonymous: input.anonymous, authorName: input.anonymous ? null : "Dr. Made Up", writtenAt: input.anonymous ? null : "2026-10-12T09:30:00.000Z", html: input.html };
+        const list = (app.blocks[patientId] ?? []) as { id: string }[];
+        app.blocks[patientId] = list.some((b) => b.id === entryId) ? list.map((b) => (b.id === entryId ? block : b)) : [...list, block];
+        if (app.loseAnswer) reject(new Error("connection lost")); else resolve(block);
+      };
+      if (app.hold) app.finish = finish; else finish();
+    })),
     // The server keeps the patient details of the FIRST save, and stores the
     // text as it was sent (server/src/patient-notes).
     save: vi.fn((patientId: string, input: { html: string; patientInfo: unknown }) => new Promise((resolve) => {
@@ -62,7 +81,7 @@ vi.mock("@/lib/api", async (original) => ({
 
 const LABEL = "My Personal Note for This Patient";
 
-beforeEach(() => { app.header = { ...ALPHA }; app.notes = {}; app.saves = []; app.hold = false; app.finish = null; });
+beforeEach(() => { app.header = { ...ALPHA }; app.notes = {}; app.blocks = {}; app.saves = []; app.hold = false; app.loseAnswer = false; app.shared = false; app.finish = null; });
 afterEach(() => { cleanup(); document.querySelectorAll("iframe").forEach((f) => f.remove()); });
 
 const mount = () => {
@@ -109,8 +128,12 @@ const printed = () => {
     win.print = vi.fn();
     win.focus = vi.fn();
     const doc = frame.contentDocument as Document;
+    // The words, and apart from them the head printed over each piece.
+    const words = doc.querySelector(".note")?.cloneNode(true) as HTMLElement | undefined;
+    words?.querySelectorAll(".stamp").forEach((s) => s.remove());
     return {
-      note: doc.querySelector(".note")?.textContent ?? "",
+      note: words?.textContent ?? "",
+      heads: Array.from(doc.querySelectorAll(".stamp")).map((s) => s.textContent ?? ""),
       details: Array.from(doc.querySelectorAll("td")).map((td) => td.textContent ?? ""),
     };
   });
@@ -184,7 +207,7 @@ describe("PersonalNote — what Print prints", () => {
     app.notes.p1 = noteOf(ALPHA, "<p>Prefers evening appointments.</p>");
     mount();
     const panel = await openNote();
-    fireEvent.click(button("Edit"));
+    fireEvent.click(button("✎ Change"));
     type(panel, `<p>Lives alone. ${sensitive("made-up private words")}</p>`);
     fireEvent.click(button(/Print$/));
     // The saved text has nothing sensitive in it; the typed text has.
@@ -201,7 +224,7 @@ describe("PersonalNote — what Print prints", () => {
     app.notes.p1 = noteOf(ALPHA, "<p>Prefers evening appointments.</p>");
     mount();
     const panel = await openNote();
-    fireEvent.click(button("Edit"));
+    fireEvent.click(button("✎ Change"));
     type(panel, "");
     expect(button("Save").disabled).toBe(false); // everything deleted is a change too
     fireEvent.click(button(/Print$/));
@@ -223,7 +246,7 @@ describe("PersonalNote — typing while a save is on its way", () => {
     app.hold = true;
     mount();
     const panel = await openNote();
-    fireEvent.click(button("Edit"));
+    fireEvent.click(button("✎ Change"));
     type(panel, typed);
     fireEvent.click(button("Save"));
     await settle();
@@ -264,7 +287,7 @@ describe("PersonalNote — typing while a save is on its way", () => {
   it("⚕️ Print asks about the sensitive words on the screen, though the note last saved has none", async () => {
     const panel = await startASave("<p>Prefers evening appointments. x</p>");
     await theSaveComesBack();
-    fireEvent.click(button("Edit"));
+    fireEvent.click(button("✎ Change"));
     type(panel, "<p>Prefers evening appointments. x</p>");
     type(panel, "<p>Prefers evening appointments. x </p>");
     type(panel, "<p>Prefers evening appointments. x</p>"); // typed back: the same as saved, and still "changed"
@@ -296,7 +319,7 @@ describe("PersonalNote — typing while a save is on its way", () => {
     app.notes.p1 = noteOf(ALPHA, SAVED);
     mount();
     const panel = await openNote();
-    fireEvent.click(button("Edit"));
+    fireEvent.click(button("✎ Change"));
     type(panel, "<p>Prefers mornings now.</p>");
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(screen.getByText(/Unsaved changes/)).toBeTruthy();
@@ -315,7 +338,7 @@ describe("PersonalNote — typing while a save is on its way", () => {
     vi.mocked(api.patientNotesApi.save).mockRejectedValueOnce(new Error("offline"));
     mount();
     const panel = await openNote();
-    fireEvent.click(button("Edit"));
+    fireEvent.click(button("✎ Change"));
     type(panel, "<p>Prefers mornings now.</p>");
     fireEvent.click(button("Save"));
     await settle();
@@ -336,8 +359,8 @@ describe("PersonalNote — the editor moves on to another patient while the note
     await app_.editorMovesTo(BETA);
     fireEvent.click(button("Save"));
     await settle();
-    expect(app.saves).toEqual([{ patientId: "p1", html: "<p>Made-up words about Alpha.</p>", patientInfo: infoOf(ALPHA) }]);
-    expect(app.notes.p2).toBeUndefined();
+    expect(app.saves).toEqual([expect.objectContaining({ patientId: "p1", html: "<p>Made-up words about Alpha.</p>", patientInfo: infoOf(ALPHA) })]);
+    expect(app.blocks.p2).toBeUndefined();
   });
 
   it("⚕️ the box goes on showing the note it was opened for, under that patient's details", async () => {
@@ -395,7 +418,7 @@ describe("PersonalNote — the editor moves on to another patient while the note
     expect(panel.textContent).not.toContain("Test Patient Beta");
     fireEvent.click(button("Save"));
     await settle();
-    expect(app.saves).toEqual([{ patientId: "p1", html: "<p>Made-up words about Alpha.</p>", patientInfo: infoOf(ALPHA) }]);
+    expect(app.saves).toEqual([expect.objectContaining({ patientId: "p1", html: "<p>Made-up words about Alpha.</p>", patientInfo: infoOf(ALPHA) })]);
   });
 
   it("closed and opened again, it is the patient now in the editor", async () => {
@@ -409,5 +432,186 @@ describe("PersonalNote — the editor moves on to another patient while the note
     const panel = await openNote();
     expect(shownIn(panel)).toBe("Made-up words about Beta.");
     expect(panel.textContent).toContain("Test Patient Beta");
+  });
+});
+
+// Physician's sheet, 30/12/2026.
+describe("PersonalNote — each piece of writing says who and when", () => {
+  const NAMED = { id: "b1", mine: false, earlier: false, anonymous: false, authorName: "Prof. Other", writtenAt: new Date(2026, 11, 30, 16, 30).toISOString(), html: "OK" };
+  const HIDDEN = { id: "b2", mine: false, earlier: false, anonymous: true, authorName: null, writtenAt: null, html: "Quiet words" };
+  const stamps = (panel: HTMLElement) => Array.from(panel.querySelectorAll<HTMLElement>("[data-note-stamp]"));
+
+  it("is headed Name / date / 24-hour time, small and never bold", async () => {
+    app.blocks.p1 = [NAMED];
+    mount();
+    const panel = await openNote();
+    const [head] = stamps(panel);
+    expect(head.textContent).toBe("Prof. Other / 30 Dec 2026 / 16:30");
+    expect(head.style.fontSize).toBe("8pt");
+    expect(head.style.fontWeight).toBe("400");
+  });
+
+  it("⚕️ another user's writing can be read and not changed", async () => {
+    app.blocks.p1 = [NAMED];
+    mount();
+    await openNote();
+    expect(screen.queryByRole("button", { name: "✎ Change" })).toBeNull();
+  });
+
+  it("an anonymous entry is headed Anonymous: and highlighted", async () => {
+    app.blocks.p1 = [HIDDEN];
+    mount();
+    const panel = await openNote();
+    expect(stamps(panel)[0].textContent).toBe("Anonymous:");
+    expect(panel.querySelector("[data-anonymous]")?.textContent).toContain("Quiet words");
+  });
+
+  it("writing started is stamped with the writer's name, and Save files it as a new entry", async () => {
+    app.blocks.p1 = [NAMED];
+    mount();
+    const panel = await openNote(); // nothing of my own yet: straight into writing
+    expect(stamps(panel)[1].textContent).toMatch(/^Dr\. Made Up \/ \d\d \w{3} \d{4} \/ \d{1,2}:\d\d$/);
+    type(panel, "Mine");
+    fireEvent.click(button("Save"));
+    await settle();
+    expect(app.saves).toEqual([expect.objectContaining({ patientId: "p1", html: "Mine", anonymous: false })]);
+    expect(app.saves[0].entryId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("⚕️ Hide my Identity: the tick applies to what is written after it, not to what already was", async () => {
+    mount();
+    const panel = await openNote();
+    const hide = () => screen.getByRole("checkbox", { name: "Hide my Identity" }) as HTMLInputElement;
+    fireEvent.click(hide());
+    type(panel, "Without my name");
+    expect(stamps(panel)[0].textContent).toBe("Anonymous:");
+    fireEvent.click(hide());
+    type(panel, "With my name");
+    expect(stamps(panel).map((s) => s.textContent?.split(" / ")[0])).toEqual(["Anonymous:", "Dr. Made Up"]);
+    fireEvent.click(button("Save"));
+    await settle();
+    expect(app.saves.map((s) => [s.html, s.anonymous])).toEqual([["Without my name", true], ["With my name", false]]);
+  });
+
+  // A draft that has been SENT may be on the server under the name it was sent
+  // with, and the server keeps that: words meant to be anonymous must not go
+  // into it.
+  it("⚕️ words written under Hide my Identity after a lost save answer are not sent into the named entry", async () => {
+    app.loseAnswer = true;
+    mount();
+    const panel = await openNote();
+    type(panel, "Named words");
+    fireEvent.click(button("Save"));
+    await settle();
+    app.loseAnswer = false;
+    type(panel, "");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hide my Identity" }));
+    type(panel, "Quiet words");
+    fireEvent.click(button("Save"));
+    await settle();
+    const first = app.saves[0];
+    const quiet = app.saves.find((x) => x.html === "Quiet words")!;
+    expect(quiet.anonymous).toBe(true);
+    expect(quiet.entryId).not.toBe(first.entryId);
+    // The words the doctor emptied out are emptied on the server too: it holds
+    // them under their name, and the screen no longer shows them.
+    expect(app.saves.filter((x) => x.entryId === first.entryId).map((x) => x.html)).toEqual(["Named words", ""]);
+    expect(editorIn(panel)).toBeNull();
+  });
+
+  it("⚕️ nor when Hide my Identity is ticked while the first save is still on its way", async () => {
+    app.hold = true;
+    mount();
+    const panel = await openNote();
+    type(panel, "Named words");
+    fireEvent.click(button("Save"));
+    await settle();
+    type(panel, "");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hide my Identity" }));
+    type(panel, "Quiet words");
+    app.hold = false;
+    await act(async () => app.finish!());
+    await settle();
+    fireEvent.click(button("Save"));
+    await settle();
+    const quiet = app.saves.find((x) => x.html === "Quiet words")!;
+    expect(quiet.anonymous).toBe(true);
+    expect(quiet.entryId).not.toBe(app.saves[0].entryId);
+  });
+
+  it("⚕️ nor into a draft still waiting its turn in the same Save", async () => {
+    app.blocks.p1 = [{ ...NAMED, id: "mine", mine: true, authorName: "Dr. Made Up", html: "Old words" }];
+    app.hold = true;
+    mount();
+    const panel = await openNote();
+    fireEvent.click(button(/Change/));
+    type(panel, "Old words, corrected");
+    fireEvent.click(button("Edit"));
+    type(panel, "New words");
+    fireEvent.click(button("Save"));
+    await settle();
+    type(panel, "");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hide my Identity" }));
+    type(panel, "Quiet words");
+    app.hold = false;
+    await act(async () => app.finish!());
+    await settle();
+    fireEvent.click(button("Save"));
+    await settle();
+    const quiet = app.saves.find((x) => x.html === "Quiet words")!;
+    expect(quiet.anonymous).toBe(true);
+    expect(quiet.entryId).not.toBe(app.saves.find((x) => x.html === "New words")!.entryId);
+  });
+
+  it("⚕️ the button that opens the note does not call it private once it is shared", async () => {
+    app.shared = true;
+    mount();
+    await settle();
+    expect(button(LABEL).title).not.toMatch(/only you/i);
+  });
+
+  // The physician's picture: every piece of writing in ONE box, under one
+  // toolbar — not a box each.
+  it("shows every piece of writing in one box, under one toolbar, with the writing at the bottom", async () => {
+    app.blocks.p1 = [NAMED];
+    mount();
+    const panel = await openNote();
+    type(panel, "Mine");
+    const boxes = panel.querySelectorAll("[data-note-box]");
+    expect(boxes).toHaveLength(1);
+    const heads = boxes[0].querySelectorAll("[data-note-stamp]");
+    expect(heads).toHaveLength(2);
+    expect(boxes[0].contains(editorIn(panel))).toBe(true);
+    const follows = (a: Node, b: Node) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(button(/Sensitive information/), heads[0])).toBe(true);
+    expect(follows(heads[1], editorIn(panel)!)).toBe(true);
+    fireEvent.click(button("Save"));
+    await settle();
+    expect(panel.querySelectorAll("[data-note-box]")).toHaveLength(1);
+    expect(panel.querySelector("[data-note-box]")!.querySelectorAll("[data-note-stamp]")).toHaveLength(2);
+  });
+
+  it("⚕️ Edit starts new writing under what is there — the earlier words are not touched", async () => {
+    app.notes.p1 = noteOf(ALPHA, "Old words");
+    mount();
+    const panel = await openNote();
+    fireEvent.click(button("Edit"));
+    type(panel, "New words");
+    fireEvent.click(button("Save"));
+    await settle();
+    expect(app.saves.map((s) => s.html)).toEqual(["New words"]);
+    expect((app.notes.p1 as Note).html).toBe("Old words");
+    expect(panel.textContent).toContain("Old words");
+  });
+
+  it("⚕️ prints each piece under its own head, and no head for one that was only sensitive", async () => {
+    app.blocks.p1 = [NAMED, HIDDEN, { ...NAMED, id: "b3", mine: true, authorName: "Dr. Made Up", html: sensitive("made-up private words") }];
+    mount();
+    await openNote();
+    fireEvent.click(button(/Print$/));
+    fireEvent.click(button("Print without sensitive information"));
+    const [page] = printed();
+    expect(page.heads).toEqual(["Prof. Other / 30 Dec 2026 / 16:30", "Anonymous:"]);
+    expect(page.note).toBe("OKQuiet words");
   });
 });

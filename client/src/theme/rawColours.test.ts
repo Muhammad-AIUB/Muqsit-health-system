@@ -49,6 +49,7 @@ const ALLOWED: { file: string; text: string; why: string }[] = [
   { file: "components/Muqsit.tsx", text: '"0 1px 2px rgba(0,0,0,0.08)"', why: "Desktop / Mobile segmented control" },
   { file: "components/investigation/InvestigationPopup.tsx", text: "rgba(0,0,0,0.25)", why: "the badge over a report image" },
   // Reads a computed colour, writes none.
+  { file: "lib/sensitivePaste.ts", text: "rgba?\\(255, 255, 255", why: "a pattern that recognises a pasted white background" },
   { file: "lib/highlight.ts", text: "rgba(0, 0, 0, 0)", why: "compares against the browser's 'transparent'" },
 ];
 

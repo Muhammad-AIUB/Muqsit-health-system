@@ -29,6 +29,19 @@ export class SavePatientNoteDto {
   patientInfo!: PatientInfoDto;
 }
 
+export class SaveNoteEntryDto {
+  @IsString() @MaxLength(200_000) html!: string;
+
+  /** "Hide my Identity". Read when the entry is first written, never after. */
+  @IsOptional() @IsBoolean() anonymous?: boolean;
+
+  /** As for the note: kept from the first thing this user writes here. */
+  @IsObject()
+  @ValidateNested()
+  @Type(() => PatientInfoDto)
+  patientInfo!: PatientInfoDto;
+}
+
 export class SetNoteSharingDto {
   @IsBoolean() shared!: boolean;
 }

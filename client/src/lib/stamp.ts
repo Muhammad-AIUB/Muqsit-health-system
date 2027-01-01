@@ -38,6 +38,13 @@ export function dayMonthYear(iso: string | null | undefined): string {
   return d ? `${dayMonth(iso)} ${d.getFullYear()}` : "";
 }
 
+/** `01 Jan 2027 / 4:00`, as the physician wrote the head of a note entry: two
+ *  digits for the day, 24 hours, no zero before the hour. */
+export function noteStamp(iso: string | null | undefined): string {
+  const d = read(iso);
+  return d ? `${p2(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()} / ${d.getHours()}:${p2(d.getMinutes())}` : "";
+}
+
 /** `9 Oct 2026 · 17:04`, or `9 Oct · 17:04` with `{ year: false }`. */
 export function stamp(iso: string | null | undefined, { year = true }: { year?: boolean } = {}): string {
   const d = read(iso);
