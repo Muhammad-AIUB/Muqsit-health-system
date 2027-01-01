@@ -7,7 +7,10 @@ import { NAPA, addMedicine, createPatient, expect, login, padRow, test, uniqueMo
 
 // Code fetched after the page: `_app-pages-browser_…` on the dev server,
 // `<id>.<hash>.js` in a production build (the page's own files are `<id>-<hash>.js`).
-const LATER_CODE = /\/_next\/static\/chunks\/(_app-pages-browser_[^/]*|[0-9a-z]+\.[0-9a-f]+)\.js/;
+// Next's own dev-server client (`node_modules_next_dist_client_…`) is let through:
+// it is not a tab's code, no production build has it, and refusing it is an
+// uncaught error that says nothing about the app.
+const LATER_CODE = /\/_next\/static\/chunks\/(_app-pages-browser_(?!node_modules_next_dist_client_)[^/]*|[0-9a-z]+\.[0-9a-f]+)\.js/;
 
 test('a tab whose code does not arrive leaves the prescription being written alone, and opens on Try again', async ({ page, context }) => {
   let blocked = 0;
